@@ -143,3 +143,15 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Problema: Q-008 fija mypy sobre `services/*/src` y `eval` con el plugin de Pydantic, pero en el Hito 0 `eval` no tiene ningún archivo `.py` (mypy falla con "There are no .py[i] files") y Pydantic aún no es dependencia (el plugin no se puede cargar).
 - Decisión: en el Hito 0, mypy solo revisa `services/agent/src` y `services/bookings/src`. `eval` se añade a `files` en el Hito 7 y el plugin `pydantic.mypy` cuando Pydantic entre como dependencia (Hito 1). El resto de opciones de Q-008 ya están activas.
 - Estado: resuelta (2026-12-09).
+
+## Q-015 Disponibilidad: tipo pedido que no admite al grupo y reservas que ocupan inventario
+
+- Sección: 6.1 y 7.1, `GET /v1/availability`.
+- Problema: 7.1 dice "si ninguna opción cumple: 422 `invalid_party`" y "si `room_type` se indica y no hay disponibilidad: 200 con `alternatives`", pero no aclara qué pasa si el tipo pedido no admite al grupo (por ejemplo, STD para 4 adultos) ni qué estados de reserva ocupan habitación. Tampoco dice si el 29 de febrero es temporada baja ("1 nov a 28 feb").
+- Decisión:
+  - `invalid_party` solo cuando ningún tipo del hotel admite al grupo. Si el tipo pedido no lo admite o está agotado, 200 con `options: []` y `alternatives` con los demás tipos que lo admiten y tienen habitaciones (cada alternativa con su precio).
+  - El campo `alternatives` aparece siempre (lista vacía si no aplica).
+  - Ocupan inventario las reservas `requested` y `confirmed`; las `cancelled`, no. Así una solicitud pendiente no permite vender dos veces la misma habitación.
+  - Las fechas inválidas (`invalid_dates`) se comprueban antes que el grupo (`invalid_party`).
+  - Todo febrero es temporada baja, también el 29 en años bisiestos.
+- Estado: resuelta (2026-12-09).
