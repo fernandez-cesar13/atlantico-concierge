@@ -155,3 +155,18 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - Las fechas inválidas (`invalid_dates`) se comprueban antes que el grupo (`invalid_party`).
   - Todo febrero es temporada baja, también el 29 en años bisiestos.
 - Estado: resuelta (2026-12-09).
+
+## Q-016 Detalles del contrato de reservas no fijados en 7.1
+
+- Sección: 7.1.
+- Problema: 7.1 no da el código HTTP de varios errores ni aclara algunos casos límite del contrato.
+- Decisión:
+  - Códigos HTTP: `invalid_dates`, `invalid_party` y `validation_error` 422; `no_availability` 409 (con `details.alternatives`, la lista de tipos que sí admiten al grupo); `booking_not_found` 404; `unauthorized` 401; `late_checkout_denied` 409 o 422 según Q-003, con el motivo en `details.reason`.
+  - `GET /health` no pide `X-API-Key` (lo usan Docker y el agente para comprobar que el servicio está vivo). El resto de rutas, incluido `/v1/_test/reset`, sí.
+  - `accepted_cancellation_policy: false` es un `validation_error`. Una solicitud de reserva con un tipo que no admite al grupo es `invalid_party` (no se ofrecen alternativas al crear: el agente ya las obtuvo al consultar disponibilidad).
+  - Una `Idempotency-Key` repetida devuelve la respuesta guardada con 200 aunque cambie el cuerpo de la petición.
+  - El `booking_id` nuevo continúa la numeración más alta existente con el año de `today` (`HAV-2026-0041` tras la siembra).
+  - `created_at` usa la fecha del reloj (`FIXED_TODAY` si existe) y la hora real en UTC.
+  - El late check-out mira la ocupación de la noche que empieza el día de salida. Se guarda en la reserva la última decisión (`approved` o `denied`); los rechazos 409 y 422 no se guardan.
+  - `/v1/_test/reset` solo existe con `ENV=dev` (por defecto, `ENV` se considera `prod`) y no aparece en OpenAPI, para que `docs/openapi_bookings.json` no dependa del entorno.
+- Estado: resuelta (2026-12-09).

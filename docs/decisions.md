@@ -62,7 +62,7 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 - Fecha: 2026-12-09.
 - Contexto: el Hito 1 añade las primeras dependencias de `services/bookings`; CLAUDE.md exige justificar cada una.
 - Opciones consideradas: implementarlo todo con la biblioteca estándar; añadir solo lo que FastAPI y el contrato 7.1 necesitan.
-- Decisión: en ejecución, `fastapi` y `pydantic` (D-004), `uvicorn` (servidor ASGI del contenedor), `pyyaml` (leer `data/hotel_facts.yaml`, la fuente de verdad de precios y reglas) y `email-validator` (lo exige `EmailStr` de Pydantic para validar el email de 7.1). En desarrollo, `httpx` (lo exige `TestClient`), `types-pyyaml` (tipos para mypy) y `pytest-cov` (medir la cobertura de ramas que pide T1.4).
+- Decisión: en ejecución, `fastapi` y `pydantic` (D-004), `uvicorn` (servidor ASGI del contenedor), `pyyaml` (leer `data/hotel_facts.yaml`, la fuente de verdad de precios y reglas) y `email-validator` (lo exige `EmailStr` de Pydantic para validar el email de 7.1). En desarrollo, `httpx2` (cliente HTTP de `TestClient`; Starlette marca `httpx` como obsoleto para ese uso), `types-pyyaml` (tipos para mypy) y `pytest-cov` (medir la cobertura de ramas que pide T1.4).
 - Consecuencias (positivas y negativas): validación de email y lectura de YAML probadas en lugar de código propio; a cambio, la imagen crece unos pocos MB.
 - Cómo se revisaría: si alguna deja de mantenerse o Pydantic incorpora la validación de email sin dependencia extra.
 
