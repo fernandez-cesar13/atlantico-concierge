@@ -73,3 +73,11 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 - Decisión: `Clock` en `bookings.settings`: con `FIXED_TODAY` la fecha es fija y la hora del día es la real (para `created_at`); sin ella, fecha y hora reales en UTC. Los tests construyen la app con su propio `Clock`.
 - Consecuencias (positivas y negativas): pruebas y evaluación reproducibles sin dependencias ni parches globales; a cambio, en producción sin `FIXED_TODAY` las fechas sembradas quedan en el pasado.
 - Cómo se revisaría: si el agente necesita también un reloj controlable, se extrae `Clock` a un paquete común.
+
+## D-010 Dependencias del RAG: Chroma, boto3 y embeddings falsos deterministas
+- Fecha: 2026-12-09.
+- Contexto: el Hito 2 indexa el corpus en Chroma (D-001) con Titan Text Embeddings V2 en Bedrock, y la CI no puede llamar a AWS ni descargar modelos.
+- Opciones consideradas: `chromadb` embebido frente a su cliente HTTP; SDK `boto3` frente a peticiones HTTP firmadas a mano; para la CI, embeddings falsos por hashing frente a un modelo local con `sentence-transformers`.
+- Decisión: en `services/agent`, `chromadb` (vector store embebido de D-001; se le pasan siempre los vectores y se desactiva la telemetría, así nunca descarga su modelo por defecto), `boto3` (cliente oficial de `bedrock-runtime` para `InvokeModel`, Q-010), `pydantic` y `pyyaml` (front matter del corpus y modelos de datos). En desarrollo, `boto3-stubs[bedrock-runtime]` para que mypy tipe el cliente. `FakeEmbeddingProvider` usa hashing de palabras y trigramas con BLAKE2 de la biblioteca estándar. El proveedor local opcional no se implementa (Q-018).
+- Consecuencias (positivas y negativas): CI rápida y reproducible sin red ni credenciales, y el mismo `VectorStore` en local, CI y Docker; a cambio, `chromadb` arrastra muchas dependencias transitivas (onnxruntime, numpy, opentelemetry) y la imagen del agente crece, y los embeddings falsos solo capturan coincidencias léxicas, por lo que la calidad multilingüe real solo se mide con las pruebas `live`.
+- Cómo se revisaría: si el tamaño de la imagen molesta, se prueba un vector store más ligero detrás de la misma interfaz; si se necesita trabajar sin red con calidad real, se implementa `LocalEmbeddingProvider`.
