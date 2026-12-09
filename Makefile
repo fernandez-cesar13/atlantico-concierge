@@ -42,8 +42,8 @@ up: ## Start the Docker Compose stack
 down: ## Stop the Docker Compose stack
 	$(call not_implemented,M8)
 
-ingest: ## Build the vector index from data/corpus
-	$(call not_implemented,M2)
+ingest: ## Rebuild the vector index from data/corpus (EMBEDDING_PROVIDER, CHROMA_PATH)
+	$(UV) run python -m agent.rag.ingest --rebuild
 
 eval-smoke: ## Run the evaluation smoke subset against cassettes
 	$(call not_implemented,M7)

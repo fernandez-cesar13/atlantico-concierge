@@ -180,3 +180,17 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - La búsqueda de cadenas vive en `corpus_checks.documents` del propio YAML: cada entrada da la ruta del hecho y el texto literal del documento, y el test comprueba que el texto contiene el valor del hecho (formato español). Todo número, hora o fecha del YAML necesita al menos un check o una entrada justificada en `corpus_checks.exempt` (códigos internos, cortes de año de los rangos de temporada y el umbral de ocupación del 95 %, que el corpus expresa como "sujeto a disponibilidad").
   - Los documentos no dan importes ni condiciones que no estén en el YAML (sin precios de carta, de taxi ni de energía, sin excepciones para mascotas). La descripción genérica de Vigo (barrios, transporte público) no lleva cifras.
 - Estado: resuelta (2026-12-09). César debería revisar los datos nuevos del barrio y del menú.
+
+## Q-018 Proveedor de embeddings local
+
+- Sección: 5.1 y T2.2.
+- Problema: T2.2 pide "Bedrock Titan V2, local opcional y Fake". El local necesita `sentence-transformers` (con PyTorch, cientos de MB) y descargar un modelo, cosa que la CI no debe hacer.
+- Decisión: no se implementa en el Hito 2. `EMBEDDING_PROVIDER=local` es un valor válido, pero la fábrica falla con un mensaje claro. El `FakeEmbeddingProvider` cubre la CI y las pruebas `live` miden la calidad real con Titan.
+- Estado: resuelta (2026-12-09). Se puede añadir en el Hito 9 o como extra si hace falta trabajar sin red.
+
+## Q-019 Tamaño de fragmento frente a número de fragmentos
+
+- Sección: 5.2, 6.2 y T2.3.
+- Problema: 5.2 fija un tamaño objetivo de 250 a 400 tokens con solape de 40, pero 6.2 pide 12 documentos de 300 a 900 palabras y T2.3 exige entre 80 y 120 fragmentos. Con fragmentos de 250 a 400 tokens el corpus daría unos 30, no 80. Tampoco se dice cómo se cuentan los tokens.
+- Decisión: manda el troceado por secciones `##`: cada sección es un fragmento y las secciones no se fusionan; 400 tokens es el máximo a partir del cual una sección se parte por palabras con solape de 40. Los tokens se aproximan como caracteres / 4. Cada fragmento lleva la cabecera "Título > Sección". Resultado actual: 113 fragmentos, mediana de 71 tokens y máximo de 226.
+- Estado: resuelta (2026-12-09).
