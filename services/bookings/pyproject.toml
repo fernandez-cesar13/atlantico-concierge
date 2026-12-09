@@ -3,7 +3,13 @@ name = "bookings"
 version = "0.1.0"
 description = "Atlantico Concierge: simulated bookings API (FastAPI)."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "email-validator>=2.4.0",
+    "fastapi>=0.166.0",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+    "uvicorn>=0.56.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]

@@ -6,7 +6,7 @@ SHELL := bash
 UV ?= uv
 
 .PHONY: help sync lint format test up down ingest eval-smoke eval eval-record \
-	eval-readme eval-compare n8n-export n8n-import seed-demo-conversations demo
+	eval-readme eval-compare n8n-export n8n-import seed-demo-conversations demo openapi
 
 # Prints a clear message for targets that a later milestone implements.
 define not_implemented
@@ -32,6 +32,9 @@ format: ## Apply ruff fixes and formatting
 
 test: ## Run the test suite
 	$(UV) run pytest
+
+openapi: ## Export the bookings API OpenAPI to docs/openapi_bookings.json
+	$(UV) run python -m bookings.openapi_export
 
 up: ## Start the Docker Compose stack
 	$(call not_implemented,M8)

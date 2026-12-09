@@ -1,0 +1,1064 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Atlantico Concierge bookings API",
+    "description": "Simulated bookings API of the fictional Hotel Atlantico Vigo.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/availability": {
+      "get": {
+        "tags": [
+          "availability"
+        ],
+        "summary": "Availability",
+        "operationId": "availability_v1_availability_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "check_in",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Check In"
+            }
+          },
+          {
+            "name": "check_out",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Check Out"
+            }
+          },
+          {
+            "name": "adults",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 4,
+              "minimum": 1,
+              "title": "Adults"
+            }
+          },
+          {
+            "name": "children",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 0,
+              "default": 0,
+              "title": "Children"
+            }
+          },
+          {
+            "name": "room_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RoomType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Room Type"
+            }
+          },
+          {
+            "name": "rate_plan",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RatePlan",
+              "default": "room_only"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong X-API-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_error and rule errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/booking-requests": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Booking Requests",
+        "operationId": "booking_requests_v1_booking_requests_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingRequestIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong X-API-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_error and rule errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Replay of an Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "no_availability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/bookings/{booking_id}": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Get Booking",
+        "operationId": "get_booking_v1_bookings__booking_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "last_name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "title": "Last Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong X-API-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_error and rule errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "booking_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/bookings/{booking_id}/late-checkout": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Late Checkout",
+        "operationId": "late_checkout_v1_bookings__booking_id__late_checkout_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LateCheckoutIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LateCheckoutOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong X-API-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_error and rule errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "booking_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "late_checkout_denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AvailabilityResponse": {
+        "properties": {
+          "check_in": {
+            "type": "string",
+            "format": "date",
+            "title": "Check In"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date",
+            "title": "Check Out"
+          },
+          "nights": {
+            "type": "integer",
+            "title": "Nights"
+          },
+          "adults": {
+            "type": "integer",
+            "title": "Adults"
+          },
+          "children": {
+            "type": "integer",
+            "title": "Children"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/RoomOption"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/RoomOption"
+            },
+            "type": "array",
+            "title": "Alternatives",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "check_in",
+          "check_out",
+          "nights",
+          "adults",
+          "children",
+          "currency",
+          "options"
+        ],
+        "title": "AvailabilityResponse"
+      },
+      "BookingOut": {
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "title": "Booking Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "guest": {
+            "$ref": "#/components/schemas/GuestOut"
+          },
+          "check_in": {
+            "type": "string",
+            "format": "date",
+            "title": "Check In"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date",
+            "title": "Check Out"
+          },
+          "room_type": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "rate_plan": {
+            "$ref": "#/components/schemas/RatePlan"
+          },
+          "adults": {
+            "type": "integer",
+            "title": "Adults"
+          },
+          "children": {
+            "type": "integer",
+            "title": "Children"
+          },
+          "total_price": {
+            "type": "number",
+            "title": "Total Price"
+          },
+          "late_checkout": {
+            "$ref": "#/components/schemas/LateCheckoutRecord"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "booking_id",
+          "status",
+          "guest",
+          "check_in",
+          "check_out",
+          "room_type",
+          "rate_plan",
+          "adults",
+          "children",
+          "total_price",
+          "late_checkout"
+        ],
+        "title": "BookingOut"
+      },
+      "BookingRequestIn": {
+        "properties": {
+          "guest": {
+            "$ref": "#/components/schemas/GuestIn"
+          },
+          "check_in": {
+            "type": "string",
+            "format": "date",
+            "title": "Check In"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date",
+            "title": "Check Out"
+          },
+          "adults": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Adults"
+          },
+          "children": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Children",
+            "default": 0
+          },
+          "room_type": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "rate_plan": {
+            "$ref": "#/components/schemas/RatePlan",
+            "default": "room_only"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "accepted_cancellation_policy": {
+            "type": "boolean",
+            "title": "Accepted Cancellation Policy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "guest",
+          "check_in",
+          "check_out",
+          "adults",
+          "room_type",
+          "accepted_cancellation_policy"
+        ],
+        "title": "BookingRequestIn"
+      },
+      "BookingRequestOut": {
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "title": "Booking Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "total_price": {
+            "type": "number",
+            "title": "Total Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "check_in": {
+            "type": "string",
+            "format": "date",
+            "title": "Check In"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date",
+            "title": "Check Out"
+          },
+          "room_type": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "rate_plan": {
+            "$ref": "#/components/schemas/RatePlan"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "booking_id",
+          "status",
+          "total_price",
+          "currency",
+          "check_in",
+          "check_out",
+          "room_type",
+          "rate_plan",
+          "message",
+          "created_at"
+        ],
+        "title": "BookingRequestOut"
+      },
+      "BookingStatus": {
+        "type": "string",
+        "enum": [
+          "requested",
+          "confirmed",
+          "cancelled"
+        ],
+        "title": "BookingStatus"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details",
+            "default": {}
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "invalid_dates",
+          "invalid_party",
+          "no_availability",
+          "booking_not_found",
+          "late_checkout_denied",
+          "unauthorized",
+          "validation_error"
+        ],
+        "title": "ErrorCode"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "GuestIn": {
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "First Name"
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Last Name"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "language": {
+            "type": "string",
+            "pattern": "^[a-z]{2}$",
+            "title": "Language",
+            "default": "es"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "first_name",
+          "last_name",
+          "email"
+        ],
+        "title": "GuestIn"
+      },
+      "GuestOut": {
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "last_name": {
+            "type": "string",
+            "title": "Last Name"
+          },
+          "email_masked": {
+            "type": "string",
+            "title": "Email Masked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "first_name",
+          "last_name",
+          "email_masked"
+        ],
+        "title": "GuestOut"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "today"
+        ],
+        "title": "HealthResponse"
+      },
+      "LateCheckoutDecisionOut": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/LateCheckoutStatus"
+          },
+          "approved_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Time"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "approved_time",
+          "fee",
+          "currency",
+          "reason"
+        ],
+        "title": "LateCheckoutDecisionOut"
+      },
+      "LateCheckoutIn": {
+        "properties": {
+          "last_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Last Name"
+          },
+          "requested_time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Requested Time",
+            "examples": [
+              "14:00"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "last_name",
+          "requested_time"
+        ],
+        "title": "LateCheckoutIn"
+      },
+      "LateCheckoutOut": {
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "title": "Booking Id"
+          },
+          "late_checkout": {
+            "$ref": "#/components/schemas/LateCheckoutDecisionOut"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "booking_id",
+          "late_checkout"
+        ],
+        "title": "LateCheckoutOut"
+      },
+      "LateCheckoutRecord": {
+        "properties": {
+          "requested": {
+            "type": "boolean",
+            "title": "Requested"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LateCheckoutStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requested_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Time"
+          },
+          "approved_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Time"
+          },
+          "fee": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requested"
+        ],
+        "title": "LateCheckoutRecord"
+      },
+      "LateCheckoutStatus": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "denied"
+        ],
+        "title": "LateCheckoutStatus"
+      },
+      "NightPrice": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "price"
+        ],
+        "title": "NightPrice"
+      },
+      "RatePlan": {
+        "type": "string",
+        "enum": [
+          "room_only",
+          "bed_and_breakfast"
+        ],
+        "title": "RatePlan"
+      },
+      "RoomOption": {
+        "properties": {
+          "room_type": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "available_rooms": {
+            "type": "integer",
+            "title": "Available Rooms"
+          },
+          "rate_plan": {
+            "$ref": "#/components/schemas/RatePlan"
+          },
+          "nightly_breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/NightPrice"
+            },
+            "type": "array",
+            "title": "Nightly Breakdown"
+          },
+          "total_price": {
+            "type": "number",
+            "title": "Total Price"
+          },
+          "taxes_included": {
+            "type": "boolean",
+            "title": "Taxes Included",
+            "default": true
+          },
+          "cancellation": {
+            "type": "string",
+            "title": "Cancellation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "room_type",
+          "name",
+          "available_rooms",
+          "rate_plan",
+          "nightly_breakdown",
+          "total_price",
+          "cancellation"
+        ],
+        "title": "RoomOption"
+      },
+      "RoomType": {
+        "type": "string",
+        "enum": [
+          "STD",
+          "SUP",
+          "FAM",
+          "SUI"
+        ],
+        "title": "RoomType"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  }
+}

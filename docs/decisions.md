@@ -49,3 +49,27 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 - Decisión: el retriever se ejecuta siempre antes de llamar al modelo y no es una herramienta; el contexto va en el turno del usuario (Q-012).
 - Consecuencias (positivas y negativas): más respuestas fundamentadas, comportamiento determinista y fácil de evaluar y depurar; a cambio, cuesta tokens y una llamada de embeddings también en saludos o preguntas de reservas que no lo necesitan.
 - Cómo se revisaría: si la evaluación muestra mucho coste o ruido en turnos sin pregunta documental, se prueba RAG como herramienta o un filtro por intención y se comparan métricas.
+
+## D-007 SQLite con `sqlite3` de la biblioteca estándar para la API de reservas
+- Fecha: 2026-12-09.
+- Contexto: la API de reservas simulada (Hito 1) necesita 3 tablas, una siembra determinista que se rehace con un comando (`python -m bookings.seed`) y un reset entre casos de evaluación; no hay carga concurrente real.
+- Opciones consideradas: SQLite con `sqlite3` de la biblioteca estándar y SQL escrito a mano; SQLite con SQLAlchemy o SQLModel; Postgres en Docker Compose.
+- Decisión: SQLite en un archivo (`BOOKINGS_DB_PATH`) con `sqlite3` y SQL parametrizado; la creación de una reserva usa `BEGIN IMMEDIATE` para revalidar la disponibilidad e insertar de forma atómica. Los importes se guardan como texto decimal para no perder céntimos.
+- Consecuencias (positivas y negativas): ninguna dependencia ni servidor extra, el estado se reinicia borrando y sembrando, y las consultas se leen en un solo archivo; a cambio, no hay migraciones ni validación de tipos en la capa de datos, y SQLite serializa las escrituras.
+- Cómo se revisaría: si la API pasa a ser real (varias réplicas, migraciones), se cambia a Postgres con SQLAlchemy detrás del mismo módulo `db`.
+
+## D-008 Dependencias de la API de reservas
+- Fecha: 2026-12-09.
+- Contexto: el Hito 1 añade las primeras dependencias de `services/bookings`; CLAUDE.md exige justificar cada una.
+- Opciones consideradas: implementarlo todo con la biblioteca estándar; añadir solo lo que FastAPI y el contrato 7.1 necesitan.
+- Decisión: en ejecución, `fastapi` y `pydantic` (D-004), `uvicorn` (servidor ASGI del contenedor), `pyyaml` (leer `data/hotel_facts.yaml`, la fuente de verdad de precios y reglas) y `email-validator` (lo exige `EmailStr` de Pydantic para validar el email de 7.1). En desarrollo, `httpx2` (cliente HTTP de `TestClient`; Starlette marca `httpx` como obsoleto para ese uso), `types-pyyaml` (tipos para mypy) y `pytest-cov` (medir la cobertura de ramas que pide T1.4).
+- Consecuencias (positivas y negativas): validación de email y lectura de YAML probadas en lugar de código propio; a cambio, la imagen crece unos pocos MB.
+- Cómo se revisaría: si alguna deja de mantenerse o Pydantic incorpora la validación de email sin dependencia extra.
+
+## D-009 Reloj fijo con `FIXED_TODAY`
+- Fecha: 2026-12-09.
+- Contexto: la disponibilidad, la regla "check_in no anterior a hoy" y los casos de evaluación dependen de la fecha actual; la siembra usa fechas fijas alrededor del 14/12/2026.
+- Opciones consideradas: reloj real; variable `FIXED_TODAY` leída por un objeto `Clock` inyectado; librerías de congelar el tiempo como `freezegun`.
+- Decisión: `Clock` en `bookings.settings`: con `FIXED_TODAY` la fecha es fija y la hora del día es la real (para `created_at`); sin ella, fecha y hora reales en UTC. Los tests construyen la app con su propio `Clock`.
+- Consecuencias (positivas y negativas): pruebas y evaluación reproducibles sin dependencias ni parches globales; a cambio, en producción sin `FIXED_TODAY` las fechas sembradas quedan en el pasado.
+- Cómo se revisaría: si el agente necesita también un reloj controlable, se extrae `Clock` a un paquete común.
