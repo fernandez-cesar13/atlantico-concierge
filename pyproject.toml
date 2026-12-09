@@ -1,0 +1,44 @@
+# Virtual workspace root: no installable package here, only shared tooling config.
+# See docs/open_questions.md Q-008 and docs/decisions.md D-005.
+
+[tool.uv]
+required-version = ">=0.13"
+
+[tool.uv.workspace]
+members = ["services/agent", "services/bookings", "eval"]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["docs", "data", "prompts", "n8n"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "RUF", "N", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["agent", "bookings"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["services/agent/src", "services/bookings/src"]
+mypy_path = ["services/agent/src", "services/bookings/src"]
+explicit_package_bases = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_return_any = true
+no_implicit_optional = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "services/agent/tests", "services/bookings/tests", "eval/tests"]
+addopts = ["--import-mode=importlib", "-ra"]

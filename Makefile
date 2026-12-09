@@ -1,0 +1,70 @@
+# Written for Git Bash on Windows and bash on Linux (CI). POSIX commands only.
+SHELL := bash
+.SHELLFLAGS := -eu -o pipefail -c
+.DEFAULT_GOAL := help
+
+UV ?= uv
+
+.PHONY: help sync lint format test up down ingest eval-smoke eval eval-record \
+	eval-readme eval-compare n8n-export n8n-import seed-demo-conversations demo
+
+# Prints a clear message for targets that a later milestone implements.
+define not_implemented
+	@echo "make $@: not implemented yet (milestone $(1), see docs/spec.md section 12)." >&2
+	@exit 1
+endef
+
+help: ## List available targets
+	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | \
+		awk 'BEGIN {FS = ":.*## "}; {printf "  %-26s %s\n", $$1, $$2}'
+
+sync: ## Install the workspace and dev tools from uv.lock
+	$(UV) sync --locked
+
+lint: ## Run ruff (lint and format check) and mypy
+	$(UV) run ruff check .
+	$(UV) run ruff format --check .
+	$(UV) run mypy
+
+format: ## Apply ruff fixes and formatting
+	$(UV) run ruff check --fix .
+	$(UV) run ruff format .
+
+test: ## Run the test suite
+	$(UV) run pytest
+
+up: ## Start the Docker Compose stack
+	$(call not_implemented,M8)
+
+down: ## Stop the Docker Compose stack
+	$(call not_implemented,M8)
+
+ingest: ## Build the vector index from data/corpus
+	$(call not_implemented,M2)
+
+eval-smoke: ## Run the evaluation smoke subset against cassettes
+	$(call not_implemented,M7)
+
+eval: ## Run the full evaluation
+	$(call not_implemented,M7)
+
+eval-record: ## Record new evaluation cassettes against the live provider
+	$(call not_implemented,M7)
+
+eval-readme: ## Update the results table in README.md
+	$(call not_implemented,M7)
+
+eval-compare: ## Compare two evaluation runs
+	$(call not_implemented,M7)
+
+n8n-export: ## Export n8n workflows as JSON
+	$(call not_implemented,M5)
+
+n8n-import: ## Import n8n workflows from JSON
+	$(call not_implemented,M5)
+
+seed-demo-conversations: ## Seed demo conversations for the manager summary
+	$(call not_implemented,M5)
+
+demo: ## Start the stack and open the demo page
+	$(call not_implemented,M6)
