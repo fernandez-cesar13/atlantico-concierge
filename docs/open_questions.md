@@ -1,0 +1,128 @@
+# Dudas abiertas y resueltas
+
+Contradicciones o ambigüedades encontradas en `docs/spec.md` y cómo se han resuelto. `docs/spec.md` no se modifica: cuando una entrada de este archivo contradice la especificación, manda este archivo.
+
+Formato: identificador, sección de la especificación, problema, decisión y estado.
+
+## Q-001 Temporada del ejemplo de precio
+
+- Sección: 7.1, T1.2 y Anexo A.
+- Problema: el Anexo A trata las noches del 20 y 21/12/2026 como temporada media (1,00) y da un total de 318,25 €. Según la tabla 6.1, la temporada baja va del 1 de noviembre al 28 de febrero, salvo del 22 de diciembre al 6 de enero, así que esas noches son de temporada baja (0,90).
+- Decisión: manda la tabla 6.1. El total de referencia del test de T1.2 (3 noches STD, `room_only`, del 20 al 23/12/2026) es **299,25 €**: 85,50 + 85,50 + 128,25.
+- Estado: resuelta (2026-12-09).
+
+## Q-002 Total de la reserva sembrada HAV-2026-0007
+
+- Sección: 6.4 y 7.1.
+- Problema: el ejemplo de `GET /v1/bookings/HAV-2026-0007` (SUP, `bed_and_breakfast`, 2 adultos, del 15 al 18/12/2026) muestra un total de 531,25 €. Ninguna combinación de las reglas de precios da esa cifra.
+- Decisión: `seed.py` calcula todos los totales con `pricing.py`, de modo que la siembra y la API siempre coinciden. El 531,25 € es ilustrativo. Según las reglas, el total es 421,50 €: (125 x 0,90 + 28) x 3.
+- Estado: resuelta (2026-12-09).
+
+## Q-003 Ventana de late check-out
+
+- Sección: 7.1, `POST /v1/bookings/{booking_id}/late-checkout`.
+- Problema: la regla 3 aprueba gratis cualquier hora "hasta 13:00", pero la regla 5 rechaza las horas "antes de las 12:00". No está definido el orden de evaluación.
+- Decisión: la ventana válida va de 12:00 a 16:00 y la regla 5 se evalúa antes que la 3. Orden completo:
+  1. Reserva no encontrada o apellido incorrecto: 404 `booking_not_found`.
+  2. Estado distinto de `confirmed`: 409 `late_checkout_denied`, motivo `booking_not_confirmed`.
+  3. Antes de las 12:00 o después de las 16:00: 422 `late_checkout_denied`, motivo `time_not_allowed`.
+  4. De 12:00 a 13:00: `approved`, tarifa 0.
+  5. De 13:01 a 16:00: `approved` con tarifa de 25 € si la ocupación de ese tipo de habitación esa noche es inferior al 95 %; si no, `denied` con motivo `high_occupancy`.
+- Estado: resuelta (2026-12-09).
+
+## Q-004 Fechas de Semana Santa
+
+- Sección: 6.1, multiplicadores de temporada.
+- Problema: Semana Santa es temporada alta (1,35), pero la especificación no da sus fechas, que cambian cada año.
+- Decisión: se definen rangos explícitos por año en `data/hotel_facts.yaml`, desde el Domingo de Ramos hasta el Domingo de Pascua:
+  - 2027: noches del 21 al 28 de marzo.
+  - 2028: noches del 9 al 16 de abril.
+
+  Los años que no figuran no tienen recargo de Semana Santa. No se añade ninguna dependencia para calcular la Pascua.
+- Estado: resuelta (2026-12-09).
+
+## Q-005 Decisiones iniciales del Hito 0
+
+- Sección: T0.4 y sección 17.
+- Problema: T0.4 pide 6 decisiones concretas (Chroma, bucle propio, API Converse, FastAPI, Python 3.12 con uv, RAG antes de generar) en 4 a 8 líneas cada una. La sección 17 enumera otras 10 (D-001 a D-010) con temas distintos y una plantilla de 6 campos.
+- Decisión: T0.4 entrega las 6 decisiones de T0.4 como D-001 a D-006. Usan los campos de la plantilla de la sección 17, condensados en 4 a 8 líneas. El resto de temas de la sección 17 (SQLite, Mailpit, reloj fijo, derivación automática, etc.) se añaden en el hito donde aplican.
+- Estado: resuelta (2026-12-09).
+
+## Q-006 Nombre de la carpeta raíz
+
+- Sección: 11.
+- Problema: la especificación usa `hotel-atlantico-concierge/` y el repositorio real se llama `atlantico-concierge`.
+- Decisión: se mantiene el nombre real del repositorio. No afecta al código.
+- Estado: resuelta (2026-12-09).
+
+## Q-007 Contexto de construcción de las imágenes Docker
+
+- Sección: 4.3.
+- Problema: la tabla 4.3 construye cada servicio con contexto `./services/<servicio>`, pero con un workspace de uv el `uv.lock` vive en la raíz y no es accesible desde ese contexto.
+- Decisión: contexto en la raíz del repositorio (`context: .`, `dockerfile: services/<servicio>/Dockerfile`), `uv sync --frozen --package <servicio> --no-dev` dentro de la imagen y `.dockerignore` para no copiar el resto. Detalle en el ticket [Estructura de Python y nivel de exigencia de ruff y mypy](https://github.com/fernandez-cesar13/atlantico-concierge/issues/2).
+- Estado: resuelta (2026-12-09).
+
+## Q-008 Estructura de Python, ruff, mypy y make en Windows
+
+- Sección: 4.5, 11 y T0.1.
+- Problema: la especificación no fija el detalle del workspace, el conjunto de reglas de ruff ni el modo de mypy, y en la máquina de desarrollo (Windows) no hay `make` ni `uv`.
+- Decisión:
+  - Workspace de uv único con raíz virtual; miembros `services/agent`, `services/bookings` y `eval` (que depende de `agent`).
+  - ruff con `line-length = 100`, reglas `E, W, F, I, UP, B, SIM, RUF, N, S` (`S` desactivada en tests) y `ruff format`.
+  - mypy razonable (no `strict`) con `disallow_untyped_defs` y plugin de Pydantic, sobre `services/*/src` y `eval`.
+  - Python `>=3.12,<3.13` con `.python-version` 3.12.
+  - `uv` y `make` instalados con winget; `Makefile` para Git Bash (`SHELL := bash`, comandos POSIX).
+
+  La decisión D-005 de T0.4 (Python 3.12 con uv) recoge el workspace. Detalle en el ticket [Estructura de Python y nivel de exigencia de ruff y mypy](https://github.com/fernandez-cesar13/atlantico-concierge/issues/2).
+- Estado: resuelta (2026-12-09).
+
+## Q-009 Librería de detección de idioma
+
+- Sección: 4.5 y riesgo R3.
+- Problema: la especificación propone `langdetect` o `lingua-language-detector`, pero ninguna de las dos reconoce el gallego.
+- Decisión: `py3langid` restringido a es, en y gl. Para mensajes muy cortos o con poca confianza se usa, por orden, el idioma del turno anterior, `client_lang_hint` y es; una lista corta de palabras gallegas frecuentes desempata. Efecto conocido: el portugués se detecta como gl, lo que choca con la regla de responder en inglés a otros idiomas; el Hito 7 añade casos en portugués y saludos de una palabra. La dependencia se justifica en `docs/decisions.md` cuando se añada. Detalle en el ticket [Detección de idioma con soporte de gallego](https://github.com/fernandez-cesar13/atlantico-concierge/issues/6) y en `docs/research/deteccion-idioma-gallego.md`.
+- Estado: resuelta (2026-12-09).
+
+## Q-010 Acceso a Bedrock, perfil de inferencia y coste
+
+- Sección: Hito 0 (lo que hace César), 5.1, 11 (variables y política IAM) y 18.
+- Problema: la especificación pide "activar acceso a modelos" y deja abiertos el id del modelo y la región; sus estimaciones de coste corresponden a un modelo más caro.
+- Decisión (hechos verificados, la elección final está en el ticket [Modelo, región y perfil para el agente y el juez](https://github.com/fernandez-cesar13/atlantico-concierge/issues/5)):
+  - Ya no existe la página de acceso a modelos: el modelo se habilita en la primera llamada vía AWS Marketplace si la identidad tiene `aws-marketplace:Subscribe`, `aws-marketplace:Unsubscribe` y `aws-marketplace:ViewSubscriptions` y la cuenta tiene un método de pago válido. La política IAM mínima debe incluirlos.
+  - Claude Haiku 5.5 solo funciona con perfil de inferencia (`eu.anthropic.claude-haiku-5-5`), nunca con el id del modelo a secas; `BedrockProvider` siempre usa el perfil.
+  - Titan Text Embeddings V2 (`amazon.titan-embed-text-v2:0`) se llama en la propia región con `InvokeModel`, no con Converse. Evitar eu-central-1 como región principal por su precio.
+  - El coste estimado por conversación con Haiku 5.5 ronda 0,2 céntimos, por debajo de la estimación de la sección 18.
+
+  Detalle en el ticket [Modelos de Bedrock disponibles en regiones de la UE](https://github.com/fernandez-cesar13/atlantico-concierge/issues/3) y en `docs/research/bedrock-modelos-ue.md`.
+- Estado: resuelta (2026-12-09).
+
+## Q-011 n8n: versión, importación y publicación de workflows
+
+- Sección: 9.1, 9.3 y 9.4.
+- Problema: varias instrucciones de la sección 9 están desfasadas respecto a n8n 2.x y 3.x.
+- Decisión:
+  - Versión fijada: `n8nio/n8n:3.5.4`.
+  - Desde 2.0, "activar" se llama "publicar". `import:workflow` deja los workflows sin publicar y el webhook de producción no se registra hasta publicarlos. `update:workflow --all --active=true` ya no existe: `n8n-init` ejecuta `n8n publish:workflow --id=<ID>` por cada workflow.
+  - Orden de `n8n-init`: `import:credentials --separate`, `import:workflow --separate` y `publish:workflow` por id. El entrypoint de la imagen ya antepone `n8n`, así que los comandos no lo repiten (o se sobrescribe el entrypoint con un script). `n8n` arranca con `depends_on` sobre `n8n-init` con `condition: service_completed_successfully`.
+  - `n8n-init` y `n8n` comparten `N8N_ENCRYPTION_KEY` (o el volumen `/home/node/.n8n`).
+  - `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` sigue siendo necesario; leer `$env` en expresiones de IF y Set mejor que en nodos Code.
+  - El nodo es "Send Email" (`n8n-nodes-base.emailSend`) con credencial `smtp`; desactivar "Append n8n Attribution".
+  - `error_alert` también se publica y cada workflow lo referencia en `settings.errorWorkflow`.
+  - Exportar con `--pretty` (o `--backup`); si los nombres de archivo no coinciden con los de 9.3, `make n8n-export` los renombra.
+
+  Pendiente de confirmar contra un contenedor real en el Hito 5. Detalle en el ticket [Versión de n8n y comandos de importación verificados](https://github.com/fernandez-cesar13/atlantico-concierge/issues/7) y en `docs/research/n8n-version-y-cli.md`.
+- Estado: resuelta (2026-12-09).
+
+## Q-012 Haiku 5.5: thinking, temperatura e historial
+
+- Sección: 5.1 (`LLMRequest`, `ContentBlock`), 8.4 (bucle del agente) y 10.2 (juez con `temperature=0`).
+- Problema: la especificación fija `temperature` en todas las peticiones, asume que el historial se puede reconstruir en cada turno y no prevé bloques de razonamiento; Claude Haiku 5.5 no encaja con esas tres suposiciones.
+- Decisión (hechos documentados, pendientes de confirmar en el Hito 3; la elección de modelo para el agente y el juez está en el ticket [Modelo, región y perfil para el agente y el juez](https://github.com/fernandez-cesar13/atlantico-concierge/issues/5)):
+  - El thinking adaptativo se desactiva con `additionalModelRequestFields={"thinking":{"type":"disabled"},"output_config":{"effort":"medium"}}`, configurable por entorno (`BEDROCK_THINKING`, `BEDROCK_EFFORT`).
+  - Haiku 5.5 devuelve 400 con cualquier `temperature`, `top_p` o `top_k` distinto del valor por defecto. `LLMRequest.temperature` pasa a ser opcional (`float | None = None`) y `BedrockProvider` solo lo envía a modelos que lo acepten.
+  - El bucle solo amplía el historial, nunca lo reescribe: `system` y herramientas se renderizan una vez por conversación, el contexto RAG va en el nuevo turno del usuario y `ContentBlock` admite un bloque opaco `reasoning` que se devuelve sin tocar.
+  - No se admite prefill del asistente: el juez obtiene JSON por instrucciones y validación con reintento.
+  - `toolChoice` en `auto`. Existe un nuevo `stop_reason` de rechazo que el bucle debe tratar.
+
+  Detalle en el ticket [Thinking adaptativo de Haiku 5.5 en el bucle de herramientas con Converse](https://github.com/fernandez-cesar13/atlantico-concierge/issues/9) y en `docs/research/thinking-haiku-converse.md`.
+- Estado: resuelta (2026-12-09).
