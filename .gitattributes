@@ -1,0 +1,2 @@
+# Keep LF everywhere so the Makefile and shell scripts behave the same on Windows and CI.
+* text=auto eol=lf
