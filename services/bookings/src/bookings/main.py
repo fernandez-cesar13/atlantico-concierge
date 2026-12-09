@@ -5,7 +5,8 @@ Run with ``uvicorn bookings.main:create_app --factory --port 8001``.
 
 import secrets
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated
 
@@ -67,6 +68,19 @@ def _error_response(error: DomainError) -> JSONResponse:
     return JSONResponse(status_code=error.status_code, content=jsonable_encoder(body))
 
 
+@asynccontextmanager
+async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Create and seed the database on first start; an existing database is kept."""
+    settings: Settings = app.state.settings
+    conn = connect(settings.db_path)
+    try:
+        if not is_initialised(conn):
+            seed_database(conn, load_facts(settings.facts_path))
+    finally:
+        conn.close()
+    yield
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     if not settings.api_key:
@@ -74,13 +88,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     expected_key = settings.api_key
     facts: HotelFacts = load_facts(settings.facts_path)
     clock = settings.clock
-
-    conn = connect(settings.db_path)
-    try:
-        if not is_initialised(conn):
-            seed_database(conn, facts)
-    finally:
-        conn.close()
 
     def require_api_key(api_key: Annotated[str | None, Depends(api_key_header)]) -> None:
         if not api_key or not secrets.compare_digest(api_key, expected_key):
@@ -90,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="Atlantico Concierge bookings API",
         description="Simulated bookings API of the fictional Hotel Atlantico Vigo.",
         version=API_VERSION,
+        lifespan=_lifespan,
     )
     app.state.settings = settings
 
