@@ -1,0 +1,182 @@
+# Canonical facts of the fictional Hotel Atlantico Vigo (docs/spec.md section 6.1).
+# Single source of truth for prices, schedules and policies. The bookings API, the corpus
+# and the evaluation cases must agree with this file.
+# Season dates are inclusive ranges of nights (the night of a date is the night that starts
+# on that date). Easter ranges come from docs/open_questions.md Q-004.
+
+hotel:
+  name: Hotel Atlántico Vigo
+  stars: 4
+  fictional: true
+  address: Rúa do Atlántico 24, 36201 Vigo
+  phone: "986 000 000"
+  email: recepcion@atlantico-vigo.example
+  reception: 24h
+  currency: EUR
+
+rooms:
+  total: 86
+  accessible_rooms: 4
+  types:
+    STD:
+      name: Doble Estándar
+      inventory: 40
+      base_price: 95.00
+      max_adults: 2
+      max_children: 1
+      max_occupancy: 3
+    SUP:
+      name: Doble Superior con vistas a la ría
+      inventory: 24
+      base_price: 125.00
+      max_adults: 2
+      max_children: 1
+      max_occupancy: 3
+    FAM:
+      name: Familiar
+      inventory: 14
+      base_price: 150.00
+      max_adults: 4
+      max_children: 3
+      max_occupancy: 4
+    SUI:
+      name: Suite
+      inventory: 8
+      base_price: 220.00
+      max_adults: 3
+      max_children: 2
+      max_occupancy: 3
+
+schedule:
+  check_in_from: "15:00"
+  check_out_until: "12:00"
+  minimum_check_in_age: 18
+  check_in_documents: documento de identidad o pasaporte
+
+pricing:
+  taxes_included: true
+  vat_percent: 10
+  weekend_surcharge: 1.10
+  # 0 = Monday ... 4 = Friday, 5 = Saturday
+  weekend_nights: [4, 5]
+  seasons:
+    low:
+      multiplier: 0.90
+      # Month-day ranges, inclusive. February is low season to its last day.
+      ranges:
+        - { from: "11-01", to: "12-31" }
+        - { from: "01-01", to: "02-29" }
+    high:
+      multiplier: 1.35
+      # High season wins over low season where both apply.
+      ranges:
+        - { from: "07-01", to: "08-31" }
+        - { from: "12-22", to: "12-31" }
+        - { from: "01-01", to: "01-06" }
+      easter:
+        - { first_night: "2027-03-21", last_night: "2027-03-28" }
+        - { first_night: "2028-04-09", last_night: "2028-04-16" }
+    mid:
+      multiplier: 1.00
+
+breakfast:
+  hours: "07:00-10:30"
+  style: buffet
+  adult_price: 14.00
+  child_price: 7.00
+  child_price_ages: "4-12"
+  free_under_age: 4
+  rate_plans:
+    room_only: false
+    bed_and_breakfast: true
+
+cancellation:
+  policy_code: free_until_48h_before_arrival
+  free_until_hours_before_arrival: 48
+  reference_time: "15:00"
+  penalty: first_night
+  non_refundable_rate: false
+
+pets:
+  allowed: [dog, cat]
+  max_weight_kg: 10
+  price_per_night: 15.00
+  max_per_room: 1
+  not_allowed_in: [restaurant, spa]
+
+parking:
+  type: garaje cubierto
+  spaces: 30
+  price_per_24h: 18.00
+  reservation: false
+  subject_to_availability: true
+  ev_chargers: 2
+  ev_energy_price: tarifa por kWh indicada en recepción
+
+wifi:
+  free: true
+
+spa:
+  name: Atlántico Wellness
+  hours: "10:00-21:00"
+  free_for_guests: true
+  minimum_age: 16
+  towel_included: true
+
+gym:
+  hours: 24h
+  access: tarjeta de habitación
+
+restaurant:
+  name: O Mirador
+  lunch: "13:00-16:00"
+  dinner: "20:30-23:00"
+  closed: domingo por la noche
+
+bar:
+  hours: "11:00-24:00"
+
+# Window from docs/open_questions.md Q-003: 12:00 to 13:00 free, 13:01 to 16:00 paid.
+late_checkout:
+  earliest: "12:00"
+  free_until: "13:00"
+  paid_until: "16:00"
+  fee: 25.00
+  occupancy_threshold_percent: 95
+
+luggage_storage:
+  free_on: [arrival_day, departure_day]
+
+extra_bed:
+  price_per_night: 30.00
+  room_types: [FAM, SUI]
+crib:
+  price: 0.00
+
+smoking:
+  allowed: false
+  cleaning_penalty: 150.00
+
+quiet_hours: "23:00-08:00"
+
+airport_transfer:
+  own_service: false
+  taxi_on_request: true
+  approx_minutes: 25
+
+lost_and_found:
+  kept_months: 3
+  request_by: email
+
+invoices:
+  request: por email antes de la salida con los datos fiscales
+
+payments:
+  methods: [card, cash]
+  where: recepción
+  online_booking_request_charges: false
+
+complaints:
+  complaint_form_at_reception: true
+  chat_complaints: derivadas a recepción
+  target_response_hours: 24
