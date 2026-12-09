@@ -170,3 +170,13 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - El late check-out mira la ocupación de la noche que empieza el día de salida. Se guarda en la reserva la última decisión (`approved` o `denied`); los rechazos 409 y 422 no se guardan.
   - `/v1/_test/reset` solo existe con `ENV=dev` (por defecto, `ENV` se considera `prod`) y no aparece en OpenAPI, para que `docs/openapi_bookings.json` no dependa del entorno.
 - Estado: resuelta (2026-12-09).
+
+## Q-017 Datos del corpus que no están en la tabla 6.1
+
+- Sección: 6.1, 6.2 y T2.1.
+- Problema: 6.2 pide documentos con datos que la tabla 6.1 no da (daños en la habitación, menú de ejemplo, alérgenos, número de emergencias, lugares de Vigo con tiempos "inventados y aproximados" y restaurantes inventados), y CLAUDE.md exige que todo dato salga de `data/hotel_facts.yaml`. T2.1 tampoco dice dónde se define la "búsqueda de cadenas" ni qué cifras deben comprobarse.
+- Decisión:
+  - Se añaden al YAML, marcados como datos del corpus, solo los mínimos: `damages.report_to` (se comunica en recepción, sin importes), `emergencies.phone` (112), `restaurant.allergen_info` y `restaurant.sample_menu` (sin precios), y `neighborhood` (cinco lugares con minutos y modo, y cinco locales ficticios). `restaurant.closed` pasa a "domingos por la noche" para coincidir con el texto.
+  - La búsqueda de cadenas vive en `corpus_checks.documents` del propio YAML: cada entrada da la ruta del hecho y el texto literal del documento, y el test comprueba que el texto contiene el valor del hecho (formato español). Todo número, hora o fecha del YAML necesita al menos un check o una entrada justificada en `corpus_checks.exempt` (códigos internos, cortes de año de los rangos de temporada y el umbral de ocupación del 95 %, que el corpus expresa como "sujeto a disponibilidad").
+  - Los documentos no dan importes ni condiciones que no estén en el YAML (sin precios de carta, de taxi ni de energía, sin excepciones para mascotas). La descripción genérica de Vigo (barrios, transporte público) no lleva cifras.
+- Estado: resuelta (2026-12-09). César debería revisar los datos nuevos del barrio y del menú.
