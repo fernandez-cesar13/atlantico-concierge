@@ -1,0 +1,14 @@
+# Evaluation scripts (run.py, judge.py, ...) live directly in eval/ and are not
+# packaged. The member exists so eval shares the workspace lock and can import agent.
+[project]
+name = "eval"
+version = "0.1.0"
+description = "Atlantico Concierge: offline and live evaluation harness."
+requires-python = ">=3.12,<3.13"
+dependencies = ["agent"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+agent = { workspace = true }

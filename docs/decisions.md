@@ -1,0 +1,51 @@
+# Registro de decisiones
+
+Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR corto (plantilla de la sección 17 de `docs/spec.md`). Las dudas de la especificación y su resolución están en `docs/open_questions.md`. Las entradas D-001 a D-006 son las decisiones iniciales de T0.4 (ver Q-005). Las demás se añaden en el hito donde aplican.
+
+## D-001 Vector store: Chroma embebido frente a pgvector
+- Fecha: 2026-12-09.
+- Contexto: el RAG trabaja sobre un corpus de 12 documentos (unos 100 fragmentos) y debe reconstruirse con un comando y correr rápido en CI, con filtros por idioma y tipo de documento.
+- Opciones consideradas: Chroma en modo persistente embebido; pgvector sobre Postgres (RDS o Aurora en producción); Amazon OpenSearch.
+- Decisión: Chroma embebido, detrás de una interfaz `VectorStore` propia para que el agente no dependa del motor.
+- Consecuencias (positivas y negativas): cero infraestructura extra, filtros por metadatos e índice desechable; a cambio, no escala a varios procesos ni a millones de vectores, y no muestra cómo se haría en producción en AWS.
+- Cómo se revisaría: si el corpus pasa de unos miles de fragmentos o hay varias réplicas del agente, se migra a pgvector u OpenSearch implementando otra `VectorStore`.
+
+## D-002 Bucle de agente propio sin framework frente a LangGraph
+- Fecha: 2026-12-09.
+- Contexto: el agente hace RAG, llama a 4 herramientas de reservas y deriva a recepción; cada paso debe poder explicarse en una entrevista y depurarse con trazas propias.
+- Opciones consideradas: bucle propio explícito (sección 8.4); LangGraph; LangChain AgentExecutor.
+- Decisión: bucle propio en `agent/core/agent_loop.py`, con límite de iteraciones y validación de argumentos de herramientas; LangGraph queda documentado como alternativa evaluada.
+- Consecuencias (positivas y negativas): control total del historial (necesario para el thinking de Haiku, Q-012), menos dependencias y trazas legibles; a cambio, hay que escribir a mano reintentos, límites y persistencia que un framework ya trae.
+- Cómo se revisaría: si aparecen flujos con varias ramas, pausas humanas a mitad de turno o varios agentes, se reevalúa LangGraph.
+
+## D-003 API Converse de Bedrock como interfaz con el LLM
+- Fecha: 2026-12-09.
+- Contexto: Bedrock es el proveedor principal y el agente necesita tool use; además debe poder cambiarse a OpenAI o Azure OpenAI sin tocar el bucle.
+- Opciones consideradas: API Converse; `InvokeModel` con el formato nativo de Anthropic; SDK de Anthropic contra Bedrock.
+- Decisión: Converse para el chat, envuelta en `BedrockProvider` tras la interfaz `LLMProvider`; el modelo se llama siempre por perfil de inferencia de la UE (Q-010). Los embeddings de Titan usan `InvokeModel`, porque Converse no los cubre.
+- Consecuencias (positivas y negativas): un formato de herramientas común a cualquier modelo de Bedrock y menos acoplamiento a un proveedor; a cambio, las funciones propias de cada modelo (thinking, effort) van en `additionalModelRequestFields` (Q-012).
+- Cómo se revisaría: si una función necesaria del modelo no está disponible en Converse, se añade una ruta `InvokeModel` dentro del mismo proveedor.
+
+## D-004 FastAPI para el agente y la API de reservas
+- Fecha: 2026-12-09.
+- Contexto: hay dos servicios HTTP (agente en el puerto 8000 y reservas en el 8001) con contratos JSON que n8n y la web consumen y que deben documentarse en OpenAPI.
+- Opciones consideradas: FastAPI; Flask con extensiones; Litestar.
+- Decisión: FastAPI con modelos Pydantic v2 para peticiones y respuestas en ambos servicios.
+- Consecuencias (positivas y negativas): validación y OpenAPI generados a partir de los tipos, soporte asíncrono para llamadas a Bedrock y a reservas, y `TestClient` para pruebas; a cambio, se añaden FastAPI, Starlette y Uvicorn como dependencias de cada servicio.
+- Cómo se revisaría: solo si FastAPI dejara de mantenerse o el rendimiento fuera un problema, cosa improbable a esta escala.
+
+## D-005 Python 3.12 con un workspace de uv
+- Fecha: 2026-12-09.
+- Contexto: tres paquetes (`services/agent`, `services/bookings`, `eval`) comparten herramientas de calidad, y `eval` importa `agent`; el desarrollo es en Windows y la CI en Ubuntu (Q-008, ticket #2).
+- Opciones consideradas: workspace de uv con raíz virtual y un solo `uv.lock`; un `pyproject.toml` independiente por servicio; Poetry o pip-tools.
+- Decisión: workspace de uv con Python `>=3.12,<3.13`; dependencias de desarrollo en el grupo `dev` de la raíz: ruff (lint y formato), mypy (tipos) y pytest (pruebas), todas pedidas en la sección 4.5; `Makefile` para bash con los mismos comandos en local y en CI.
+- Consecuencias (positivas y negativas): una sola resolución de dependencias, instalación reproducible con `uv sync --locked` y uv descarga su propio 3.12; a cambio, las imágenes Docker se construyen con contexto en la raíz (Q-007) y hay que instalar uv y make en Windows.
+- Cómo se revisaría: si un servicio necesitara otra versión de Python o dependencias incompatibles, se separaría del workspace.
+
+## D-006 RAG siempre antes de la generación frente a RAG como herramienta
+- Fecha: 2026-12-09.
+- Contexto: el asistente debe citar fuentes, decir "no lo sé" cuando no hay contexto suficiente y medirse con un dataset de 50 casos.
+- Opciones consideradas: recuperar siempre antes de cada turno e inyectar el contexto; exponer la búsqueda como herramienta que el modelo decide llamar.
+- Decisión: el retriever se ejecuta siempre antes de llamar al modelo y no es una herramienta; el contexto va en el turno del usuario (Q-012).
+- Consecuencias (positivas y negativas): más respuestas fundamentadas, comportamiento determinista y fácil de evaluar y depurar; a cambio, cuesta tokens y una llamada de embeddings también en saludos o preguntas de reservas que no lo necesitan.
+- Cómo se revisaría: si la evaluación muestra mucho coste o ruido en turnos sin pregunta documental, se prueba RAG como herramienta o un filtro por intención y se comparan métricas.

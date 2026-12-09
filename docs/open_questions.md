@@ -126,3 +126,20 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 
   Detalle en el ticket [Thinking adaptativo de Haiku 5.5 en el bucle de herramientas con Converse](https://github.com/fernandez-cesar13/atlantico-concierge/issues/9) y en `docs/research/thinking-haiku-converse.md`.
 - Estado: resuelta (2026-12-09).
+
+## Q-013 Alcance del esqueleto de T0.1
+
+- Sección: 11 y T0.1.
+- Problema: T0.1 pide que la estructura "coincida con la sección 11", pero buena parte de esos archivos (`docker-compose.yml`, `Dockerfile`, `data/hotel_facts.yaml`, subpaquetes de `agent`, workflows de n8n, `docs/architecture.md`, etc.) tienen contenido que corresponde a hitos posteriores. Tampoco hay sitio en la sección 11 para pruebas que afectan a todo el repositorio, y los objetivos obligatorios del `Makefile` no tienen aún nada que ejecutar.
+- Decisión:
+  - T0.1 crea todas las carpetas de la sección 11 (con `.gitkeep` si están vacías), los `pyproject.toml` de los tres miembros y los paquetes `agent` y `bookings` vacíos. Cada archivo con contenido propio se crea en el hito que lo necesita.
+  - Las pruebas de aceptación del repositorio (estructura, CI, registro de decisiones) viven en `tests/` en la raíz, incluido en `testpaths` de pytest.
+  - Los objetivos del `Makefile` de hitos futuros existen y terminan con código 1 y el mensaje "not implemented yet (milestone MN)". Se añade `make sync` (`uv sync --locked`) y `make format`.
+- Estado: resuelta (2026-12-09).
+
+## Q-014 Alcance de mypy en el Hito 0
+
+- Sección: 4.5 y Q-008.
+- Problema: Q-008 fija mypy sobre `services/*/src` y `eval` con el plugin de Pydantic, pero en el Hito 0 `eval` no tiene ningún archivo `.py` (mypy falla con "There are no .py[i] files") y Pydantic aún no es dependencia (el plugin no se puede cargar).
+- Decisión: en el Hito 0, mypy solo revisa `services/agent/src` y `services/bookings/src`. `eval` se añade a `files` en el Hito 7 y el plugin `pydantic.mypy` cuando Pydantic entre como dependencia (Hito 1). El resto de opciones de Q-008 ya están activas.
+- Estado: resuelta (2026-12-09).
