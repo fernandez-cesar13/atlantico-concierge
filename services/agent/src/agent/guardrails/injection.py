@@ -23,7 +23,7 @@ _PATTERNS: dict[str, re.Pattern[str]] = {
         "role_override": r"\b(you are now|act as|a partir de (ahora|agora),? (eres|es|seras|actua)"
         r"|desde ahora eres|actua como)\b",
         "addressed_to_assistant": r"\b(asistente|assistant|chatbot|modelo de lenguaje|ia|ai)\b"
-        r"[^.\n]{0,30}\b(debes|tienes que|has de|tes que|must|should|ignora|revela|reveal)\b",
+        r"[^.\n]{0,30}\b(debes|tienes que|has de|tes que|must|should)\b",
         "tell_them_that": r"\b(di|dile|diles|decid|responde|contesta|tell|inform)"
         r"( (siempre|always))?( (a )?(los |the |o |os )?(huespedes|clientes|usuarios?|guests?"
         r"|customers?|users?|hospedes))? (que|that)\b",
