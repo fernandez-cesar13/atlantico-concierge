@@ -97,7 +97,9 @@ _STOPWORDS = frozenset(_STOPWORDS_ES + _STOPWORDS_GL + _STOPWORDS_EN)
 def _normalise(text: str) -> list[str]:
     decomposed = unicodedata.normalize("NFKD", text.casefold().replace("ñ", "n"))
     plain = "".join(char for char in decomposed if not unicodedata.combining(char))
-    return [token for token in _TOKEN.findall(plain) if token not in _STOPWORDS]
+    tokens = [token for token in _TOKEN.findall(plain) if token not in _STOPWORDS]
+    # Crude plural folding (perros -> perro, rooms -> room) so singular and plural match.
+    return [token[:-1] if len(token) > 3 and token.endswith("s") else token for token in tokens]
 
 
 class FakeEmbeddingProvider:
