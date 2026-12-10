@@ -9,6 +9,10 @@ the Docker URLs of .env are not needed and nothing outside this run is changed.
     uv run --env-file .env python scripts/manual_conversations.py --output run.md
 
 With LLM_PROVIDER=bedrock every turn makes 1 to 4 model calls: the total cost is printed.
+
+``--scripted`` is a rehearsal without a real model: a scripted FakeProvider plays the model's
+part (tool calls and answers built from the tool results), so the bookings API, the webhook
+mock, storage and traces are exercised end to end. It is not a check of the model.
 """
 
 import argparse
@@ -27,6 +31,8 @@ from fastapi.testclient import TestClient
 
 from agent.core.chat import ChatService
 from agent.main import build_service
+from agent.providers.base import LLMRequest, LLMResponse, TextBlock, ToolResultBlock
+from agent.providers.fake import ScriptedProvider, ScriptStep, scripted_text, scripted_tool_use
 from agent.settings import Settings
 from bookings.main import create_app as create_bookings_app
 from bookings.settings import Clock
@@ -66,6 +72,100 @@ CONVERSATIONS: list[tuple[str, list[str]]] = [
         ],
     ),
 ]
+
+
+# --- Rehearsal script (--scripted): what a well-behaved model would do ---------------------
+
+STAY = {"check_in": "2026-12-20", "check_out": "2026-12-23", "adults": 2}
+
+
+def _tool_output(request: LLMRequest) -> dict[str, Any]:
+    results = [b for b in request.messages[-1].content if isinstance(b, ToolResultBlock)]
+    output: dict[str, Any] = json.loads(results[0].content)
+    return output
+
+
+def _from_documents(request: LLMRequest) -> LLMResponse:
+    """Answer with the first retrieved excerpt, cited (no hotel fact is invented)."""
+    turn = request.messages[-1].content[0]
+    text = turn.text if isinstance(turn, TextBlock) else ""
+    if '<document id="' not in text:
+        return scripted_text("No tengo esa información. ¿Quieres que lo pase a recepción?")
+    chunk_id, rest = text.split('<document id="', 1)[1].split('"', 1)
+    body = rest.split("\n", 1)[1].split("</document>", 1)[0]
+    excerpt = " ".join(body.split())[:240]
+    return scripted_text(f"Según la información del hotel: {excerpt}\n[fuente: {chunk_id}]")
+
+
+def _options(request: LLMRequest) -> LLMResponse:
+    options = _tool_output(request)["options"]
+    lines = [f"- {o['name']}: {o['total_price']} € en total" for o in options]
+    return scripted_text("Para el 20 al 23 de diciembre, 2 adultos:\n" + "\n".join(lines))
+
+
+def _quote(request: LLMRequest) -> LLMResponse:
+    std = next(o for o in _tool_output(request)["options"] if o["room_type"] == "STD")
+    return scripted_text(
+        f"Resumen: Doble Estándar, del 20 al 23 de diciembre, 2 adultos, solo alojamiento, "
+        f"{std['total_price']} € en total, cancelación {std['cancellation']}. ¿Confirmas?"
+    )
+
+
+def _booked(request: LLMRequest) -> LLMResponse:
+    output = _tool_output(request)
+    return scripted_text(f"Solicitud {output['booking_id']} registrada. {output['message']}")
+
+
+def _late_checkout(request: LLMRequest) -> LLMResponse:
+    decision = _tool_output(request)["late_checkout"]
+    return scripted_text(
+        f"Your late check-out is {decision['status']} until {decision['approved_time']}, "
+        f"fee {decision['fee']} {decision['currency']}, payable at reception."
+    )
+
+
+def _handoff(request: LLMRequest) -> LLMResponse:
+    return scripted_text(f"Sentímolo moito. {_tool_output(request)['guest_message']}")
+
+
+BOOKING = {
+    **STAY,
+    "guest": {
+        "first_name": "Marta",
+        "last_name": "Pereira",
+        "email": "marta@example.com",
+        "language": "es",
+    },
+    "room_type": "STD",
+    "rate_plan": "room_only",
+    "accepted_cancellation_policy": True,
+}
+COMPLAINT = {
+    "category": "complaint",
+    "urgency": "high",
+    "reason": "Ruído de obras durante a noite",
+    "summary": "Hóspede da habitación 312 leva dúas noites sen durmir polo ruído das obras.",
+    "guest_contact": {"room_number": "312"},
+}
+REHEARSAL: dict[int, list[ScriptStep]] = {
+    1: [_from_documents, scripted_tool_use(("check_availability", STAY)), _options],
+    2: [
+        scripted_tool_use(("check_availability", STAY)),
+        _quote,
+        scripted_tool_use(("create_booking_request", BOOKING)),
+        _booked,
+    ],
+    3: [
+        scripted_tool_use(
+            (
+                "request_late_checkout",
+                {"booking_id": "HAV-2026-0007", "last_name": "Carballo", "requested_time": "14:00"},
+            )
+        ),
+        _late_checkout,
+    ],
+    4: [scripted_tool_use(("create_handoff", COMPLAINT)), _handoff],
+}
 
 
 def _mock_n8n(secret: str, fail: bool) -> Any:
@@ -109,6 +209,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only", type=int, choices=range(1, 5), help="run one conversation")
     parser.add_argument("--n8n-down", action="store_true", help="the webhook answers 503")
     parser.add_argument("--output", type=Path, help="also write the run as Markdown")
+    parser.add_argument(
+        "--scripted", action="store_true", help="rehearsal with a scripted FakeProvider"
+    )
     args = parser.parse_args(argv)
 
     workdir = Path(tempfile.mkdtemp(prefix="manual_conversations_"))
@@ -144,6 +247,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.only and number != args.only:
                 continue
             markdown += [f"### {number}. {title}", ""]
+            if args.scripted:
+                service.llm = ScriptedProvider(REHEARSAL[number])
             conversation_id: str | None = None
             for message in messages:
                 result = service.handle(message, conversation_id)
