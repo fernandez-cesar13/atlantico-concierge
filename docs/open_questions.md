@@ -87,7 +87,7 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 
 - Sección: Hito 0 (lo que hace César), 5.1, 11 (variables y política IAM) y 18.
 - Problema: la especificación pide "activar acceso a modelos" y deja abiertos el id del modelo y la región; sus estimaciones de coste corresponden a un modelo más caro.
-- Decisión (hechos verificados, la elección final está en el ticket [Modelo, región y perfil para el agente y el juez](https://github.com/fernandez-cesar13/atlantico-concierge/issues/5)):
+- Decisión (hechos verificados; la elección final, Haiku 5.5 para agente y juez, está en D-011 de `docs/decisions.md`):
   - Ya no existe la página de acceso a modelos: el modelo se habilita en la primera llamada vía AWS Marketplace si la identidad tiene `aws-marketplace:Subscribe`, `aws-marketplace:Unsubscribe` y `aws-marketplace:ViewSubscriptions` y la cuenta tiene un método de pago válido. La política IAM mínima debe incluirlos.
   - Claude Haiku 5.5 solo funciona con perfil de inferencia (`eu.anthropic.claude-haiku-5-5`), nunca con el id del modelo a secas; `BedrockProvider` siempre usa el perfil.
   - Titan Text Embeddings V2 (`amazon.titan-embed-text-v2:0`) se llama en la propia región con `InvokeModel`, no con Converse. Evitar eu-central-1 como región principal por su precio.
@@ -117,7 +117,7 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 
 - Sección: 5.1 (`LLMRequest`, `ContentBlock`), 8.4 (bucle del agente) y 10.2 (juez con `temperature=0`).
 - Problema: la especificación fija `temperature` en todas las peticiones, asume que el historial se puede reconstruir en cada turno y no prevé bloques de razonamiento; Claude Haiku 5.5 no encaja con esas tres suposiciones.
-- Decisión (hechos documentados, pendientes de confirmar en el Hito 3; la elección de modelo para el agente y el juez está en el ticket [Modelo, región y perfil para el agente y el juez](https://github.com/fernandez-cesar13/atlantico-concierge/issues/5)):
+- Decisión (hechos documentados, pendientes de confirmar en el Hito 3; la elección de modelo para el agente y el juez está en D-011 de `docs/decisions.md`):
   - El thinking adaptativo se desactiva con `additionalModelRequestFields={"thinking":{"type":"disabled"},"output_config":{"effort":"medium"}}`, configurable por entorno (`BEDROCK_THINKING`, `BEDROCK_EFFORT`).
   - Haiku 5.5 devuelve 400 con cualquier `temperature`, `top_p` o `top_k` distinto del valor por defecto. `LLMRequest.temperature` pasa a ser opcional (`float | None = None`) y `BedrockProvider` solo lo envía a modelos que lo acepten.
   - El bucle solo amplía el historial, nunca lo reescribe: `system` y herramientas se renderizan una vez por conversación, el contexto RAG va en el nuevo turno del usuario y `ContentBlock` admite un bloque opaco `reasoning` que se devuelve sin tocar.
@@ -169,4 +169,28 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - `created_at` usa la fecha del reloj (`FIXED_TODAY` si existe) y la hora real en UTC.
   - El late check-out mira la ocupación de la noche que empieza el día de salida. Se guarda en la reserva la última decisión (`approved` o `denied`); los rechazos 409 y 422 no se guardan.
   - `/v1/_test/reset` solo existe con `ENV=dev` (por defecto, `ENV` se considera `prod`) y no aparece en OpenAPI, para que `docs/openapi_bookings.json` no dependa del entorno.
+- Estado: resuelta (2026-12-09).
+
+## Q-017 Datos del corpus que no están en la tabla 6.1
+
+- Sección: 6.1, 6.2 y T2.1.
+- Problema: 6.2 pide documentos con datos que la tabla 6.1 no da (daños en la habitación, menú de ejemplo, alérgenos, número de emergencias, lugares de Vigo con tiempos "inventados y aproximados" y restaurantes inventados), y CLAUDE.md exige que todo dato salga de `data/hotel_facts.yaml`. T2.1 tampoco dice dónde se define la "búsqueda de cadenas" ni qué cifras deben comprobarse.
+- Decisión:
+  - Se añaden al YAML, marcados como datos del corpus, solo los mínimos: `damages.report_to` (se comunica en recepción, sin importes), `emergencies.phone` (112), `restaurant.allergen_info` y `restaurant.sample_menu` (sin precios), y `neighborhood` (cinco lugares con minutos y modo, y cinco locales ficticios). `restaurant.closed` pasa a "domingos por la noche" para coincidir con el texto.
+  - La búsqueda de cadenas vive en `corpus_checks.documents` del propio YAML: cada entrada da la ruta del hecho y el texto literal del documento, y el test comprueba que el texto contiene el valor del hecho (formato español). Todo número, hora o fecha del YAML necesita al menos un check o una entrada justificada en `corpus_checks.exempt` (códigos internos, cortes de año de los rangos de temporada y el umbral de ocupación del 95 %, que el corpus expresa como "sujeto a disponibilidad").
+  - Los documentos no dan importes ni condiciones que no estén en el YAML (sin precios de carta, de taxi ni de energía, sin excepciones para mascotas). La descripción genérica de Vigo (barrios, transporte público) no lleva cifras.
+- Estado: resuelta (2026-12-09). César debería revisar los datos nuevos del barrio y del menú.
+
+## Q-018 Proveedor de embeddings local
+
+- Sección: 5.1 y T2.2.
+- Problema: T2.2 pide "Bedrock Titan V2, local opcional y Fake". El local necesita `sentence-transformers` (con PyTorch, cientos de MB) y descargar un modelo, cosa que la CI no debe hacer.
+- Decisión: no se implementa en el Hito 2. `EMBEDDING_PROVIDER=local` es un valor válido, pero la fábrica falla con un mensaje claro. El `FakeEmbeddingProvider` cubre la CI y las pruebas `live` miden la calidad real con Titan.
+- Estado: resuelta (2026-12-09). Se puede añadir en el Hito 9 o como extra si hace falta trabajar sin red.
+
+## Q-019 Tamaño de fragmento frente a número de fragmentos
+
+- Sección: 5.2, 6.2 y T2.3.
+- Problema: 5.2 fija un tamaño objetivo de 250 a 400 tokens con solape de 40, pero 6.2 pide 12 documentos de 300 a 900 palabras y T2.3 exige entre 80 y 120 fragmentos. Con fragmentos de 250 a 400 tokens el corpus daría unos 30, no 80. Tampoco se dice cómo se cuentan los tokens.
+- Decisión: manda el troceado por secciones `##`: cada sección es un fragmento y las secciones no se fusionan; 400 tokens es el máximo a partir del cual una sección se parte por palabras con solape de 40. Los tokens se aproximan como caracteres / 4. Cada fragmento lleva la cabecera "Título > Sección". Resultado actual: 113 fragmentos, mediana de 71 tokens y máximo de 226.
 - Estado: resuelta (2026-12-09).

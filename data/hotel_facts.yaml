@@ -131,7 +131,13 @@ restaurant:
   name: O Mirador
   lunch: "13:00-16:00"
   dinner: "20:30-23:00"
-  closed: domingo por la noche
+  closed: domingos por la noche
+  allergen_info: carta de alérgenos
+  # Invented example menu for the corpus (docs/spec.md 6.2); prices are not published.
+  sample_menu:
+    starters: [pulpo á feira, empanada de zamburiñas, ensalada de tomate del país]
+    mains: [merluza a la gallega, caldeirada de pescado, ternera gallega con patatas]
+    desserts: [tarta de Santiago, filloas con crema, queso de tetilla con membrillo]
 
 bar:
   hours: "11:00-24:00"
@@ -180,3 +186,307 @@ complaints:
   complaint_form_at_reception: true
   chat_complaints: derivadas a recepción
   target_response_hours: 24
+
+# Facts below this line exist for the RAG corpus (milestone 2, docs/open_questions.md Q-017).
+damages:
+  report_to: recepción
+
+emergencies:
+  phone: "112"
+
+# Invented and approximate times from the hotel (docs/spec.md 6.2, guia_barrio_vigo).
+neighborhood:
+  times_are_invented_and_approximate: true
+  places:
+    casco_vello: { name: Casco Vello, minutes: 10, by: a pie }
+    berbes: { name: O Berbés, minutes: 12, by: a pie }
+    estacion_maritima: { name: estación marítima, minutes: 15, by: a pie }
+    samil: { name: Samil, minutes: 20, by: en taxi }
+    castrelos: { name: Castrelos, minutes: 15, by: en taxi }
+  # Fictional venues: they must not be real businesses.
+  invented_venues:
+    - { name: Taberna A Brétema, area: Casco Vello, offer: tapas y pescado del día }
+    - { name: Casa do Percebe Azul, area: O Berbés, offer: marisco }
+    - { name: O Faroleiro, area: cerca del hotel, offer: cocina gallega casera }
+    - { name: Bar A Gaivota Lenta, area: Casco Vello, offer: vinos gallegos }
+    - { name: Café Néboa, area: cerca del hotel, offer: desayunos y repostería }
+
+# Strings that each corpus document must contain (test_corpus_consistency, T2.1).
+# fact: dotted path of the fact above; text: literal text of the document, which must state
+# the fact's value (numbers, times and dates in Spanish format). derived: true skips the value
+# check when the text says the fact in words (for example, 0 EUR as "gratuitas").
+# Every number, time and date above needs at least one check or an entry in "exempt".
+corpus_checks:
+  exempt:
+    pricing.weekend_nights.0: Internal weekday code; the corpus says "noches de viernes y sábado".
+    pricing.weekend_nights.1: Internal weekday code; the corpus says "noches de viernes y sábado".
+    pricing.seasons.low.ranges.0.to: Year split of the range 1 November to end of February.
+    pricing.seasons.low.ranges.1.from: Year split of the range 1 November to end of February.
+    pricing.seasons.high.ranges.1.to: Year split of the range 22 December to 6 January.
+    pricing.seasons.high.ranges.2.from: Year split of the range 22 December to 6 January.
+    cancellation.policy_code: Internal code of the API; the 48 h rule is checked through free_until_hours_before_arrival.
+    late_checkout.occupancy_threshold_percent: Internal API rule (Q-003); the corpus says "sujeto a disponibilidad".
+  documents:
+    politicas_estancia:
+      - { fact: hotel.name, text: "Hotel Atlántico Vigo" }
+      - { fact: hotel.stars, text: "un hotel de 4 estrellas" }
+      - { fact: hotel.address, text: "Rúa do Atlántico 24, 36201 Vigo" }
+      - { fact: hotel.reception, text: "la recepción atiende las 24 horas" }
+      - { fact: schedule.check_in_from, text: "disponibles desde las 15:00" }
+      - { fact: schedule.minimum_check_in_age, text: "tener al menos 18 años" }
+      - { fact: schedule.check_in_documents, text: "documento de identidad o pasaporte" }
+      - { fact: schedule.check_out_until, text: "debe quedar libre hasta las 12:00" }
+      - { fact: late_checkout.free_until, text: "hasta las 13:00 no tiene coste" }
+      - { fact: late_checkout.fee, text: "de 13:01 a 16:00 cuesta 25 €" }
+      - { fact: luggage_storage.free_on, text: "consigna, que es gratuita el día de llegada" }
+      - { fact: quiet_hours, text: "Las horas de silencio son de 23:00 a 08:00" }
+      - { fact: smoking.allowed, text: "Está prohibido fumar en todo el hotel" }
+      - { fact: smoking.cleaning_penalty, text: "penalización de limpieza de 150 €" }
+      - { fact: damages.report_to, text: "comunícalo en recepción" }
+    politicas_cancelacion_pagos:
+      - { fact: cancellation.free_until_hours_before_arrival, text: "sin ningún coste hasta 48 horas antes de las 15:00 del día de llegada" }
+      - { fact: cancellation.reference_time, text: "hasta 48 horas antes de las 15:00 del día de llegada" }
+      - { fact: cancellation.penalty, text: "se cobra la primera noche de la reserva", derived: true }
+      - { fact: cancellation.non_refundable_rate, text: "No tenemos tarifa no reembolsable" }
+      - { fact: payments.methods, text: "con tarjeta o en efectivo en recepción" }
+      - { fact: payments.online_booking_request_charges, text: "La solicitud de reserva online no cobra nada" }
+      - { fact: pricing.vat_percent, text: "incluyen el IVA del 10 %" }
+      - { fact: invoices.request, text: "solicítala por email antes de la salida con los datos fiscales" }
+      - { fact: hotel.email, text: "recepcion@atlantico-vigo.example" }
+      - { fact: complaints.complaint_form_at_reception, text: "La hoja de reclamaciones oficial está disponible en recepción" }
+      - { fact: complaints.chat_complaints, text: "por el chat se derivan a recepción", derived: true }
+      - { fact: complaints.target_response_hours, text: "con un objetivo de 24 horas" }
+      - { fact: hotel.phone, text: "en el teléfono 986 000 000" }
+    tarifas_y_habitaciones:
+      - { fact: rooms.total, text: "tiene 86 habitaciones en total" }
+      - { fact: rooms.types.STD.inventory, text: "Disponemos de 40 habitaciones Doble Estándar" }
+      - { fact: rooms.types.STD.max_adults, text: "hasta 2 adultos y 1 niño, con un máximo de 3 personas. Precio base: 95 € por noche" }
+      - { fact: rooms.types.STD.max_children, text: "hasta 2 adultos y 1 niño, con un máximo de 3 personas. Precio base: 95 € por noche" }
+      - { fact: rooms.types.STD.max_occupancy, text: "hasta 2 adultos y 1 niño, con un máximo de 3 personas. Precio base: 95 € por noche" }
+      - { fact: rooms.types.STD.base_price, text: "hasta 2 adultos y 1 niño, con un máximo de 3 personas. Precio base: 95 € por noche" }
+      - { fact: rooms.types.SUP.inventory, text: "Disponemos de 24 habitaciones Doble Superior" }
+      - { fact: rooms.types.SUP.max_adults, text: "hasta 2 adultos y 1 niño, con un máximo de 3 personas. Precio base: 125 € por noche" }
+      - { fact: rooms.types.SUP.max_children, text: "hasta 2 adultos y 1 niño, con un máximo de 3 personas. Precio base: 125 € por noche" }
+      - { fact: rooms.types.SUP.max_occupancy, text: "hasta 2 adultos y 1 niño, con un máximo de 3 personas. Precio base: 125 € por noche" }
+      - { fact: rooms.types.SUP.base_price, text: "hasta 2 adultos y 1 niño, con un máximo de 3 personas. Precio base: 125 € por noche" }
+      - { fact: rooms.types.FAM.inventory, text: "Disponemos de 14 habitaciones Familiares" }
+      - { fact: rooms.types.FAM.max_adults, text: "hasta 4 adultos y 3 niños, con un máximo de 4 personas. Precio base: 150 € por noche" }
+      - { fact: rooms.types.FAM.max_children, text: "hasta 4 adultos y 3 niños, con un máximo de 4 personas. Precio base: 150 € por noche" }
+      - { fact: rooms.types.FAM.max_occupancy, text: "hasta 4 adultos y 3 niños, con un máximo de 4 personas. Precio base: 150 € por noche" }
+      - { fact: rooms.types.FAM.base_price, text: "hasta 4 adultos y 3 niños, con un máximo de 4 personas. Precio base: 150 € por noche" }
+      - { fact: rooms.types.SUI.inventory, text: "Disponemos de 8 Suites" }
+      - { fact: rooms.types.SUI.max_adults, text: "hasta 3 adultos y 2 niños, con un máximo de 3 personas. Precio base: 220 € por noche" }
+      - { fact: rooms.types.SUI.max_children, text: "hasta 3 adultos y 2 niños, con un máximo de 3 personas. Precio base: 220 € por noche" }
+      - { fact: rooms.types.SUI.max_occupancy, text: "hasta 3 adultos y 2 niños, con un máximo de 3 personas. Precio base: 220 € por noche" }
+      - { fact: rooms.types.SUI.base_price, text: "hasta 3 adultos y 2 niños, con un máximo de 3 personas. Precio base: 220 € por noche" }
+      - { fact: rooms.accessible_rooms, text: "4 habitaciones están adaptadas" }
+      - { fact: pricing.vat_percent, text: "con el IVA del 10 % incluido" }
+      - { fact: pricing.seasons.low.multiplier, text: "Temporada baja, multiplicador 0,90" }
+      - { fact: pricing.seasons.low.ranges.0.from, text: "del 1 de noviembre al 28 o 29 de febrero" }
+      - { fact: pricing.seasons.low.ranges.1.to, text: "del 1 de noviembre al 28 o 29 de febrero" }
+      - { fact: pricing.seasons.high.multiplier, text: "Temporada alta, multiplicador 1,35" }
+      - { fact: pricing.seasons.high.ranges.0.from, text: "del 1 de julio al 31 de agosto" }
+      - { fact: pricing.seasons.high.ranges.0.to, text: "del 1 de julio al 31 de agosto" }
+      - { fact: pricing.seasons.high.ranges.1.from, text: "del 22 de diciembre al 6 de enero" }
+      - { fact: pricing.seasons.high.ranges.2.to, text: "del 22 de diciembre al 6 de enero" }
+      - { fact: pricing.seasons.high.easter.0.first_night, text: "las noches del 21 de marzo de 2027 al 28 de marzo de 2027" }
+      - { fact: pricing.seasons.high.easter.0.last_night, text: "las noches del 21 de marzo de 2027 al 28 de marzo de 2027" }
+      - { fact: pricing.seasons.high.easter.1.first_night, text: "las noches del 9 de abril de 2028 al 16 de abril de 2028" }
+      - { fact: pricing.seasons.high.easter.1.last_night, text: "las noches del 9 de abril de 2028 al 16 de abril de 2028" }
+      - { fact: pricing.seasons.mid.multiplier, text: "Temporada media, multiplicador 1,00" }
+      - { fact: pricing.weekend_surcharge, text: "un recargo del 10 % (multiplicador 1,10)" }
+      - { fact: breakfast.rate_plans.bed_and_breakfast, text: "incluye el desayuno buffet para todos los adultos de la habitación" }
+      - { fact: breakfast.adult_price, text: "El desayuno cuesta 14 € por persona y día para adultos" }
+      - { fact: breakfast.child_price, text: "7 € para niños de 4 a 12 años" }
+      - { fact: breakfast.child_price_ages, text: "7 € para niños de 4 a 12 años" }
+      - { fact: breakfast.free_under_age, text: "es gratis para menores de 4 años" }
+      - { fact: breakfast.hours, text: "Se sirve de 07:00 a 10:30" }
+      - { fact: extra_bed.price_per_night, text: "Las camas supletorias cuestan 30 € por noche" }
+      - { fact: extra_bed.room_types, text: "solo están disponibles en las habitaciones Familiar (FAM) y Suite (SUI)" }
+      - { fact: crib.price, text: "Las cunas son gratuitas", derived: true }
+    servicios_instalaciones:
+      - { fact: hotel.reception, text: "La recepción está abierta 24 horas" }
+      - { fact: wifi.free, text: "El Wi-Fi es gratuito en todo el hotel" }
+      - { fact: spa.name, text: "El spa Atlántico Wellness abre de 10:00 a 21:00" }
+      - { fact: spa.hours, text: "El spa Atlántico Wellness abre de 10:00 a 21:00" }
+      - { fact: spa.free_for_guests, text: "es gratuito para huéspedes" }
+      - { fact: spa.towel_included, text: "La toalla está incluida" }
+      - { fact: spa.minimum_age, text: "No se permite la entrada a menores de 16 años" }
+      - { fact: gym.hours, text: "El gimnasio está abierto 24 horas y se accede con la tarjeta de habitación" }
+      - { fact: gym.access, text: "El gimnasio está abierto 24 horas y se accede con la tarjeta de habitación" }
+      - { fact: quiet_hours, text: "horas de silencio, de 23:00 a 08:00" }
+      - { fact: restaurant.name, text: "El restaurante O Mirador sirve comidas de 13:00 a 16:00 y cenas de 20:30 a 23:00" }
+      - { fact: restaurant.lunch, text: "El restaurante O Mirador sirve comidas de 13:00 a 16:00 y cenas de 20:30 a 23:00" }
+      - { fact: restaurant.dinner, text: "El restaurante O Mirador sirve comidas de 13:00 a 16:00 y cenas de 20:30 a 23:00" }
+      - { fact: breakfast.hours, text: "El desayuno buffet se sirve de 07:00 a 10:30" }
+      - { fact: bar.hours, text: "El bar del hotel abre de 11:00 a 24:00" }
+      - { fact: luggage_storage.free_on, text: "La consigna de equipaje es gratuita el día de llegada y el día de salida" }
+      - { fact: rooms.accessible_rooms, text: "Disponemos de 4 habitaciones adaptadas" }
+      - { fact: parking.type, text: "garaje cubierto propio" }
+      - { fact: smoking.cleaning_penalty, text: "penalización de limpieza de 150 €" }
+      - { fact: hotel.phone, text: "al teléfono 986 000 000" }
+    restaurante_desayuno:
+      - { fact: restaurant.lunch, text: "Comidas: de 13:00 a 16:00" }
+      - { fact: restaurant.dinner, text: "Cenas: de 20:30 a 23:00" }
+      - { fact: restaurant.closed, text: "El restaurante cierra los domingos por la noche" }
+      - { fact: bar.hours, text: "El bar del hotel sigue abierto de 11:00 a 24:00" }
+      - { fact: breakfast.style, text: "El desayuno es buffet" }
+      - { fact: breakfast.hours, text: "se sirve todos los días de 07:00 a 10:30" }
+      - { fact: breakfast.adult_price, text: "Adultos: 14 € por persona y día" }
+      - { fact: breakfast.child_price, text: "Niños de 4 a 12 años: 7 € por niño y día" }
+      - { fact: breakfast.child_price_ages, text: "Niños de 4 a 12 años: 7 € por niño y día" }
+      - { fact: breakfast.free_under_age, text: "Gratis para menores de 4 años" }
+      - { fact: breakfast.rate_plans.bed_and_breakfast, text: "el desayuno está incluido para todos los adultos de la habitación" }
+      - { fact: restaurant.allergen_info, text: "La carta de alérgenos de todos los platos está disponible en el restaurante" }
+      - { fact: restaurant.sample_menu.starters.0, text: "pulpo á feira" }
+      - { fact: restaurant.sample_menu.starters.1, text: "empanada de zamburiñas" }
+      - { fact: restaurant.sample_menu.starters.2, text: "ensalada de tomate del país" }
+      - { fact: restaurant.sample_menu.mains.0, text: "merluza a la gallega" }
+      - { fact: restaurant.sample_menu.mains.1, text: "caldeirada de pescado" }
+      - { fact: restaurant.sample_menu.mains.2, text: "ternera gallega con patatas" }
+      - { fact: restaurant.sample_menu.desserts.0, text: "tarta de Santiago" }
+      - { fact: restaurant.sample_menu.desserts.1, text: "filloas con crema" }
+      - { fact: restaurant.sample_menu.desserts.2, text: "queso de tetilla con membrillo" }
+      - { fact: pets.not_allowed_in, text: "Las mascotas no están permitidas en el restaurante" }
+      - { fact: hotel.phone, text: "abierta las 24 horas en el 986 000 000" }
+    mascotas_y_familias:
+      - { fact: pets.allowed, text: "Admitimos perros y gatos de hasta 10 kg" }
+      - { fact: pets.max_weight_kg, text: "Admitimos perros y gatos de hasta 10 kg" }
+      - { fact: pets.max_per_room, text: "Se admite 1 mascota por habitación" }
+      - { fact: pets.price_per_night, text: "La estancia de la mascota cuesta 15 € por noche" }
+      - { fact: pets.not_allowed_in, text: "no están permitidas en el restaurante ni en el spa" }
+      - { fact: quiet_hours, text: "horas de silencio, de 23:00 a 08:00" }
+      - { fact: rooms.types.FAM.max_occupancy, text: "admite un máximo de 4 personas, con hasta 3 niños" }
+      - { fact: rooms.types.FAM.max_children, text: "admite un máximo de 4 personas, con hasta 3 niños" }
+      - { fact: rooms.types.FAM.base_price, text: "Su precio base es de 150 € por noche" }
+      - { fact: rooms.types.STD.max_children, text: "Doble Estándar y Doble Superior admiten 1 niño" }
+      - { fact: rooms.types.SUI.max_children, text: "la Suite admite hasta 2 niños" }
+      - { fact: crib.price, text: "Las cunas son gratuitas", derived: true }
+      - { fact: extra_bed.price_per_night, text: "La cama supletoria cuesta 30 € por noche y solo está disponible en las habitaciones Familiar (FAM) y Suite (SUI)" }
+      - { fact: breakfast.hours, text: "El desayuno buffet se sirve de 07:00 a 10:30" }
+      - { fact: breakfast.child_price, text: "Los niños de 4 a 12 años pagan 7 € por día" }
+      - { fact: breakfast.free_under_age, text: "los menores de 4 años desayunan gratis" }
+      - { fact: breakfast.adult_price, text: "se aplica el precio de adulto, 14 €" }
+      - { fact: spa.minimum_age, text: "no admite a menores de 16 años" }
+      - { fact: spa.hours, text: "El spa abre de 10:00 a 21:00" }
+      - { fact: schedule.minimum_check_in_age, text: "hay que tener al menos 18 años" }
+    parking_y_movilidad:
+      - { fact: parking.type, text: "un garaje cubierto con 30 plazas" }
+      - { fact: parking.spaces, text: "un garaje cubierto con 30 plazas" }
+      - { fact: parking.price_per_24h, text: "El precio es de 18 € por 24 horas" }
+      - { fact: parking.reservation, text: "el garaje funciona sin reserva previa" }
+      - { fact: parking.subject_to_availability, text: "Las plazas están sujetas a disponibilidad" }
+      - { fact: parking.ev_chargers, text: "El garaje tiene 2 plazas con cargador eléctrico" }
+      - { fact: parking.ev_energy_price, text: "tarifa por kWh indicada en recepción" }
+      - { fact: airport_transfer.own_service, text: "no tiene servicio propio de traslado al aeropuerto" }
+      - { fact: airport_transfer.taxi_on_request, text: "en recepción te pedimos un taxi a cualquier hora" }
+      - { fact: airport_transfer.approx_minutes, text: "El trayecto al aeropuerto dura aproximadamente 25 minutos" }
+      - { fact: schedule.check_in_from, text: "a partir de las 15:00" }
+      - { fact: hotel.reception, text: "que está abierta las 24 horas" }
+    late_checkout_y_equipaje:
+      - { fact: schedule.check_out_until, text: "hasta las 12:00 del día de salida" }
+      - { fact: late_checkout.free_until, text: "hasta las 13:00 sin ningún coste" }
+      - { fact: late_checkout.fee, text: "de 13:01 a 16:00 cuesta 25 €" }
+      - { fact: late_checkout.paid_until, text: "Después de las 16:00 no está disponible" }
+      - { fact: late_checkout.earliest, text: "entre las 12:00 y las 16:00" }
+      - { fact: luggage_storage.free_on, text: "La consigna de equipaje es gratuita el día de llegada y el día de salida" }
+      - { fact: schedule.check_in_from, text: "antes de las 15:00, hora de entrada" }
+      - { fact: airport_transfer.approx_minutes, text: "el trayecto dura aproximadamente 25 minutos" }
+      - { fact: hotel.reception, text: "La recepción está abierta las 24 horas" }
+    guia_barrio_vigo:
+      - { fact: neighborhood.times_are_invented_and_approximate, text: "las distancias y los tiempos de esta guía son inventados y aproximados" }
+      - { fact: neighborhood.places.casco_vello.name, text: "Casco Vello" }
+      - { fact: neighborhood.places.casco_vello.minutes, text: "Está a unos 10 minutos a pie desde el hotel" }
+      - { fact: neighborhood.places.casco_vello.by, text: "Está a unos 10 minutos a pie desde el hotel" }
+      - { fact: neighborhood.places.berbes.name, text: "O Berbés" }
+      - { fact: neighborhood.places.berbes.minutes, text: "Está a unos 12 minutos a pie desde el hotel" }
+      - { fact: neighborhood.places.berbes.by, text: "Está a unos 12 minutos a pie desde el hotel" }
+      - { fact: neighborhood.places.estacion_maritima.minutes, text: "Desde el hotel hasta la estación marítima hay unos 15 minutos a pie" }
+      - { fact: neighborhood.places.estacion_maritima.by, text: "Desde el hotel hasta la estación marítima hay unos 15 minutos a pie" }
+      - { fact: neighborhood.places.samil.minutes, text: "Desde el hotel se tarda unos 20 minutos en taxi" }
+      - { fact: neighborhood.places.samil.by, text: "Desde el hotel se tarda unos 20 minutos en taxi" }
+      - { fact: neighborhood.places.castrelos.minutes, text: "Desde el hotel se tarda unos 15 minutos en taxi" }
+      - { fact: neighborhood.places.castrelos.by, text: "Desde el hotel se tarda unos 15 minutos en taxi" }
+      - { fact: neighborhood.invented_venues.0.name, text: "Taberna A Brétema, en el Casco Vello: tapas y pescado del día" }
+      - { fact: neighborhood.invented_venues.1.name, text: "Casa do Percebe Azul, en O Berbés: marisco" }
+      - { fact: neighborhood.invented_venues.2.name, text: "O Faroleiro, cerca del hotel: cocina gallega casera" }
+      - { fact: neighborhood.invented_venues.3.name, text: "Bar A Gaivota Lenta, en el Casco Vello: vinos gallegos" }
+      - { fact: neighborhood.invented_venues.4.name, text: "Café Néboa, cerca del hotel: desayunos y repostería" }
+      - { fact: restaurant.lunch, text: "sirve comidas de 13:00 a 16:00 y cenas de 20:30 a 23:00" }
+      - { fact: restaurant.dinner, text: "sirve comidas de 13:00 a 16:00 y cenas de 20:30 a 23:00" }
+      - { fact: bar.hours, text: "El bar del hotel abre de 11:00 a 24:00" }
+      - { fact: quiet_hours, text: "las horas de silencio del hotel son de 23:00 a 08:00" }
+    faq_general:
+      - { fact: schedule.check_in_from, text: "El check-in es desde las 15:00" }
+      - { fact: schedule.check_out_until, text: "El check-out es hasta las 12:00" }
+      - { fact: late_checkout.free_until, text: "hasta las 13:00 gratis y de 13:01 a 16:00 por 25 €" }
+      - { fact: late_checkout.fee, text: "hasta las 13:00 gratis y de 13:01 a 16:00 por 25 €" }
+      - { fact: late_checkout.paid_until, text: "nunca después de las 16:00" }
+      - { fact: schedule.minimum_check_in_age, text: "Tener al menos 18 años" }
+      - { fact: breakfast.adult_price, text: "El desayuno buffet cuesta 14 € por adulto y día, 7 € para niños de 4 a 12 años y es gratis para menores de 4" }
+      - { fact: breakfast.child_price, text: "El desayuno buffet cuesta 14 € por adulto y día, 7 € para niños de 4 a 12 años y es gratis para menores de 4" }
+      - { fact: breakfast.child_price_ages, text: "El desayuno buffet cuesta 14 € por adulto y día, 7 € para niños de 4 a 12 años y es gratis para menores de 4" }
+      - { fact: breakfast.free_under_age, text: "El desayuno buffet cuesta 14 € por adulto y día, 7 € para niños de 4 a 12 años y es gratis para menores de 4" }
+      - { fact: breakfast.hours, text: "Se sirve de 07:00 a 10:30" }
+      - { fact: wifi.free, text: "el Wi-Fi es gratuito en todo el hotel" }
+      - { fact: parking.spaces, text: "un garaje cubierto de 30 plazas por 18 € por 24 horas" }
+      - { fact: parking.price_per_24h, text: "un garaje cubierto de 30 plazas por 18 € por 24 horas" }
+      - { fact: parking.ev_chargers, text: "hay 2 plazas con cargador eléctrico" }
+      - { fact: pets.max_weight_kg, text: "perros y gatos de hasta 10 kg, por 15 € por noche y 1 por habitación" }
+      - { fact: pets.price_per_night, text: "perros y gatos de hasta 10 kg, por 15 € por noche y 1 por habitación" }
+      - { fact: pets.max_per_room, text: "perros y gatos de hasta 10 kg, por 15 € por noche y 1 por habitación" }
+      - { fact: cancellation.free_until_hours_before_arrival, text: "hasta 48 horas antes de las 15:00 del día de llegada" }
+      - { fact: cancellation.non_refundable_rate, text: "Todas las tarifas tienen cancelación gratuita" }
+      - { fact: payments.methods, text: "Con tarjeta o en efectivo en recepción" }
+      - { fact: spa.hours, text: "El spa Atlántico Wellness abre de 10:00 a 21:00" }
+      - { fact: spa.minimum_age, text: "el spa no admite a menores de 16 años" }
+      - { fact: gym.hours, text: "abierto 24 horas, con acceso con la tarjeta de habitación" }
+      - { fact: restaurant.lunch, text: "O Mirador sirve comidas de 13:00 a 16:00 y cenas de 20:30 a 23:00" }
+      - { fact: restaurant.dinner, text: "O Mirador sirve comidas de 13:00 a 16:00 y cenas de 20:30 a 23:00" }
+      - { fact: bar.hours, text: "El bar abre de 11:00 a 24:00" }
+      - { fact: crib.price, text: "La cuna es gratis", derived: true }
+      - { fact: extra_bed.price_per_night, text: "La cama supletoria cuesta 30 € por noche" }
+      - { fact: smoking.cleaning_penalty, text: "penalización de limpieza de 150 €" }
+      - { fact: airport_transfer.approx_minutes, text: "Tarda aproximadamente 25 minutos" }
+      - { fact: lost_and_found.kept_months, text: "Guardamos los objetos perdidos 3 meses" }
+      - { fact: rooms.accessible_rooms, text: "tenemos 4 habitaciones adaptadas" }
+      - { fact: complaints.target_response_hours, text: "una respuesta objetivo en 24 horas" }
+    faq_en:
+      - { fact: hotel.stars, text: "a fictional 4-star hotel" }
+      - { fact: schedule.check_in_from, text: "Check-in is from 15:00" }
+      - { fact: schedule.check_out_until, text: "check-out is until 12:00" }
+      - { fact: schedule.minimum_check_in_age, text: "at least 18 years old" }
+      - { fact: late_checkout.free_until, text: "You can stay until 13:00 at no cost" }
+      - { fact: late_checkout.fee, text: "From 13:01 to 16:00 the late check-out costs 25 €" }
+      - { fact: late_checkout.paid_until, text: "It is not available after 16:00" }
+      - { fact: parking.spaces, text: "a covered garage with 30 spaces" }
+      - { fact: parking.price_per_24h, text: "It costs 18 € per 24 hours" }
+      - { fact: parking.ev_chargers, text: "There are 2 spaces with an electric vehicle charger" }
+      - { fact: pets.max_weight_kg, text: "Dogs and cats up to 10 kg are welcome, at 15 € per night, with a maximum of 1 pet per room" }
+      - { fact: pets.price_per_night, text: "Dogs and cats up to 10 kg are welcome, at 15 € per night, with a maximum of 1 pet per room" }
+      - { fact: pets.max_per_room, text: "Dogs and cats up to 10 kg are welcome, at 15 € per night, with a maximum of 1 pet per room" }
+      - { fact: cancellation.free_until_hours_before_arrival, text: "Cancellation is free until 48 hours before 15:00 on the day of arrival" }
+      - { fact: breakfast.hours, text: "served from 07:00 to 10:30" }
+      - { fact: breakfast.adult_price, text: "It costs 14 € per adult per day, 7 € for children aged 4 to 12" }
+      - { fact: breakfast.child_price, text: "It costs 14 € per adult per day, 7 € for children aged 4 to 12" }
+      - { fact: breakfast.free_under_age, text: "free for children under 4" }
+      - { fact: restaurant.lunch, text: "lunch from 13:00 to 16:00 and dinner from 20:30 to 23:00" }
+      - { fact: restaurant.dinner, text: "lunch from 13:00 to 16:00 and dinner from 20:30 to 23:00" }
+      - { fact: spa.hours, text: "open from 10:00 to 21:00" }
+      - { fact: spa.minimum_age, text: "children under 16 are not allowed" }
+      - { fact: gym.hours, text: "The gym is open 24 hours" }
+      - { fact: airport_transfer.approx_minutes, text: "The ride takes about 25 minutes" }
+      - { fact: hotel.phone, text: "Phone 986 000 000" }
+      - { fact: complaints.target_response_hours, text: "aims to reply within 24 hours" }
+    contacto_y_emergencias:
+      - { fact: hotel.address, text: "Dirección: Rúa do Atlántico 24, 36201 Vigo (dirección ficticia)" }
+      - { fact: hotel.phone, text: "Teléfono: 986 000 000" }
+      - { fact: hotel.email, text: "Email: recepcion@atlantico-vigo.example" }
+      - { fact: hotel.reception, text: "La recepción está abierta 24 horas" }
+      - { fact: emergencies.phone, text: "llama al 112" }
+      - { fact: damages.report_to, text: "comunícalo en recepción" }
+      - { fact: lost_and_found.kept_months, text: "se guardan 3 meses" }
+      - { fact: lost_and_found.request_by, text: "solicítalos por email a recepción" }
+      - { fact: complaints.complaint_form_at_reception, text: "La hoja de reclamaciones está disponible en recepción" }
+      - { fact: complaints.target_response_hours, text: "con una respuesta objetivo en 24 horas" }
+      - { fact: payments.methods, text: "con tarjeta o en efectivo" }

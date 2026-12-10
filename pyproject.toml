@@ -9,6 +9,7 @@ members = ["services/agent", "services/bookings", "eval"]
 
 [dependency-groups]
 dev = [
+    "boto3-stubs[bedrock-runtime]>=1.44.21",
     "httpx2>=2.18.1",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
@@ -45,4 +46,6 @@ no_implicit_optional = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "services/agent/tests", "services/bookings/tests", "eval/tests"]
-addopts = ["--import-mode=importlib", "-ra"]
+# Tests marked live call AWS Bedrock: excluded by default and in CI, run with `pytest -m live`.
+addopts = ["--import-mode=importlib", "-ra", "--strict-markers", "-m", "not live"]
+markers = ["live: calls AWS Bedrock (needs credentials); never runs in CI"]
