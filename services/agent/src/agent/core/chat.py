@@ -19,6 +19,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any, Literal
 
+from structlog.contextvars import bind_contextvars, bound_contextvars
+
 from agent.core.agent_loop import MAX_TOOL_STEPS, LoopResult, run_agent_loop
 from agent.core.citations import Citation, check_citations
 from agent.core.history import build_user_turn, retrieval_query
@@ -162,6 +164,20 @@ class ChatService:
         conversation_id: str | None = None,
         client_lang_hint: str | None = None,
     ) -> ChatTurnResult:
+        """One turn; every log line it writes carries its ``trace_id`` (spec 5.8)."""
+        trace_id = _new_id("t")
+        with bound_contextvars(
+            trace_id=trace_id, conversation_id=conversation_id, turn=None, lang=None
+        ):
+            return self._handle(trace_id, message, conversation_id, client_lang_hint)
+
+    def _handle(
+        self,
+        trace_id: str,
+        message: str,
+        conversation_id: str | None,
+        client_lang_hint: str | None,
+    ) -> ChatTurnResult:
         started = time.perf_counter()
         conversation, previous_turns = self._load(conversation_id)
         if len(previous_turns) >= self.max_turns:
@@ -174,7 +190,7 @@ class ChatService:
         if conversation is None:
             conversation = self._create(guess.language)
         turn_number = len(previous_turns) + 1
-        trace_id = _new_id("t")
+        bind_contextvars(conversation_id=conversation.id, turn=turn_number, lang=guess.language)
 
         flags: list[str] = []
         error: str | None = None
@@ -185,9 +201,7 @@ class ChatService:
         injection = detect_message_injection(message)
         if injection:
             flags.append("injection_suspected")
-            logger.warning(
-                "guardrail.injection_suspected trace_id=%s pattern=%s", trace_id, injection
-            )
+            logger.warning("guardrail.injection_suspected", extra={"pattern": injection})
         query = retrieval_query([turn.user_message for turn in previous_turns], model_message)
         try:
             retrieval = self.retriever.retrieve(query)
@@ -196,7 +210,7 @@ class ChatService:
             retrieval = RetrievalResult(query=query, min_score=self.retriever.min_score)
             error = str(embedding_error)
             flags.append("retrieval_error")
-            logger.error("chat.retrieval_error trace_id=%s error=%s", trace_id, embedding_error)
+            logger.error("chat.retrieval_error", extra={"error": error})
         user_turn = LLMMessage(
             role="user",
             content=[
@@ -249,7 +263,7 @@ class ChatService:
             if loop.outcome == "llm_error":
                 error = loop.error
                 flags.append("llm_error")
-                logger.error("chat.llm_error trace_id=%s error=%s", trace_id, error)
+                logger.error("chat.llm_error", extra={"error": error})
 
         tool_calls = loop.tool_calls if loop else []
         handoff_ticket = next(
@@ -270,19 +284,19 @@ class ChatService:
             flags.extend(output.flags)
             if output.flags:
                 logger.warning(
-                    "guardrail.output trace_id=%s flags=%s foreign_pii=%s amounts=%s",
-                    trace_id,
-                    ",".join(output.flags),
-                    ",".join(output.foreign_pii),
-                    ",".join(output.unverified_amounts),
+                    "guardrail.output",
+                    extra={
+                        "flags": output.flags,
+                        "foreign_pii": output.foreign_pii,
+                        "unverified_amounts": output.unverified_amounts,
+                        "reply_language": output.reply_language,
+                    },
                 )
             checked = check_citations(output.text, retrieval.chunks)
             reply_text, citations, invalid = checked.reply, checked.citations, checked.invalid
             if invalid:
                 flags.append("guardrail.invalid_citation")
-                logger.warning(
-                    "guardrail.invalid_citation trace_id=%s ids=%s", trace_id, ",".join(invalid)
-                )
+                logger.warning("guardrail.invalid_citation", extra={"chunk_ids": invalid})
             if loop.final.stop_reason == "max_tokens":
                 flags.append("max_tokens")
             new_messages = loop.messages
@@ -294,7 +308,7 @@ class ChatService:
                 flags.append("llm_refusal")
             if loop is not None and loop.outcome == "step_limit":
                 flags.append("tool_step_limit")
-                logger.warning("chat.tool_step_limit trace_id=%s", trace_id)
+                logger.warning("chat.tool_step_limit")
                 reply_text, step_ticket = self._step_limit_reply(
                     prompts, tool_context(loop.messages), [call.name for call in tool_calls]
                 )
@@ -396,19 +410,17 @@ class ChatService:
                 {"turn": turn_number},
             ) from conflict
         logger.info(
-            "chat.turn trace_id=%s conversation_id=%s turn=%d lang=%s context=%s "
-            "prompt_version=%s tokens_in=%d tokens_out=%d cost_usd=%s latency_ms=%d flags=%s",
-            trace_id,
-            conversation.id,
-            turn_number,
-            guess.language,
-            context_status,
-            conversation.prompt_version,
-            result.tokens_in,
-            result.tokens_out,
-            cost_usd,
-            latency_ms,
-            ",".join(flags) or "-",
+            "chat.turn",
+            extra={
+                "prompt_version": conversation.prompt_version,
+                "context_status": context_status,
+                "tokens_in": result.tokens_in,
+                "tokens_out": result.tokens_out,
+                "cost_usd": cost_usd,
+                "latency_ms": latency_ms,
+                "tools": result.tools_called,
+                "flags": flags,
+            },
         )
         return result
 

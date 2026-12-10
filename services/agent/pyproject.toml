@@ -12,6 +12,7 @@ dependencies = [
     "py3langid>=0.4.0",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.4",
+    "structlog>=26.1.0",
     "tenacity>=9.2.1",
     "uvicorn>=0.56.0",
 ]

@@ -11,7 +11,8 @@ ENV_FILE ?= .env
 COMPOSE ?= docker compose --env-file $(ENV_FILE)
 
 .PHONY: help sync lint format test up down ingest eval-smoke eval eval-record \
-	eval-readme eval-compare n8n-export n8n-import seed-demo-conversations demo openapi
+	eval-readme eval-compare n8n-export n8n-import seed-demo-conversations demo openapi \
+	purge traces-export
 
 # Prints a clear message for targets that a later milestone implements.
 define not_implemented
@@ -81,6 +82,16 @@ n8n-import: ## Import and publish n8n/workflows again (stops n8n while n8n-init 
 
 seed-demo-conversations: ## Seed yesterday's demo conversations in agent.db (DATE=YYYY-MM-DD for another day)
 	$(UV) run python scripts/seed_demo_conversations.py $(if $(DATE),--date $(DATE))
+
+# Loads ENV_FILE when it exists (AGENT_DB_PATH, RETENTION_DAYS, TRACES_DIR); never required.
+ENV_FILE_ARG = $(if $(wildcard $(ENV_FILE)),--env-file $(ENV_FILE))
+
+purge: ## Delete conversations and handoffs older than RETENTION_DAYS (30); DRY_RUN=1 only counts
+	$(UV) run $(ENV_FILE_ARG) python -m agent.storage.retention $(if $(DAYS),--days $(DAYS)) $(if $(DRY_RUN),--dry-run)
+
+traces-export: ## Export the traces of conversation ID to traces/<ID>.jsonl
+	@test -n "$(ID)" || { echo "usage: make traces-export ID=c_..." >&2; exit 2; }
+	$(UV) run $(ENV_FILE_ARG) python -m agent.observability.traces $(ID)
 
 AGENT_PORT ?= 8000
 

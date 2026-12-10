@@ -39,3 +39,6 @@ Thumbs.db
 # Local copy of the n8n database (docs/runbook.md) and staging of make n8n-export
 .n8n-db/
 .n8n-export/
+
+# Traces exported with make traces-export (redacted, but conversation data)
+traces/

@@ -4,8 +4,10 @@ Settings come from the environment (load .env with ``uv run --env-file .env``). 
 exist (``make ingest``) with the same embedding provider.
 """
 
+import logging
 import secrets
-from collections.abc import AsyncIterator
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import date
@@ -15,7 +17,8 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 import agent
 from agent.api.schemas import (
@@ -35,6 +38,8 @@ from agent.api.schemas import (
 from agent.core.chat import ChatError, ChatService, ConversationNotFoundError
 from agent.core.prompts import PromptManager, hotel_name_from_facts, public_contacts_from_facts
 from agent.observability.cost import PricingTable
+from agent.observability.logs import configure_logging
+from agent.observability.ratelimit import RateLimiter
 from agent.providers.factory import get_embedding_provider, get_llm_provider
 from agent.rag.retriever import Retriever
 from agent.rag.vector_store import ChromaVectorStore
@@ -45,6 +50,24 @@ from agent.storage.outbox import HandoffStore
 from agent.tools.bookings_client import BookingsClient
 from agent.tools.handoff import HandoffService, HandoffWebhook, OutboxWorker
 from agent.tools.registry import build_registry
+
+http_logger = logging.getLogger("agent.http")
+
+UNLIMITED_PATHS = frozenset({"/health"})
+"""Health checks are never rate limited."""
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    # The demo page has inline CSS and JS and only talks to its own origin.
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; "
+        "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    ),
+}
 
 STATIC_DIR = Path(__file__).resolve().parents[2] / "static"
 """services/agent/static: the demo page (spec 5.6)."""
@@ -130,12 +153,17 @@ def require_internal_key(
 def create_app(settings: Settings | None = None, service: ChatService | None = None) -> FastAPI:
     """The app; tests pass ``settings`` and a ready ``service`` with fake components."""
 
+    resolved = settings or Settings.from_env()
+    limiter = (
+        RateLimiter(resolved.rate_limit_per_minute) if resolved.rate_limit_per_minute else None
+    )
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        resolved = settings or Settings.from_env()
         if service is not None:
             app.state.agent = AppState(resolved, service)
         else:
+            configure_logging(resolved.log_level)
             built, outbox = build_service(resolved)
             app.state.agent = AppState(resolved, built, outbox)
             outbox.start()
@@ -146,6 +174,45 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
                 app.state.agent.outbox.stop()
 
     app = FastAPI(title="Atlantico Concierge agent", version=agent.__version__, lifespan=lifespan)
+
+    @app.middleware("http")
+    async def guard_requests(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        """Per-IP rate limit, security headers and one log line per request (spec 8.5)."""
+        started = time.perf_counter()
+        client = request.client.host if request.client else "unknown"
+        retry_after = (
+            limiter.hit(client) if limiter and request.url.path not in UNLIMITED_PATHS else None
+        )
+        if retry_after is not None:
+            response: Response = _error(
+                429,
+                "rate_limited",
+                f"too many requests: at most {limiter.limit if limiter else 0} per minute",
+                {"retry_after_s": retry_after},
+            )
+            response.headers["Retry-After"] = str(retry_after)
+        else:
+            response = await call_next(request)
+        response.headers.update(SECURITY_HEADERS)
+        http_logger.info(
+            "http.request",
+            extra={
+                "method": request.method,
+                "path": request.url.path,  # never the query string
+                "status": response.status_code,
+                "latency_ms": round((time.perf_counter() - started) * 1000),
+            },
+        )
+        return response
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(resolved.cors_origins),
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
 
     @app.exception_handler(ChatError)
     async def chat_error(request: Request, error: ChatError) -> JSONResponse:
