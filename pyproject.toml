@@ -33,12 +33,13 @@ select = ["E", "W", "F", "I", "UP", "B", "SIM", "RUF", "N", "S"]
 "**/tests/**" = ["S"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["agent", "bookings"]
+known-first-party = ["agent", "bookings", "eval"]
 
 [tool.mypy]
 plugins = ["pydantic.mypy"]
 python_version = "3.12"
-files = ["services/agent/src", "services/bookings/src", "scripts"]
+files = ["services/agent/src", "services/bookings/src", "scripts", "eval"]
+exclude = ["^eval/tests/"]
 mypy_path = ["services/agent/src", "services/bookings/src"]
 explicit_package_bases = true
 disallow_untyped_defs = true
@@ -56,6 +57,8 @@ ignore_missing_imports = true
 testpaths = ["tests", "services/agent/tests", "services/bookings/tests", "eval/tests"]
 # Tests marked live call AWS Bedrock and tests marked n8n need the Docker stack (make up):
 # excluded by default and in CI, run with `pytest -m live` or `pytest -m n8n`.
+# The repository root is on the path so that the eval package (eval/, not installed) imports.
+pythonpath = ["."]
 addopts = ["--import-mode=importlib", "-ra", "--strict-markers", "-m", "not live and not n8n"]
 markers = [
     "live: calls AWS Bedrock (needs credentials); never runs in CI",
