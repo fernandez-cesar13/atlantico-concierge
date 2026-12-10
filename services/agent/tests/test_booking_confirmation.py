@@ -53,7 +53,7 @@ def _quote(
             role="user",
             content=[ToolResultBlock(tool_use_id=call_id, content="{}", is_error=error)],
         ),
-        LLMMessage(role="assistant", content=[TextBlock(text="318,25 € en total. ¿Confirmas?")]),
+        LLMMessage(role="assistant", content=[TextBlock(text="299,25 € en total. ¿Confirmas?")]),
     ]
 
 
@@ -170,12 +170,12 @@ def test_booking_without_confirmation_is_rejected_and_the_model_gets_the_error(
         (result,) = [b for b in last.content if isinstance(b, ToolResultBlock)]
         assert result.is_error
         assert json.loads(result.content)["error"]["code"] == "confirmation_required"
-        return scripted_text("Antes de reservar, ¿confirmas la solicitud por 318,25 €?")
+        return scripted_text("Antes de reservar, ¿confirmas la solicitud por 299,25 €?")
 
     service, llm = make_service(
         [
             scripted_tool_use(("check_availability", STAY)),
-            scripted_text("La Doble Estándar sale por 318,25 €. ¿Confirmas?"),
+            scripted_text("La Doble Estándar sale por 299,25 €. ¿Confirmas?"),
             # The guest asks something else, but the model books anyway.
             scripted_tool_use(("create_booking_request", BOOKING)),
             ask_again,

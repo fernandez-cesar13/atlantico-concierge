@@ -16,6 +16,8 @@ from typing import Any
 
 import yaml
 
+from agent.guardrails.pii import scan
+
 SYSTEM_FILE = "system.md"
 REFUSALS_FILE = "refusal_templates.md"
 TOOLS_FILE = "tools.md"
@@ -162,3 +164,8 @@ def hotel_name_from_facts(facts_path: Path) -> str:
     if not isinstance(name, str) or not name:
         raise PromptError(f"{facts_path} has no hotel.name")
     return name
+
+
+def public_contacts_from_facts(facts_path: Path) -> tuple[str, ...]:
+    """The hotel's own emails and phones in data/hotel_facts.yaml: the reply may give them."""
+    return tuple(value for _, value in scan(facts_path.read_text(encoding="utf-8")).values)

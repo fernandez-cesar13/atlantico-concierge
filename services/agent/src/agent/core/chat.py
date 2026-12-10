@@ -10,10 +10,11 @@
 """
 
 import logging
+import re
 import secrets
 import sqlite3
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any, Literal
@@ -24,8 +25,21 @@ from agent.core.history import build_user_turn, retrieval_query
 from agent.core.language import detect_language
 from agent.core.prompts import PromptManager, PromptSet
 from agent.guardrails.injection import detect_message_injection
+from agent.guardrails.output import (
+    drop_unverified_amounts,
+    has_content,
+    language_mismatch,
+    redact_foreign_pii,
+)
 from agent.guardrails.pii import PiiKind, redact, redact_tree, scan
-from agent.providers.base import LLMMessage, LLMProvider, TextBlock, Usage
+from agent.providers.base import (
+    LLMMessage,
+    LLMProvider,
+    ReasoningBlock,
+    TextBlock,
+    ToolResultBlock,
+    Usage,
+)
 from agent.providers.embeddings import EmbeddingError
 from agent.rag.retriever import RetrievalResult, Retriever
 from agent.storage.db import Conversation, ConversationStore, Turn
@@ -125,6 +139,7 @@ class ChatService:
         max_turns: int = MAX_TURNS,
         max_tokens: int = MAX_TOKENS,
         max_tool_steps: int = MAX_TOOL_STEPS,
+        public_contacts: Iterable[str] = (),
     ) -> None:
         self.retriever = retriever
         self.llm = llm
@@ -138,6 +153,8 @@ class ChatService:
         self.max_turns = max_turns
         self.max_tokens = max_tokens
         self.max_tool_steps = max_tool_steps
+        self.public_contacts = tuple(public_contacts)
+        """The hotel's own emails and phones: replies may give them (output guardrail)."""
 
     def handle(
         self,
@@ -211,11 +228,12 @@ class ChatService:
             return ToolContext(conversation_id, messages, guess.language, transcript, prompts)
 
         loop: LoopResult | None = None
+        history = self.store.messages(conversation.id)
         if error is None:
             loop = run_agent_loop(
                 llm=self.llm,
                 system=conversation.system_prompt,
-                history=self.store.messages(conversation.id),
+                history=history,
                 user_turn=user_turn,
                 tools=self.tools.specs(prompts.tools) if self.tools else [],
                 session=self.tools.session() if self.tools else None,
@@ -244,8 +262,21 @@ class ChatService:
         )
         invalid: list[str] = []
         citations: list[Citation] = []
+        output: _GuardedOutput | None = None
         if loop is not None and loop.outcome == "answer" and loop.final is not None:
-            checked = check_citations(loop.final.text, retrieval.chunks)
+            output = self._guard_output(
+                loop.final.text, [*history, *loop.messages], guess.language, prompts
+            )
+            flags.extend(output.flags)
+            if output.flags:
+                logger.warning(
+                    "guardrail.output trace_id=%s flags=%s foreign_pii=%s amounts=%s",
+                    trace_id,
+                    ",".join(output.flags),
+                    ",".join(output.foreign_pii),
+                    ",".join(output.unverified_amounts),
+                )
+            checked = check_citations(output.text, retrieval.chunks)
             reply_text, citations, invalid = checked.reply, checked.citations, checked.invalid
             if invalid:
                 flags.append("guardrail.invalid_citation")
@@ -255,6 +286,9 @@ class ChatService:
             if loop.final.stop_reason == "max_tokens":
                 flags.append("max_tokens")
             new_messages = loop.messages
+            if output.text != loop.final.text:
+                # The history keeps the guarded answer, never the leaked or invented text.
+                new_messages = [*loop.messages[:-1], _with_text(loop.messages[-1], output.text)]
         else:
             if loop is not None and loop.outcome == "refusal":
                 flags.append("llm_refusal")
@@ -333,6 +367,9 @@ class ChatService:
                 "tools": result.tool_calls,
                 "handoff": {"ticket_id": handoff_ticket} if handoff_ticket else None,
                 "invalid_citations": invalid,
+                "foreign_pii": output.foreign_pii if output else [],
+                "unverified_amounts": output.unverified_amounts if output else [],
+                "reply_language": output.reply_language if output else None,
                 "error": error,
             }
         )
@@ -376,6 +413,32 @@ class ChatService:
         return result
 
     # --- Helpers ---------------------------------------------------------------------------
+
+    def _guard_output(
+        self, text: str, messages: list[LLMMessage], language: str, prompts: PromptSet
+    ) -> "_GuardedOutput":
+        """Output layer of spec 8.5 (the citation check runs after it)."""
+        guest, tools, context = _sources(messages)
+        flags: list[str] = []
+        foreign = redact_foreign_pii(text, [*guest, *tools, *self.public_contacts])
+        if foreign.kinds:
+            flags.append("guardrail.foreign_pii")
+            text = foreign.redacted
+        text, amounts = drop_unverified_amounts(text, context, tools)
+        if amounts:
+            flags.append("guardrail.unverified_amount")
+            if not has_content(text):
+                text = prompts.refusal(language)
+        other = language_mismatch(text, language)
+        if other:
+            flags.append("guardrail.language_mismatch")
+        return _GuardedOutput(
+            text=text,
+            flags=flags,
+            foreign_pii=sorted(foreign.kinds),
+            unverified_amounts=amounts,
+            reply_language=other or language,
+        )
 
     def _step_limit_reply(
         self, prompts: PromptSet, context: ToolContext, tools_called: list[str]
@@ -471,3 +534,41 @@ class ChatService:
             "cost_usd": result.cost_usd,
             "latency_ms": result.latency_ms,
         }
+
+
+@dataclass(frozen=True)
+class _GuardedOutput:
+    text: str
+    flags: list[str]
+    foreign_pii: list[str]
+    unverified_amounts: list[str]
+    reply_language: str
+
+
+_GUEST_MESSAGE = re.compile(r"<guest_message>\n?(.*?)\n?</guest_message>", flags=re.DOTALL)
+
+
+def _sources(messages: list[LLMMessage]) -> tuple[list[str], list[str], list[str]]:
+    """What the guest wrote, what the tools returned, and every user-side text (documents
+    included) of the conversation, for the output guardrails. The assistant's own earlier
+    answers are left out: they prove nothing."""
+    guest: list[str] = []
+    tools: list[str] = []
+    context: list[str] = []
+    for message in messages:
+        if message.role != "user":
+            continue
+        for block in message.content:
+            if isinstance(block, TextBlock):
+                guest.extend(_GUEST_MESSAGE.findall(block.text))
+                context.append(block.text)
+            elif isinstance(block, ToolResultBlock):
+                tools.append(block.content)
+    return guest, tools, context
+
+
+def _with_text(message: LLMMessage, text: str) -> LLMMessage:
+    """``message`` with its text blocks replaced by ``text`` (reasoning blocks are kept)."""
+    content: list[Any] = [block for block in message.content if isinstance(block, ReasoningBlock)]
+    content.append(TextBlock(text=text))
+    return LLMMessage(role=message.role, content=content)

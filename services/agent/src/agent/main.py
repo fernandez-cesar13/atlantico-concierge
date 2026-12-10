@@ -33,7 +33,7 @@ from agent.api.schemas import (
     TracesResponse,
 )
 from agent.core.chat import ChatError, ChatService, ConversationNotFoundError
-from agent.core.prompts import PromptManager, hotel_name_from_facts
+from agent.core.prompts import PromptManager, hotel_name_from_facts, public_contacts_from_facts
 from agent.observability.cost import PricingTable
 from agent.providers.factory import get_embedding_provider, get_llm_provider
 from agent.rag.retriever import Retriever
@@ -98,6 +98,7 @@ def build_service(
         cost=PricingTable.load(settings.pricing_path).cost,
         tools=build_registry(bookings, extra_tools=[handoffs.tool()]),
         handoffs=handoffs,
+        public_contacts=public_contacts_from_facts(settings.facts_path),
     )
     return service, OutboxWorker(handoffs, settings.outbox_interval_s)
 

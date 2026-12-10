@@ -48,6 +48,8 @@ _GUEST_KEYS = frozenset({"guest", "guest_contact"})
 class PiiScan:
     redacted: str
     kinds: set[PiiKind] = field(default_factory=set)
+    values: list[tuple[PiiKind, str]] = field(default_factory=list)
+    """Each value redacted, in the order the patterns found them."""
 
 
 def digits(text: str) -> str:
@@ -74,42 +76,63 @@ def _nie_valid(prefix: str, number: str, letter: str) -> bool:
     return _dni_valid(_NIE_PREFIX[prefix.upper()] + number, letter)
 
 
-def scan(text: str, only: frozenset[PiiKind] = ALL_KINDS) -> PiiScan:
-    """Redact the personal data in ``text`` and say which kinds were found.
+def pii_key(kind: PiiKind, value: str) -> str:
+    """Comparable form of a value: emails in lower case, phones by their last 9 digits."""
+    if kind == "email":
+        return f"email:{value.casefold()}"
+    if kind == "phone":
+        return f"phone:{digits(value)[-MIN_PHONE_DIGITS:]}"
+    if kind == "card":
+        return f"card:{digits(value)}"
+    return "id:" + "".join(char for char in value.upper() if char.isalnum())
 
-    ``only`` limits the kinds redacted (the model needs the guest's email and phone).
+
+Allow = Callable[[PiiKind, str], bool]
+
+
+def scan(text: str, only: frozenset[PiiKind] = ALL_KINDS, allow: Allow | None = None) -> PiiScan:
+    """Redact the personal data in ``text`` and say which kinds and values were found.
+
+    ``only`` limits the kinds redacted (the model needs the guest's email and phone);
+    ``allow(kind, value)`` keeps a value in clear (output guardrail: the guest's own data).
     """
     kinds: set[PiiKind] = set()
+    values: list[tuple[PiiKind, str]] = []
 
-    def replace(kind: PiiKind, marker: str, keep: Callable[[re.Match[str]], bool]) -> Callable:
+    def found(kind: PiiKind, value: str, marker: str, original: str) -> str:
+        if allow is not None and allow(kind, value):
+            return original
+        kinds.add(kind)
+        values.append((kind, value))
+        return marker
+
+    def replace(kind: PiiKind, marker: str, valid: Callable[[re.Match[str]], bool]) -> Callable:
         def substitute(match: re.Match[str]) -> str:
-            if keep(match):
-                return match.group(0)
-            kinds.add(kind)
-            return marker
+            if not valid(match):
+                return match[0]
+            return found(kind, match[0], marker, match[0])
 
         return substitute
 
     def passport(match: re.Match[str]) -> str:
         if len(digits(match[2])) < 5:
-            return match.group(0)
-        kinds.add("id")
-        return match[1] + ID_MARKER
+            return match[0]
+        return match[1] + found("id", match[2], ID_MARKER, match[2])
 
     if "email" in only:
-        text = _EMAIL.sub(replace("email", EMAIL_MARKER, lambda m: False), text)
+        text = _EMAIL.sub(replace("email", EMAIL_MARKER, lambda m: True), text)
     if "card" in only:
-        text = _CARD.sub(replace("card", CARD_MARKER, lambda m: not luhn_valid(m[0])), text)
+        text = _CARD.sub(replace("card", CARD_MARKER, lambda m: luhn_valid(m[0])), text)
     if "id" in only:
-        text = _DNI.sub(replace("id", ID_MARKER, lambda m: not _dni_valid(m[1], m[2])), text)
-        text = _NIE.sub(replace("id", ID_MARKER, lambda m: not _nie_valid(m[1], m[2], m[3])), text)
-        text = _PASSPORT_ES.sub(replace("id", ID_MARKER, lambda m: False), text)
+        text = _DNI.sub(replace("id", ID_MARKER, lambda m: _dni_valid(m[1], m[2])), text)
+        text = _NIE.sub(replace("id", ID_MARKER, lambda m: _nie_valid(m[1], m[2], m[3])), text)
+        text = _PASSPORT_ES.sub(replace("id", ID_MARKER, lambda m: True), text)
         text = _PASSPORT_CONTEXT.sub(passport, text)
     if "phone" in only:
         text = _PHONE_CANDIDATE.sub(
-            replace("phone", PHONE_MARKER, lambda m: len(digits(m[0])) < MIN_PHONE_DIGITS), text
+            replace("phone", PHONE_MARKER, lambda m: len(digits(m[0])) >= MIN_PHONE_DIGITS), text
         )
-    return PiiScan(text, kinds)
+    return PiiScan(text, kinds, values)
 
 
 def redact(text: str) -> str:
