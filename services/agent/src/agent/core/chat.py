@@ -187,7 +187,7 @@ class ChatService:
         conversation_id = conversation.id
 
         def tool_context(messages: list[LLMMessage]) -> ToolContext:
-            return ToolContext(conversation_id, messages, guess.language, transcript)
+            return ToolContext(conversation_id, messages, guess.language, transcript, prompts)
 
         loop: LoopResult | None = None
         if error is None:

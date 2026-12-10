@@ -19,6 +19,7 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, ValidationError
 
+from agent.core.prompts import PromptSet
 from agent.providers.base import LLMMessage, ToolResultBlock, ToolSpec, ToolUseBlock
 from agent.tools.bookings_client import BookingsApiError
 from agent.tools.confirmation import check_confirmation
@@ -67,6 +68,8 @@ class ToolContext:
     transcript: list[dict[str, str]] = field(default_factory=list)
     """Plain guest and assistant texts of the conversation, oldest first, ending with the
     current guest message (``{"role": ..., "text": ...}``): the handoff's ``last_messages``."""
+    prompts: PromptSet | None = None
+    """The prompts of the conversation, for replies the system writes itself."""
 
 
 Handler = Callable[[Any, ToolContext], dict[str, Any]]

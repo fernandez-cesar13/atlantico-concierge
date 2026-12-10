@@ -230,3 +230,15 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Problema: 8.3 pide "un mensaje de usuario posterior a la última cotización que contenga una confirmación afirmativa", sin decir qué cuenta como cotización ni qué pasa si después del "sí" el huésped se echa atrás.
 - Decisión: cuenta como cotización un `check_availability` sin error para las mismas fechas, adultos y niños que la reserva (si el huésped cambió de fechas, hace falta cotizar de nuevo). Decide el último mensaje del huésped posterior a esa cotización: debe contener una palabra o frase afirmativa (es, en, gl: "sí", "vale", "confirmo", "de acuerdo", "yes", "go ahead", "de acordo"...) y ninguna negación ("no", "non", "not", "espera", "cancela"...). Un "sí" escrito antes de la cotización no vale. Los errores son `cancellation_policy_not_accepted`, `quote_required` y `confirmation_required`. La regla es conservadora: un "sí, no hay problema" se rechaza y el modelo vuelve a pedir la confirmación.
 - Estado: resuelta (2026-12-10).
+
+## Q-025 Reintentos del webhook de derivación, outbox y contacto del huésped
+
+- Sección: 7.3, 8.4 y T4.5.
+- Problema: 7.3 dice "3 intentos con backoff exponencial (1 s, 3 s, 9 s)", tres esperas para tres intentos, y no define cómo se guarda el `outbox`. Tampoco dice cómo garantizar que `guest_contact` "solo incluye lo que el huésped dio voluntariamente".
+- Decisión:
+  - 3 intentos en total dentro del turno, con esperas de 1 s y 3 s entre ellos (la de 9 s solo se usaría con un cuarto intento). Así el huésped espera como mucho unos 4 s más los tiempos límite (5 s por intento) si n8n está caído.
+  - Outbox transaccional: el caso (`handoffs`) y su evento (`outbox`) se guardan en la misma transacción antes de enviarlo. Si los 3 intentos fallan, `n8n_status = failed` y `next_attempt_at` = ahora + 60 s; un hilo del servicio (`OUTBOX_INTERVAL_S`, 60 s) hace un intento por evento pendiente en cada pasada hasta que el webhook responde 2xx. Un 4xx (por ejemplo, secreto incorrecto) también queda pendiente.
+  - Los tickets son correlativos (`HO-000001`). Si la conversación ya tiene una derivación de esa categoría, se devuelve el mismo ticket con `duplicate: true` y no se envía otro evento.
+  - `guest_contact`: el email, el teléfono (por sus dígitos), la habitación y cada palabra del nombre deben aparecer en los mensajes del huésped; si no, ese campo va a `null`. `last_messages` son los 6 últimos textos con emails y teléfonos (9 dígitos o más) sustituidos por `[EMAIL]` y `[PHONE]`.
+  - Hasta el Hito 5, el webhook es un mock: `respx` en los tests y `scripts/mock_n8n.py` en las pruebas manuales.
+- Estado: resuelta (2026-12-10).

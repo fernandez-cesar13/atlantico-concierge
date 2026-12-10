@@ -33,7 +33,9 @@ from agent.rag.retriever import Retriever
 from agent.rag.vector_store import ChromaVectorStore
 from agent.settings import ConfigurationError, Settings
 from agent.storage.db import ConversationStore
+from agent.storage.outbox import HandoffStore
 from agent.tools.bookings_client import BookingsClient
+from agent.tools.handoff import HandoffService, HandoffWebhook, OutboxWorker
 from agent.tools.registry import build_registry
 
 
@@ -41,10 +43,11 @@ from agent.tools.registry import build_registry
 class AppState:
     settings: Settings
     service: ChatService
+    outbox: OutboxWorker | None = None
 
 
-def build_service(settings: Settings) -> ChatService:
-    """Wire the real components from settings (index, providers, prompts and database)."""
+def build_service(settings: Settings) -> tuple[ChatService, OutboxWorker]:
+    """Wire the real components from settings (index, providers, prompts, tools, database)."""
     store = ChromaVectorStore.open(
         settings.chroma_path,
         get_embedding_provider(settings),
@@ -52,12 +55,19 @@ def build_service(settings: Settings) -> ChatService:
     )
     if not settings.bookings_api_key:
         raise ConfigurationError("BOOKINGS_API_KEY is required: the agent tools call the API")
+    if not settings.handoff_webhook_secret:
+        raise ConfigurationError("HANDOFF_WEBHOOK_SECRET is required: handoffs call the webhook")
     bookings = BookingsClient(
         settings.bookings_base_url,
         settings.bookings_api_key,
         timeout=settings.bookings_timeout_s,
     )
-    return ChatService(
+    handoffs = HandoffService(
+        HandoffStore(settings.agent_db_path),
+        HandoffWebhook(settings.n8n_base_url, settings.handoff_webhook_secret),
+        agent_base_url=settings.agent_base_url,
+    )
+    service = ChatService(
         retriever=Retriever.from_settings(store, settings),
         llm=get_llm_provider(settings),
         prompts=PromptManager(settings.prompts_dir, settings.prompt_version),
@@ -65,8 +75,10 @@ def build_service(settings: Settings) -> ChatService:
         hotel_name=hotel_name_from_facts(settings.facts_path),
         today=settings.today,
         cost=PricingTable.load(settings.pricing_path).cost,
-        tools=build_registry(bookings),
+        tools=build_registry(bookings, extra_tools=[handoffs.tool()]),
+        handoffs=handoffs,
     )
+    return service, OutboxWorker(handoffs, settings.outbox_interval_s)
 
 
 def _error(status_code: int, code: str, message: str, details: dict[str, object]) -> JSONResponse:
@@ -80,8 +92,17 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         resolved = settings or Settings.from_env()
-        app.state.agent = AppState(resolved, service or build_service(resolved))
-        yield
+        if service is not None:
+            app.state.agent = AppState(resolved, service)
+        else:
+            built, outbox = build_service(resolved)
+            app.state.agent = AppState(resolved, built, outbox)
+            outbox.start()
+        try:
+            yield
+        finally:
+            if app.state.agent.outbox is not None:
+                app.state.agent.outbox.stop()
 
     app = FastAPI(title="Atlantico Concierge agent", version=agent.__version__, lifespan=lifespan)
 

@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Ask the agent questions.")
     parser.add_argument("questions", nargs="*", help="default: the manual check of T3.4")
     args = parser.parse_args(argv)
-    service = build_service(Settings.from_env())
+    service, _ = build_service(Settings.from_env())  # no outbox worker for a one-off run
     for question in args.questions or MANUAL_CHECK:
         ask(service, question)
     return 0
