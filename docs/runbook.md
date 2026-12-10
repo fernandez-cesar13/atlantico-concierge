@@ -50,6 +50,34 @@ uv run --env-file .env python scripts/check_env.py --check-bedrock
 
 El script imprime modelo, región, respuesta, tokens y latencia, o un error con el paso siguiente. Si la respuesta es `ValidationException: Operation not allowed` tanto con Claude como con Titan (`make ingest`), el problema no está en la petición sino en la cuenta: revisa la política anterior, el método de pago y si la cuenta tiene Bedrock restringido.
 
+## Sin AWS: xAI (Grok) y embeddings de OpenAI
+
+Bedrock está bloqueado a nivel de cuenta, así que las demos y la evaluación van con Grok por la API de xAI, compatible con OpenAI (D-020), y con las embeddings de OpenAI, porque la cuenta de xAI no tiene modelos de embeddings (Q-034, D-021). En `.env` (lo rellena César):
+
+```bash
+LLM_PROVIDER=xai
+XAI_API_KEY=...
+XAI_MODEL=grok-4.7
+EMBEDDING_PROVIDER=openai
+OPENAI_API_KEY=...
+OPENAI_EMBEDDING_MODEL=text-embedding-3-small
+EMBEDDING_DIMENSION=1024
+CHROMA_PATH=chroma
+# Calibrado para text-embedding-3-small a 1024 dimensiones (D-021)
+RAG_MIN_SCORE=0.52
+```
+
+`AWS_*` y `BEDROCK_*` se pueden dejar como están: con estos proveedores no se usan.
+
+1. `uv run --env-file .env python scripts/check_env.py --check-xai`: hace una llamada mínima a `XAI_MODEL` (menos de 0,001 USD) y lista los modelos de embeddings de xAI.
+2. `make ingest`: reindexa el corpus con las embeddings de OpenAI (unos 0,02 USD por millón de tokens; el corpus entero cuesta menos de 0,01 USD). Es obligatorio: el índice de Titan no sirve con otro modelo o dimensión, y el agente lo rechaza. Si falla con `unexpected embedding dimension`, el modelo no admite `EMBEDDING_DIMENSION`: ajústala y repite.
+3. Solo si cambia el modelo o la dimensión: `uv run --env-file .env python scripts/calibrate_min_score.py` imprime los scores de 25 preguntas y sugiere `RAG_MIN_SCORE`. Pon el valor en `.env` y anótalo en D-021 de `docs/decisions.md`.
+
+`CHROMA_PATH=/data/chroma` es la ruta dentro de Docker; con el agente en el host (Windows) apunta a `C:\data\chroma`. Usa `chroma`, la carpeta del repositorio, ignorada por git.
+4. `make up` y `uv run --env-file .env uvicorn agent.main:app --host 0.0.0.0 --port 8000` (o `make demo`): la web de demo queda en `http://localhost:8000/`.
+
+Evaluación con xAI (cuesta dinero; confirmar antes): `make eval-record` con este `.env` graba las cassettes en `eval/cassettes/` y la caché de vectores en `eval/cassettes/embeddings/<OPENAI_EMBEDDING_MODEL>.json`. Después, `make eval-smoke` las reproduce sin red y sin `.env`: la grabación guarda en `eval/cassettes/<versión>/retrieval.json` el modelo de embeddings, `RAG_TOP_K` y `RAG_MIN_SCORE`, y el replay los usa, porque cambian los fragmentos recuperados y con ellos el hash de cada petición. El juez usa el mismo proveedor que el agente (`--judge-provider` lo cambia). El precio de `grok-4.7` está en `config/pricing.yaml`.
+
 ## n8n y Mailpit
 
 ### Arrancar el stack

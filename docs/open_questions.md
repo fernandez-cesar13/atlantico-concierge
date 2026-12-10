@@ -349,3 +349,11 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - La fundamentación cuenta un caso como fundamentado solo si el juez le da 2 (o no hay afirmaciones del hotel) y no tiene citas inventadas.
   - Late check-out denegado: se usa la reserva HAV-2026-0005, en estado `requested` (409 `booking_not_confirmed`), porque ninguna reserva sembrada sale en una noche al 95 %.
 - Estado: resuelta (2026-12-10).
+
+## Q-034 Embeddings de xAI: modelo, dimensión y prefijos
+
+- Sección: 5.1 (embeddings), 5.2 y D-020.
+- Problema: la documentación pública de xAI (docs.grok.com, leída el 2026-12-10) no documenta `POST /v1/embeddings` ni `GET /v1/embedding-models`, ni modelos de embeddings, su dimensión, si admiten `dimensions` o si recomiendan prefijos `query:`/`passage:`. Sin la clave no se puede consultar la cuenta.
+- Decisión: `EMBEDDING_PROVIDER=xai` llama a `POST /v1/embeddings` como la API de OpenAI, con `dimensions=EMBEDDING_DIMENSION` (1024) y sin prefijos. `XAI_EMBEDDING_MODEL` es obligatorio y sin valor por defecto. `scripts/check_env.py --check-xai` lista los modelos de la cuenta y comprueba la dimensión real. Si el modelo rechaza `dimensions` o devuelve otro tamaño, se pone `EMBEDDING_DIMENSION` al tamaño nativo y se ejecuta `make ingest`; si la cuenta no tiene modelos de embeddings, la alternativa sin AWS más simple es `EMBEDDING_PROVIDER=fake` (léxico, solo para demo).
+- Comprobación (2026-12-10, `--check-xai` con la clave de César): `GET /v1/embedding-models` responde `{"models": []}` y `GET /v1/models` solo lista modelos de chat, imagen y vídeo. La cuenta no tiene modelos de embeddings, así que `EMBEDDING_PROVIDER=xai` no se puede usar. `grok-4.7` responde bien por Chat Completions.
+- Estado: resuelta (2026-12-10). César elige las embeddings de OpenAI para trabajar sin AWS (D-021). `EMBEDDING_PROVIDER=xai` queda implementado por si xAI ofrece modelos.

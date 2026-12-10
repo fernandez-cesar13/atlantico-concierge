@@ -19,6 +19,7 @@ from agent.providers.factory import get_llm_provider
 from agent.providers.fake import CassetteNotFoundError, FakeProvider, request_hash
 from agent.providers.openai_provider import OpenAIProvider
 from agent.providers.recording import RecordingProvider
+from agent.providers.xai import XAIProvider
 from agent.settings import ConfigurationError, Settings
 
 
@@ -126,11 +127,35 @@ def test_factory_builds_openai_and_azure() -> None:
     assert azure.model_id == "hotel-deployment"
 
 
+def test_factory_builds_xai_with_grok_4_7_by_default() -> None:
+    xai = get_llm_provider(Settings(llm_provider="xai", xai_api_key="k"))
+    assert isinstance(xai, XAIProvider)
+    assert xai.model_id == "grok-4.7"
+    assert (
+        get_llm_provider(
+            Settings(llm_provider="xai", xai_api_key="k", xai_model="grok-4.6")
+        ).model_id
+        == "grok-4.6"
+    )
+
+
+def test_settings_read_xai_variables(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "xai")
+    monkeypatch.setenv("XAI_API_KEY", "xai-secret")
+    monkeypatch.setenv("XAI_MODEL", "grok-4.6")
+    settings = Settings.from_env()
+    assert settings.llm_provider == "xai"
+    assert settings.xai_model == "grok-4.6"
+    assert settings.xai_api_key == "xai-secret"
+    assert "secret" not in repr(settings)
+
+
 @pytest.mark.parametrize(
     ("settings", "missing"),
     [
         (Settings(llm_provider="openai", openai_api_key="k"), "OPENAI_MODEL"),
         (Settings(llm_provider="azure_openai"), "AZURE_OPENAI_ENDPOINT"),
+        (Settings(llm_provider="xai"), "XAI_API_KEY"),
     ],
 )
 def test_factory_names_missing_variables(settings: Settings, missing: str) -> None:

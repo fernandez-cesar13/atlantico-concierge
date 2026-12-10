@@ -51,12 +51,25 @@ Useful scripts (they read the same environment):
 | `bedrock` (default): Claude Haiku 5.5 through the Converse API, EU inference profile `eu.anthropic.claude-haiku-5-5` | Unit tests with botocore stubs; live check with `scripts/check_env.py --check-bedrock` |
 | `openai`: Chat Completions with tools | **Simulated HTTP only** (shared contract tests), never called live |
 | `azure_openai`: same adapter with an Azure OpenAI deployment | **Simulated HTTP only** (shared contract tests), never called live |
+| `xai`: Grok (`XAI_MODEL`, default `grok-4.7`) through the same Chat Completions adapter at `https://api.x.ai/v1` | Simulated HTTP in the shared contract tests; live check with `scripts/check_env.py --check-xai` |
 | `fake`: replays recorded responses from `eval/cassettes` | Used by the tests and CI |
 
-Check the environment, and optionally make one tiny Bedrock call:
+`EMBEDDING_PROVIDER` selects the embeddings of the index (changing it requires `make ingest`):
+
+| Provider | Model |
+|---|---|
+| `bedrock` (default) | Titan Text Embeddings V2 (`BEDROCK_EMBEDDING_MODEL_ID`) |
+| `openai` | `OPENAI_EMBEDDING_MODEL`, default `text-embedding-3-small`, shortened to `EMBEDDING_DIMENSION` |
+| `xai` | `XAI_EMBEDDING_MODEL`; the xAI account has no embedding models today (`docs/open_questions.md` Q-034) |
+| `fake` | Deterministic lexical hashing, for tests and CI |
+
+Without AWS, set `LLM_PROVIDER=xai`, `XAI_API_KEY`, `EMBEDDING_PROVIDER=openai` and `OPENAI_API_KEY` (see "Sin AWS" in `docs/runbook.md`).
+
+Check the environment, and optionally make one tiny call to the provider:
 
 ```bash
 uv run --env-file .env python scripts/check_env.py --check-bedrock
+uv run --env-file .env python scripts/check_env.py --check-xai
 ```
 
 ## Evaluation

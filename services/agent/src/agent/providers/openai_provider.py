@@ -1,12 +1,15 @@
 """OpenAI Chat Completions adapter with tools (docs/spec.md 5.1).
 
 Tested only against a simulated HTTP backend (contract tests), never live. The same mapping
-serves Azure OpenAI (:mod:`agent.providers.azure_openai`); only the client differs.
+serves Azure OpenAI (:mod:`agent.providers.azure_openai`) and xAI (:mod:`agent.providers.xai`);
+only the client differs.
 
 Mapping to the provider-neutral contract:
 - ``system`` becomes the first ``system`` message.
 - ``tool_use`` blocks become ``tool_calls``; ``tool_result`` blocks become ``tool`` messages.
-- ``reasoning`` blocks belong to Bedrock and are left out.
+- ``reasoning`` blocks belong to Bedrock and are left out; so is xAI's ``reasoning_content``.
+- A message with ``tool_calls`` is ``tool_use`` whatever its ``finish_reason``: xAI documents
+  only ``stop``, ``length`` and ``end_turn`` and may finish a tool call with ``stop``.
 """
 
 import json
@@ -36,6 +39,7 @@ logger = logging.getLogger("agent.providers.openai")
 MAX_RETRIES = 2
 _FINISH_REASONS: dict[str, StopReason] = {
     "stop": "end_turn",
+    "end_turn": "end_turn",
     "tool_calls": "tool_use",
     "function_call": "tool_use",
     "length": "max_tokens",
@@ -62,6 +66,9 @@ class ChatCompletionsProvider:
                 f"{self.name} rate limited: {error.message}", provider=self.name
             ) from error
         except openai.APIStatusError as error:
+            refusal = self._refusal(error)
+            if refusal is not None:
+                return self._refusal_response(refusal, started, request)
             raise LLMError(
                 f"{self.name} HTTP {error.status_code}: {error.message}",
                 provider=self.name,
@@ -85,6 +92,27 @@ class ChatCompletionsProvider:
             request.metadata.get("trace_id", "-"),
         )
         return response
+
+    def _refusal(self, error: openai.APIStatusError) -> str | None:
+        """The refusal text when an HTTP error is really a safety refusal; None otherwise."""
+        return None
+
+    def _refusal_response(self, text: str, started: float, request: LLMRequest) -> LLMResponse:
+        latency_ms = round((time.perf_counter() - started) * 1000)
+        logger.info(
+            "llm.generate provider=%s model=%s stop_reason=refusal latency_ms=%d trace_id=%s",
+            self.name,
+            self.model_id,
+            latency_ms,
+            request.metadata.get("trace_id", "-"),
+        )
+        return LLMResponse(
+            content=[TextBlock(text=text)],
+            stop_reason="refusal",
+            usage=Usage(),
+            latency_ms=latency_ms,
+            model_id=self.model_id,
+        )
 
     def _chat_kwargs(self, request: LLMRequest) -> dict[str, Any]:
         messages: list[dict[str, Any]] = []
@@ -124,6 +152,8 @@ class ChatCompletionsProvider:
             stop_reason = "refusal"
         elif message.content:
             content.append(TextBlock(text=message.content))
+        if message.tool_calls and stop_reason != "refusal":
+            stop_reason = "tool_use"
         for call in message.tool_calls or []:
             content.append(
                 ToolUseBlock(

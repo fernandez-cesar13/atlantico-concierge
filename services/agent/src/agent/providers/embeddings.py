@@ -1,4 +1,4 @@
-"""Embedding providers: Bedrock Titan Text Embeddings V2 and a deterministic fake for CI."""
+"""Embedding providers: Bedrock Titan V2, OpenAI, xAI and a deterministic fake for CI."""
 
 import hashlib
 import json
@@ -8,7 +8,10 @@ import unicodedata
 from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
 
 import boto3
+import openai
 from botocore.exceptions import BotoCoreError, ClientError
+
+from agent.providers.xai import XAI_BASE_URL
 
 if TYPE_CHECKING:
     from mypy_boto3_bedrock_runtime import BedrockRuntimeClient
@@ -16,6 +19,8 @@ if TYPE_CHECKING:
 InputType = Literal["document", "query"]
 
 TITAN_V2_DIMENSIONS = (256, 512, 1024)
+# Texts per POST /v1/embeddings; xAI does not document a limit, OpenAI accepts up to 2048.
+EMBEDDING_BATCH_SIZE = 64
 
 
 class EmbeddingError(RuntimeError):
@@ -79,6 +84,72 @@ class BedrockEmbeddingProvider:
                 f"unexpected embedding dimension {len(vector)}, expected {self.dimension}"
             )
         return vector
+
+
+class OpenAIEmbeddingProvider:
+    """OpenAI ``POST /v1/embeddings`` (docs/decisions.md D-021); xAI reuses it (D-020).
+
+    Sends ``dimensions`` so the index keeps EMBEDDING_DIMENSION (``text-embedding-3-*``
+    shorten their vectors natively). Neither OpenAI nor xAI documents query or passage
+    prefixes, so ``input_type`` is accepted for interface compatibility and ignored.
+    """
+
+    name = "openai"
+    base_url: str | None = None
+    """None: the OpenAI API (or OPENAI_BASE_URL)."""
+
+    def __init__(
+        self,
+        model_id: str,
+        dimension: int = 1024,
+        api_key: str | None = None,
+        *,
+        client: openai.OpenAI | None = None,
+    ) -> None:
+        self.model_id = model_id
+        self.dimension = dimension
+        self._client = client or openai.OpenAI(
+            api_key=api_key, base_url=self.base_url, max_retries=2
+        )
+
+    def embed(self, texts: list[str], input_type: InputType) -> list[list[float]]:
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), EMBEDDING_BATCH_SIZE):
+            vectors.extend(self._embed_batch(texts[start : start + EMBEDDING_BATCH_SIZE]))
+        return vectors
+
+    def _embed_batch(self, texts: list[str]) -> list[list[float]]:
+        try:
+            response = self._client.embeddings.create(
+                model=self.model_id,
+                input=texts,
+                dimensions=self.dimension,
+                encoding_format="float",
+            )
+        except openai.APIStatusError as error:
+            raise EmbeddingError(
+                f"{self.name} embedding failed: HTTP {error.status_code}: {error.message}"
+            ) from error
+        except openai.APIError as error:
+            raise EmbeddingError(f"{self.name} embedding failed: {error}") from error
+        vectors = [
+            [float(value) for value in item.embedding]
+            for item in sorted(response.data, key=lambda item: item.index)
+        ]
+        for vector in vectors:
+            if len(vector) != self.dimension:
+                raise EmbeddingError(
+                    f"unexpected embedding dimension {len(vector)}, expected {self.dimension}: "
+                    "set EMBEDDING_DIMENSION to the model's size and run make ingest"
+                )
+        return vectors
+
+
+class XAIEmbeddingProvider(OpenAIEmbeddingProvider):
+    """xAI ``POST /v1/embeddings`` (D-020). The account has no embedding models today (Q-034)."""
+
+    name = "xai"
+    base_url = XAI_BASE_URL
 
 
 _TOKEN = re.compile(r"[a-z0-9ñ]+")

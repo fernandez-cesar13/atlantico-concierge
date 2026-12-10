@@ -6,8 +6,8 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal, cast, get_args
 
-EmbeddingProviderName = Literal["bedrock", "local", "fake"]
-LLMProviderName = Literal["bedrock", "openai", "azure_openai", "fake"]
+EmbeddingProviderName = Literal["bedrock", "openai", "xai", "local", "fake"]
+LLMProviderName = Literal["bedrock", "openai", "azure_openai", "xai", "fake"]
 ThinkingMode = Literal["disabled", "adaptive"]
 Effort = Literal["low", "medium", "high"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
@@ -20,6 +20,8 @@ DEFAULT_PRICING_PATH = REPO_ROOT / "config" / "pricing.yaml"
 
 DEFAULT_EMBEDDING_MODEL_ID = "amazon.titan-embed-text-v2:0"
 DEFAULT_MODEL_ID = "eu.anthropic.claude-haiku-5-5"
+DEFAULT_XAI_MODEL = "grok-4.7"
+DEFAULT_OPENAI_EMBEDDING_MODEL = "text-embedding-3-small"
 EU_PROFILE_PREFIX = "eu."
 DEFAULT_CHROMA_PATH = Path("chroma")
 DEFAULT_COLLECTION = "hotel_corpus"
@@ -53,10 +55,15 @@ class Settings:
     llm_record: bool = False
     openai_model: str | None = None
     openai_api_key: str | None = field(default=None, repr=False)
+    openai_embedding_model: str = DEFAULT_OPENAI_EMBEDDING_MODEL
     azure_openai_endpoint: str | None = None
     azure_openai_deployment: str | None = None
     azure_openai_api_version: str | None = None
     azure_openai_api_key: str | None = field(default=None, repr=False)
+    xai_model: str = DEFAULT_XAI_MODEL
+    xai_api_key: str | None = field(default=None, repr=False)
+    xai_embedding_model: str | None = None
+    """XAI_EMBEDDING_MODEL: no default, xAI does not document its embedding models (D-020)."""
     prompts_dir: Path = field(default=DEFAULT_PROMPTS_DIR)
     prompt_version: str | None = None
     """Overrides prompts/active.yaml when set (PROMPT_VERSION)."""
@@ -115,10 +122,15 @@ class Settings:
             llm_record=_bool_env("LLM_RECORD", False),
             openai_model=os.environ.get("OPENAI_MODEL") or None,
             openai_api_key=os.environ.get("OPENAI_API_KEY") or None,
+            openai_embedding_model=os.environ.get("OPENAI_EMBEDDING_MODEL")
+            or DEFAULT_OPENAI_EMBEDDING_MODEL,
             azure_openai_endpoint=os.environ.get("AZURE_OPENAI_ENDPOINT") or None,
             azure_openai_deployment=os.environ.get("AZURE_OPENAI_DEPLOYMENT") or None,
             azure_openai_api_version=os.environ.get("AZURE_OPENAI_API_VERSION") or None,
             azure_openai_api_key=os.environ.get("AZURE_OPENAI_API_KEY") or None,
+            xai_model=os.environ.get("XAI_MODEL") or DEFAULT_XAI_MODEL,
+            xai_api_key=os.environ.get("XAI_API_KEY") or None,
+            xai_embedding_model=os.environ.get("XAI_EMBEDDING_MODEL") or None,
             prompts_dir=Path(os.environ.get("PROMPTS_DIR") or DEFAULT_PROMPTS_DIR),
             prompt_version=os.environ.get("PROMPT_VERSION") or None,
             facts_path=Path(os.environ.get("HOTEL_FACTS_PATH") or DEFAULT_FACTS_PATH),

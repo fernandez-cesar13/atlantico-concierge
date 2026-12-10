@@ -243,3 +243,90 @@ def test_tool_arguments_are_scored_as_sent_while_traces_stay_redacted(tmp_path: 
     assert all(result["checks"]["tools"]["ok"] for result in results)  # type: ignore[index]
     trace = (tmp_path / "traces" / "multi_turn_booking_01.json").read_text(encoding="utf-8")
     assert "marta@example.com" not in trace
+
+
+def test_the_cli_replays_xai_embeddings_from_the_cache_of_xai_embedding_model(
+    recorded: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cassettes = tmp_path / "cassettes"
+    shutil.copytree(recorded, cassettes)
+    embeddings = cassettes / "embeddings"
+    (embeddings / "fake-hashing-v1.json").rename(embeddings / "grok-embed-test.json")
+    monkeypatch.setenv("XAI_EMBEDDING_MODEL", "grok-embed-test")
+
+    code = main(
+        [
+            "--tags",
+            "smoke",
+            "--replay",
+            "--provider",
+            "xai",
+            "--embeddings",
+            "xai",
+            "--cassettes",
+            str(cassettes),
+            "--out",
+            str(tmp_path / "out"),
+            "--no-judge",
+        ]
+    )
+    assert code == 0
+    assert (tmp_path / "out" / "results.jsonl").is_file()
+
+
+def test_the_cli_accepts_openai_embeddings(
+    recorded: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cassettes = tmp_path / "cassettes"
+    shutil.copytree(recorded, cassettes)
+    embeddings = cassettes / "embeddings"
+    (embeddings / "fake-hashing-v1.json").rename(embeddings / "text-embedding-3-small.json")
+    monkeypatch.delenv("OPENAI_EMBEDDING_MODEL", raising=False)
+
+    code = main(
+        [
+            *("--tags", "smoke", "--replay", "--provider", "xai", "--embeddings", "openai"),
+            *("--cassettes", str(cassettes), "--out", str(tmp_path / "out"), "--no-judge"),
+        ]
+    )
+    assert code == 0
+
+
+def test_replay_uses_the_retrieval_settings_of_the_recording(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A replay without .env must retrieve what the recording retrieved (same request hashes)."""
+    cassettes = tmp_path / "cassettes"
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "fake")
+    monkeypatch.setenv("RAG_MIN_SCORE", "0.05")
+    monkeypatch.setenv("RAG_TOP_K", "3")
+    run_eval(
+        RunConfig(
+            ids=["factual_gl_parking_01"],
+            mode="record",
+            provider="oracle",
+            cassette_dir=cassettes,
+            out=tmp_path / "record",
+            judge=False,
+        )
+    )
+    recorded = json.loads((cassettes / "v1" / "retrieval.json").read_text("utf-8"))
+    assert recorded == {
+        "embedding_provider": "fake",
+        "embedding_model": "fake-hashing-v1",
+        "rag_top_k": 3,
+        "rag_min_score": 0.05,
+    }
+
+    for name in ("EMBEDDING_PROVIDER", "RAG_MIN_SCORE", "RAG_TOP_K"):
+        monkeypatch.delenv(name)
+    run = run_eval(
+        RunConfig(
+            ids=["factual_gl_parking_01"],
+            mode="replay",
+            cassette_dir=cassettes,
+            out=tmp_path / "replay",
+            judge=False,
+        )
+    )
+    assert [result.get("error") for result in run.results] == [None]
