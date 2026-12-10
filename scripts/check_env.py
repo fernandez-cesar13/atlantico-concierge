@@ -77,7 +77,9 @@ _CLIENT_ERROR_HINTS = {
 }
 
 
-def required_variables(env: Mapping[str, str], check_bedrock: bool) -> list[str]:
+def required_variables(
+    env: Mapping[str, str], check_bedrock: bool, check_xai: bool = False
+) -> list[str]:
     """Variables that must be set, given the selected providers."""
     names = ["LLM_PROVIDER", "EMBEDDING_PROVIDER"]
     llm = env.get("LLM_PROVIDER", "")
@@ -88,7 +90,7 @@ def required_variables(env: Mapping[str, str], check_bedrock: bool) -> list[str]
         names += ["AWS_REGION", "BEDROCK_EMBEDDING_MODEL_ID"]
     if llm == "openai":
         names += ["OPENAI_API_KEY", "OPENAI_MODEL"]
-    if llm == "xai":
+    if llm == "xai" or check_xai:
         names += ["XAI_API_KEY"]
     if embedding == "xai":
         names += ["XAI_API_KEY", "XAI_EMBEDDING_MODEL"]
@@ -102,11 +104,13 @@ def required_variables(env: Mapping[str, str], check_bedrock: bool) -> list[str]
     return list(dict.fromkeys(names))
 
 
-def check_variables(env: Mapping[str, str], check_bedrock: bool = False) -> list[str]:
+def check_variables(
+    env: Mapping[str, str], check_bedrock: bool = False, check_xai: bool = False
+) -> list[str]:
     """Return one human-readable problem per missing or invalid variable."""
     problems = [
         f"{name} is not set"
-        for name in required_variables(env, check_bedrock)
+        for name in required_variables(env, check_bedrock, check_xai)
         if not env.get(name, "").strip()
     ]
     llm = env.get("LLM_PROVIDER", "")
@@ -254,7 +258,7 @@ def main(
     args = parser.parse_args(argv)
     environment = os.environ if env is None else env
 
-    problems = check_variables(environment, args.check_bedrock)
+    problems = check_variables(environment, args.check_bedrock, args.check_xai)
     if problems:
         print("Environment check failed:", file=sys.stderr)
         for problem in problems:

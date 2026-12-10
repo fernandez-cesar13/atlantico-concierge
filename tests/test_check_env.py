@@ -250,3 +250,11 @@ def test_check_xai_failure_is_exit_code_2(capsys: pytest.CaptureFixture[str]) ->
     assert code == 2
     assert "401" in output
     assert "XAI_API_KEY" in output
+
+
+def test_check_xai_needs_the_key_even_with_bedrock_providers(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, output = _run(capsys, BASE_ENV | {"XAI_API_KEY": ""}, ["--check-xai"])
+    assert code == 1
+    assert "XAI_API_KEY is not set" in output
