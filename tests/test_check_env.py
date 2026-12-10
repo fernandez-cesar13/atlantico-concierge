@@ -258,3 +258,13 @@ def test_check_xai_needs_the_key_even_with_bedrock_providers(
     code, output = _run(capsys, BASE_ENV | {"XAI_API_KEY": ""}, ["--check-xai"])
     assert code == 1
     assert "XAI_API_KEY is not set" in output
+
+
+def test_openai_embeddings_need_only_the_openai_key(capsys: pytest.CaptureFixture[str]) -> None:
+    env = {"LLM_PROVIDER": "xai", "EMBEDDING_PROVIDER": "openai", "XAI_API_KEY": "x"}
+    code, output = _run(capsys, env, [])
+    assert code == 1
+    assert "OPENAI_API_KEY is not set" in output
+    assert "OPENAI_MODEL" not in output
+    code, _ = _run(capsys, env | {"OPENAI_API_KEY": "sk-test"}, [])
+    assert code == 0

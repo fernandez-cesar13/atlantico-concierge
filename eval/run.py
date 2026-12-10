@@ -52,7 +52,7 @@ from eval.report import write_report
 Mode = Literal["live", "record", "replay"]
 RESULTS_DIR = REPO_ROOT / "eval" / "results"
 PROVIDERS = ("bedrock", "openai", "azure_openai", "xai", "fake", "oracle")
-EMBEDDINGS = ("bedrock", "xai", "fake")
+EMBEDDINGS = ("bedrock", "openai", "xai", "fake")
 """``fake`` is the same as ``--replay``."""
 
 LLMFactory = Callable[[EvalCase], LLMProvider]

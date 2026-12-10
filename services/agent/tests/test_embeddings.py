@@ -17,6 +17,7 @@ from agent.providers.embeddings import (
     EmbeddingError,
     EmbeddingProvider,
     FakeEmbeddingProvider,
+    OpenAIEmbeddingProvider,
     XAIEmbeddingProvider,
 )
 from agent.providers.factory import (
@@ -159,10 +160,10 @@ def test_bedrock_provider_only_accepts_titan_v2_dimensions() -> None:
 # xAI provider (OpenAI client over a simulated HTTP backend) ----------------------------------
 
 
-def _xai_client(handler: Any) -> openai.OpenAI:
+def _xai_client(handler: Any, base_url: str = "https://api.x.ai/v1") -> openai.OpenAI:
     return openai.OpenAI(
         api_key="test-key",
-        base_url="https://api.x.ai/v1",
+        base_url=base_url,
         max_retries=0,
         http_client=openai.DefaultHttpx2Client(transport=httpx2.MockTransport(handler)),
     )
@@ -221,6 +222,58 @@ def test_xai_provider_wraps_http_errors() -> None:
     provider = XAIEmbeddingProvider("grok-embed-test", dimension=DIM, client=_xai_client(handler))
     with pytest.raises(EmbeddingError, match="404"):
         provider.embed(["hola"], "document")
+
+
+def test_openai_provider_embeds_with_dimensions_against_the_openai_api() -> None:
+    sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append({"url": str(request.url), "body": json.loads(request.content)})
+        return httpx2.Response(200, json=_embedding_reply([VECTOR_A]))
+
+    client = _xai_client(handler, base_url="https://api.openai.com/v1")
+    provider = OpenAIEmbeddingProvider("text-embedding-3-small", dimension=DIM, client=client)
+
+    assert provider.embed(["Garaje cubierto"], "document") == [VECTOR_A]
+    assert sent[0]["url"] == "https://api.openai.com/v1/embeddings"
+    assert sent[0]["body"]["model"] == "text-embedding-3-small"
+    assert sent[0]["body"]["input"] == ["Garaje cubierto"]
+    assert sent[0]["body"]["dimensions"] == DIM
+    assert provider.name == "openai"
+    assert isinstance(provider, EmbeddingProvider)
+
+
+def test_openai_provider_wraps_http_errors() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(401, json={"error": {"message": "invalid api key"}})
+
+    client = _xai_client(handler, base_url="https://api.openai.com/v1")
+    provider = OpenAIEmbeddingProvider("text-embedding-3-small", dimension=DIM, client=client)
+    with pytest.raises(EmbeddingError, match="openai embedding failed: HTTP 401"):
+        provider.embed(["hola"], "query")
+
+
+def test_factory_builds_the_openai_provider_with_text_embedding_3_small_by_default() -> None:
+    settings = Settings(embedding_provider="openai", openai_api_key="k")
+    provider = get_embedding_provider(settings)
+    assert isinstance(provider, OpenAIEmbeddingProvider)
+    assert (provider.model_id, provider.dimension) == ("text-embedding-3-small", 1024)
+    assert embedding_model_id(settings) == "text-embedding-3-small"
+
+
+def test_factory_needs_the_openai_key_for_openai_embeddings() -> None:
+    with pytest.raises(ConfigurationError, match="EMBEDDING_PROVIDER=openai needs OPENAI_API_KEY"):
+        get_embedding_provider(Settings(embedding_provider="openai"))
+
+
+def test_settings_read_the_openai_embedding_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-large")
+    settings = Settings.from_env()
+    assert (settings.embedding_provider, settings.openai_embedding_model) == (
+        "openai",
+        "text-embedding-3-large",
+    )
 
 
 def test_factory_builds_the_xai_provider_from_settings() -> None:

@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal, cast, get_args
 
-EmbeddingProviderName = Literal["bedrock", "xai", "local", "fake"]
+EmbeddingProviderName = Literal["bedrock", "openai", "xai", "local", "fake"]
 LLMProviderName = Literal["bedrock", "openai", "azure_openai", "xai", "fake"]
 ThinkingMode = Literal["disabled", "adaptive"]
 Effort = Literal["low", "medium", "high"]
@@ -21,6 +21,7 @@ DEFAULT_PRICING_PATH = REPO_ROOT / "config" / "pricing.yaml"
 DEFAULT_EMBEDDING_MODEL_ID = "amazon.titan-embed-text-v2:0"
 DEFAULT_MODEL_ID = "eu.anthropic.claude-haiku-5-5"
 DEFAULT_XAI_MODEL = "grok-4.7"
+DEFAULT_OPENAI_EMBEDDING_MODEL = "text-embedding-3-small"
 EU_PROFILE_PREFIX = "eu."
 DEFAULT_CHROMA_PATH = Path("chroma")
 DEFAULT_COLLECTION = "hotel_corpus"
@@ -54,6 +55,7 @@ class Settings:
     llm_record: bool = False
     openai_model: str | None = None
     openai_api_key: str | None = field(default=None, repr=False)
+    openai_embedding_model: str = DEFAULT_OPENAI_EMBEDDING_MODEL
     azure_openai_endpoint: str | None = None
     azure_openai_deployment: str | None = None
     azure_openai_api_version: str | None = None
@@ -120,6 +122,8 @@ class Settings:
             llm_record=_bool_env("LLM_RECORD", False),
             openai_model=os.environ.get("OPENAI_MODEL") or None,
             openai_api_key=os.environ.get("OPENAI_API_KEY") or None,
+            openai_embedding_model=os.environ.get("OPENAI_EMBEDDING_MODEL")
+            or DEFAULT_OPENAI_EMBEDDING_MODEL,
             azure_openai_endpoint=os.environ.get("AZURE_OPENAI_ENDPOINT") or None,
             azure_openai_deployment=os.environ.get("AZURE_OPENAI_DEPLOYMENT") or None,
             azure_openai_api_version=os.environ.get("AZURE_OPENAI_API_VERSION") or None,

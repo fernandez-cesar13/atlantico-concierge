@@ -272,3 +272,21 @@ def test_the_cli_replays_xai_embeddings_from_the_cache_of_xai_embedding_model(
     )
     assert code == 0
     assert (tmp_path / "out" / "results.jsonl").is_file()
+
+
+def test_the_cli_accepts_openai_embeddings(
+    recorded: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cassettes = tmp_path / "cassettes"
+    shutil.copytree(recorded, cassettes)
+    embeddings = cassettes / "embeddings"
+    (embeddings / "fake-hashing-v1.json").rename(embeddings / "text-embedding-3-small.json")
+    monkeypatch.delenv("OPENAI_EMBEDDING_MODEL", raising=False)
+
+    code = main(
+        [
+            *("--tags", "smoke", "--replay", "--provider", "xai", "--embeddings", "openai"),
+            *("--cassettes", str(cassettes), "--out", str(tmp_path / "out"), "--no-judge"),
+        ]
+    )
+    assert code == 0

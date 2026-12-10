@@ -54,9 +54,16 @@ Useful scripts (they read the same environment):
 | `xai`: Grok (`XAI_MODEL`, default `grok-4.7`) through the same Chat Completions adapter at `https://api.x.ai/v1` | Simulated HTTP in the shared contract tests; live check with `scripts/check_env.py --check-xai` |
 | `fake`: replays recorded responses from `eval/cassettes` | Used by the tests and CI |
 
-`EMBEDDING_PROVIDER` selects the embeddings of the index: `bedrock` (Titan Text Embeddings V2), `xai` (`XAI_EMBEDDING_MODEL` through `POST /v1/embeddings`) or `fake` (deterministic, for tests). Changing it requires `make ingest`.
+`EMBEDDING_PROVIDER` selects the embeddings of the index (changing it requires `make ingest`):
 
-Without AWS, set `LLM_PROVIDER=xai`, `EMBEDDING_PROVIDER=xai`, `XAI_API_KEY` and `XAI_EMBEDDING_MODEL` (see "Sin AWS: xAI" in `docs/runbook.md`).
+| Provider | Model |
+|---|---|
+| `bedrock` (default) | Titan Text Embeddings V2 (`BEDROCK_EMBEDDING_MODEL_ID`) |
+| `openai` | `OPENAI_EMBEDDING_MODEL`, default `text-embedding-3-small`, shortened to `EMBEDDING_DIMENSION` |
+| `xai` | `XAI_EMBEDDING_MODEL`; the xAI account has no embedding models today (`docs/open_questions.md` Q-034) |
+| `fake` | Deterministic lexical hashing, for tests and CI |
+
+Without AWS, set `LLM_PROVIDER=xai`, `XAI_API_KEY`, `EMBEDDING_PROVIDER=openai` and `OPENAI_API_KEY` (see "Sin AWS" in `docs/runbook.md`).
 
 Check the environment, and optionally make one tiny call to the provider:
 

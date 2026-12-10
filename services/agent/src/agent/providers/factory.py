@@ -7,6 +7,7 @@ from agent.providers.embeddings import (
     BedrockEmbeddingProvider,
     EmbeddingProvider,
     FakeEmbeddingProvider,
+    OpenAIEmbeddingProvider,
     XAIEmbeddingProvider,
 )
 from agent.providers.fake import FakeProvider
@@ -27,6 +28,8 @@ def embedding_model_id(settings: Settings) -> str:
     """The embedding model EMBEDDING_PROVIDER selects, without building a client."""
     if settings.embedding_provider == "fake":
         return FakeEmbeddingProvider.model_id
+    if settings.embedding_provider == "openai":
+        return settings.openai_embedding_model
     if settings.embedding_provider == "xai":
         return settings.xai_embedding_model or ""
     return settings.bedrock_embedding_model_id
@@ -41,6 +44,11 @@ def get_embedding_provider(settings: Settings) -> EmbeddingProvider:
             dimension=settings.embedding_dimension,
             region=settings.aws_region,
         )
+    if settings.embedding_provider == "openai":
+        model, api_key = _required(
+            settings, "openai_embedding_model", "openai_api_key", variable="EMBEDDING_PROVIDER"
+        )
+        return OpenAIEmbeddingProvider(model, settings.embedding_dimension, api_key)
     if settings.embedding_provider == "xai":
         model, api_key = _required(
             settings, "xai_embedding_model", "xai_api_key", variable="EMBEDDING_PROVIDER"
@@ -48,7 +56,7 @@ def get_embedding_provider(settings: Settings) -> EmbeddingProvider:
         return XAIEmbeddingProvider(model, settings.embedding_dimension, api_key)
     raise ConfigurationError(
         "EMBEDDING_PROVIDER=local is optional in docs/spec.md 5.1 and not implemented "
-        "(docs/open_questions.md Q-018); use bedrock, xai or fake"
+        "(docs/open_questions.md Q-018); use bedrock, openai, xai or fake"
     )
 
 

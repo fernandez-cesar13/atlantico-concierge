@@ -42,7 +42,7 @@ from agent.providers.xai import XAI_BASE_URL, XAIProvider
 from agent.settings import DEFAULT_XAI_MODEL
 
 LLM_PROVIDERS = ("bedrock", "openai", "azure_openai", "xai", "fake")
-EMBEDDING_PROVIDERS = ("bedrock", "xai", "local", "fake")
+EMBEDDING_PROVIDERS = ("bedrock", "openai", "xai", "local", "fake")
 EU_PROFILE_PREFIX = "eu."
 CHECK_PROMPT = "Reply with the single word: ok"
 
@@ -92,6 +92,8 @@ def required_variables(
         names += ["OPENAI_API_KEY", "OPENAI_MODEL"]
     if llm == "xai" or check_xai:
         names += ["XAI_API_KEY"]
+    if embedding == "openai":
+        names += ["OPENAI_API_KEY"]
     if embedding == "xai":
         names += ["XAI_API_KEY", "XAI_EMBEDDING_MODEL"]
     if llm == "azure_openai":

@@ -167,3 +167,12 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
   - `RAG_MIN_SCORE` para ese modelo: pendiente de `scripts/calibrate_min_score.py`. Hasta entonces, 0,35 (el valor de la especificación, no calibrado con xAI).
 - Consecuencias (positivas y negativas): la demo y la evaluación funcionan sin AWS, y `openai` y `azure_openai` no cambian. A cambio, el agente deja de ser Claude Haiku 5.5 (D-011): los resultados de la evaluación con Grok no valen para Bedrock, hay que reindexar al cambiar de proveedor de embeddings y la región de los datos ya no es la UE (Q-010).
 - Cómo se revisaría: cuando AWS desbloquee Bedrock, se vuelve a `bedrock` en los dos proveedores, se reindexa y se graban cassettes nuevas.
+
+## D-021 Embeddings de OpenAI sin AWS
+- Fecha: 2026-12-10.
+- Contexto: sin Bedrock no hay Titan, y la cuenta de xAI no tiene modelos de embeddings (Q-034): `GET /v1/embedding-models` devuelve una lista vacía y `POST /v1/embeddings` responde 404 con `v1` y 400 con `grok-4.7`.
+- Opciones consideradas: embeddings `fake` (léxicas, sin coste, peor recuperación con paráfrasis y entre idiomas); OpenAI `text-embedding-3-small`; un modelo local multilingüe (dependencia pesada, fuera de alcance por Q-018).
+- Decisión: `EMBEDDING_PROVIDER=openai` con `OPENAI_EMBEDDING_MODEL`, por defecto `text-embedding-3-small` (1536 dimensiones nativas, acortadas con el parámetro `dimensions` a `EMBEDDING_DIMENSION`, 1024; 0,02 USD por millón de tokens; leído en developers.openai.com el 2026-12-10). Sin prefijos `query:`/`passage:`, que OpenAI no documenta. El mismo código sirve a xAI, que solo cambia la URL. Reutiliza `OPENAI_API_KEY` y el cliente `openai`: sin dependencias nuevas.
+  - `RAG_MIN_SCORE` para este modelo: pendiente de `scripts/calibrate_min_score.py` con la clave de OpenAI de César. Hasta entonces, 0,35 (no calibrado).
+- Consecuencias (positivas y negativas): recuperación semántica real sin AWS y por céntimos. A cambio, el corpus y las preguntas de los huéspedes salen a la API de OpenAI (fuera de la UE, Q-010), hay que reindexar con `make ingest` y la evaluación ya no mide la configuración de Bedrock. La documentación solo muestra 1024 dimensiones con el modelo `large`; el proveedor comprueba la longitud de cada vector y falla con un mensaje claro si no coincide.
+- Cómo se revisaría: si la calidad de recuperación no basta, `text-embedding-3-large` con `dimensions=1024` no cambia el tamaño del índice; cuando vuelva Bedrock, se vuelve a Titan y se reindexa.
