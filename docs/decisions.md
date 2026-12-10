@@ -114,3 +114,11 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 - Consecuencias (positivas y negativas): pocas dependencias y un detector de 4,6 MB sin descargas en tiempo de ejecución; a cambio, el portugués se etiqueta como gallego y los umbrales de confianza (0,5 y 0,9) están sin calibrar hasta el Hito 7.
 - Cómo se revisaría: si la métrica de idioma del Hito 7 baja del 95 %, se prueba fastText filtrado a los tres idiomas (Q-009).
 
+
+## D-015 Herramientas del agente: `httpx` para la API de reservas, `respx` y `jsonschema` en desarrollo
+- Fecha: 2026-12-10.
+- Contexto: T4.1 pide un cliente HTTP de reservas con tiempos límite y reintentos, probado con `respx`; T4.5 pide comprobar que el evento de derivación valida contra `docs/schemas/handoff_event.schema.json`.
+- Opciones consideradas: `httpx` frente a `httpx2` (el que usa el SDK de `openai`, Q-020) o `urllib` de la biblioteca estándar; reintentos con `tenacity` frente a un bucle propio; validar el esquema con `jsonschema` frente a comprobarlo solo con Pydantic.
+- Decisión: `httpx` 0.29 como dependencia directa de `services/agent` (ya llegaba como dependencia de `chromadb`, así que no añade paquetes a la imagen) y `respx` 0.23, que lo intercepta, como dependencia de desarrollo. Los reintentos son un bucle de pocas líneas con la espera inyectable, porque solo se reintentan los GET y los tests deben medir las esperas sin dormir. `jsonschema` 4.26 (ya instalado como dependencia transitiva) pasa a dependencia de desarrollo para que los tests validen el evento contra el esquema publicado, no contra el modelo que lo genera.
+- Consecuencias (positivas y negativas): sin paquetes nuevos en producción y tests de HTTP sin red; a cambio, conviven `httpx` y `httpx2` en el entorno.
+- Cómo se revisaría: si `chromadb` deja `httpx` o `respx` admite `httpx2`, se valora quedarse con un solo cliente HTTP.
