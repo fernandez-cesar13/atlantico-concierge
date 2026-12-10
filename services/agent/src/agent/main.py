@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -46,8 +47,17 @@ class AppState:
     outbox: OutboxWorker | None = None
 
 
-def build_service(settings: Settings) -> tuple[ChatService, OutboxWorker]:
-    """Wire the real components from settings (index, providers, prompts, tools, database)."""
+def build_service(
+    settings: Settings,
+    *,
+    bookings_http: httpx.Client | None = None,
+    webhook_http: httpx.Client | None = None,
+) -> tuple[ChatService, OutboxWorker]:
+    """Wire the real components from settings (index, providers, prompts, tools, database).
+
+    ``bookings_http`` and ``webhook_http`` replace the HTTP clients of the bookings API and the
+    n8n webhook (``scripts/manual_conversations.py`` serves both in process).
+    """
     store = ChromaVectorStore.open(
         settings.chroma_path,
         get_embedding_provider(settings),
@@ -61,10 +71,11 @@ def build_service(settings: Settings) -> tuple[ChatService, OutboxWorker]:
         settings.bookings_base_url,
         settings.bookings_api_key,
         timeout=settings.bookings_timeout_s,
+        http=bookings_http,
     )
     handoffs = HandoffService(
         HandoffStore(settings.agent_db_path),
-        HandoffWebhook(settings.n8n_base_url, settings.handoff_webhook_secret),
+        HandoffWebhook(settings.n8n_base_url, settings.handoff_webhook_secret, http=webhook_http),
         agent_base_url=settings.agent_base_url,
     )
     service = ChatService(

@@ -2,6 +2,15 @@
 
 Cada versión vive en `prompts/<versión>/`. La versión activa se lee de `prompts/active.yaml`, salvo que `PROMPT_VERSION` tenga valor. Para crear una versión nueva se copia la anterior, se edita y se compara con la evaluación (`make eval-compare A=v1 B=v2`, Hito 7).
 
+## v1, revisión del Hito 4 (2026-12-10)
+
+- La v1 se amplía en el propio Hito 4 (T4.6 pide actualizar `prompts/v1`); aún no hay evaluación con la que comparar una v2.
+- `system.md`: herramientas (precios y disponibilidad solo de herramientas, sin recalcular), confirmación explícita antes de `create_booking_request`, datos que faltan de uno en uno, fechas relativas convertidas y confirmadas, errores de herramienta explicados sin códigos, y reglas de derivación de 8.4 (automática para `complaint` y `safety`, con consentimiento y contacto para `unanswered_question` y `booking_issue`, sin duplicados).
+- `{{today}}` incluye el día de la semana (`2026-12-14 (Monday)`) para resolver "este fin de semana".
+- `tools.md` (nuevo): la descripción de cada herramienta, que se carga en `ToolSpec`; los esquemas salen de Pydantic.
+- `templates.yaml` (nuevo): respuestas que escribe el sistema sin el modelo (es, en, gl): caso registrado y notificado, caso guardado con el webhook caído (7.3) y respuesta de emergencia por exceso de pasos (8.4).
+- Métricas: sin medir todavía (Hito 7). Comprobación manual en `docs/manual_checks.md`.
+
 ## v1 (2026-12-10)
 
 - Primera versión, Hito 3: chat con RAG y sin herramientas.

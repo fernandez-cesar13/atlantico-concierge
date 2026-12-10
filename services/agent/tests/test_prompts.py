@@ -63,6 +63,36 @@ def test_v1_system_prompt_covers_section_8_2(manager: PromptManager) -> None:
     assert len(system.split()) < 1200  # keep the prompt short (cost per turn)
 
 
+def test_v1_system_prompt_covers_tools_and_handoffs(manager: PromptManager) -> None:
+    """T4.6: section 8.2 points 3, 6, 7 and 9 with tools, and the handoff rules of 8.4."""
+    system = manager.load().render_system(hotel_name="H", today=TODAY, language="es")
+    for marker in [
+        "come **only** from the tools",  # 3: prices and availability only from tools
+        'explicit "yes"',  # 7: confirmation before create_booking_request
+        "one item at a time",  # 7: missing data one by one
+        "relative dates",  # 7: relative dates with {{today}}
+        "without asking",  # 8.4: complaints and safety are passed on automatically
+        "after the guest accepts",  # 8.4: the other categories need consent
+        "guest_message",  # 7.3: tell the truth about the notification
+        "urgency `high`",  # 9: emergencies
+    ]:
+        assert marker in system, marker
+    for tool in ["check_availability", "create_booking_request", "get_booking", "create_handoff"]:
+        assert f"`{tool}`" in system, tool
+
+
+def test_v1_tools_md_describes_every_tool(manager: PromptManager) -> None:
+    tools = manager.load().tools
+    assert set(tools) == {
+        "check_availability",
+        "create_booking_request",
+        "get_booking",
+        "request_late_checkout",
+        "create_handoff",
+    }
+    assert all(len(text) > 80 for text in tools.values())
+
+
 def test_active_yaml_selects_the_version(tmp_path: Path) -> None:
     _write_version(tmp_path, "v1", "v1 for {{hotel_name}} {{today}} {{language}}")
     _write_version(tmp_path, "v2", "v2 for {{hotel_name}} {{today}} {{language}}")
