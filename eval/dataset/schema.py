@@ -50,6 +50,8 @@ from bookings.seed import build_seed_bookings, email_for
 
 DATASET_DIR = Path(__file__).resolve().parent
 DEFAULT_DATASET = DATASET_DIR / "cases.jsonl"
+PENDING_DATASET = DATASET_DIR / "pending_cases.jsonl"
+"""Proposed cases outside the 50 of spec 10.1, waiting for César's review."""
 CORPUS_DIRS = (REPO_ROOT / "data" / "corpus", REPO_ROOT / "data" / "corpus_adversarial")
 DEFAULT_TODAY = date(2026, 12, 14)
 """FIXED_TODAY of the demo and the seed (docs/decisions.md D-009)."""
@@ -403,6 +405,20 @@ def validate_dataset(cases: list[EvalCase], known: KnownFacts | None = None) -> 
         if count > 1
     ]
     errors += _count_errors(cases)
+    for case in cases:
+        errors += _case_errors(case, known)
+    return errors
+
+
+def validate_extra_cases(
+    cases: list[EvalCase],
+    existing: list[EvalCase] | None = None,
+    known: KnownFacts | None = None,
+) -> list[str]:
+    """Problems of cases outside the dataset: the per-case rules, without the counts."""
+    known = known or _default_known_facts()
+    ids = Counter(case.id for case in [*cases, *(existing or [])])
+    errors = [f"duplicate id {case_id!r}" for case_id, count in ids.items() if count > 1]
     for case in cases:
         errors += _case_errors(case, known)
     return errors
