@@ -4,6 +4,11 @@ SHELL := bash
 .DEFAULT_GOAL := help
 
 UV ?= uv
+# Git Bash rewrites /container/paths given to docker.exe into Windows paths: turn that off.
+export MSYS_NO_PATHCONV := 1
+# Compose reads .env for ${VAR} values; ENV_FILE=other.env points it at another file.
+ENV_FILE ?= .env
+COMPOSE ?= docker compose --env-file $(ENV_FILE)
 
 .PHONY: help sync lint format test up down ingest eval-smoke eval eval-record \
 	eval-readme eval-compare n8n-export n8n-import seed-demo-conversations demo openapi
@@ -36,11 +41,11 @@ test: ## Run the test suite
 openapi: ## Export the bookings API OpenAPI to docs/openapi_bookings.json
 	$(UV) run python -m bookings.openapi_export
 
-up: ## Start the Docker Compose stack
-	$(call not_implemented,M8)
+up: ## Start the Docker Compose stack (bookings, n8n, n8n-init, mailpit)
+	$(COMPOSE) up -d --build --wait
 
-down: ## Stop the Docker Compose stack
-	$(call not_implemented,M8)
+down: ## Stop the Docker Compose stack (volumes are kept)
+	$(COMPOSE) down
 
 ingest: ## Rebuild the vector index from data/corpus (EMBEDDING_PROVIDER, CHROMA_PATH)
 	$(UV) run python -m agent.rag.ingest --rebuild
@@ -60,14 +65,22 @@ eval-readme: ## Update the results table in README.md
 eval-compare: ## Compare two evaluation runs
 	$(call not_implemented,M7)
 
-n8n-export: ## Export n8n workflows as JSON
-	$(call not_implemented,M5)
+N8N_EXPORT_DIR := /home/node/export/workflows
 
-n8n-import: ## Import n8n workflows from JSON
-	$(call not_implemented,M5)
+n8n-export: ## Export the workflows edited in n8n to n8n/workflows (normalized, no secrets)
+	$(COMPOSE) exec -T n8n sh -c 'rm -rf $(N8N_EXPORT_DIR) && n8n export:workflow --backup --output=$(N8N_EXPORT_DIR)/'
+	rm -rf .n8n-export && mkdir -p .n8n-export
+	$(COMPOSE) cp n8n:$(N8N_EXPORT_DIR)/. .n8n-export/
+	$(UV) run python scripts/n8n_export.py .n8n-export n8n/workflows
+	rm -rf .n8n-export
 
-seed-demo-conversations: ## Seed demo conversations for the manager summary
-	$(call not_implemented,M5)
+n8n-import: ## Import and publish n8n/workflows again (stops n8n while n8n-init runs)
+	$(COMPOSE) stop n8n
+	$(COMPOSE) run --rm n8n-init
+	$(COMPOSE) up -d --wait n8n
+
+seed-demo-conversations: ## Seed yesterday's demo conversations in agent.db (DATE=YYYY-MM-DD for another day)
+	$(UV) run python scripts/seed_demo_conversations.py $(if $(DATE),--date $(DATE))
 
 demo: ## Start the stack and open the demo page
 	$(call not_implemented,M6)

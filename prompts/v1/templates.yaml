@@ -18,3 +18,12 @@ step_limit:
   es: "Lo siento, no he podido completar tu petición y la paso a recepción."
   en: "Sorry, I could not complete your request, so I am passing it to reception."
   gl: "Sentímolo, non puiden completar a túa petición e pásoa á recepción."
+
+# Daily summary for the manager (spec 9.2): narrative used when the LLM call fails, and the
+# one for a day without conversations. {{topics}} lists the topics by name, in Spanish.
+daily_summary_fallback:
+  es: "El {{date}} el asistente atendió {{conversations}} conversaciones ({{turns}} mensajes). Temas principales: {{topics}}. Casos derivados a recepción: {{handoffs}}, de ellos {{unresolved}} sin resolver. Preguntas sin respuesta: {{unanswered}}. (Resumen automático sin IA: la narrativa no estaba disponible.)"
+  en: "On {{date}} the assistant handled {{conversations}} conversations ({{turns}} messages). Main topics: {{topics}}. Cases passed to reception: {{handoffs}}, {{unresolved}} of them unresolved. Unanswered questions: {{unanswered}}. (Automatic summary without AI: the narrative was not available.)"
+daily_summary_empty:
+  es: "El {{date}} no hubo conversaciones con el asistente."
+  en: "There were no conversations with the assistant on {{date}}."

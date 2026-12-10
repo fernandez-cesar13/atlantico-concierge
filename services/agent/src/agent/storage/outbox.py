@@ -1,8 +1,10 @@
 """Handoff cases and the outbox of webhook deliveries, in ``agent.db`` (docs/spec.md 7.3).
 
 - ``handoffs``: one row per case, ``HO-000001``... At most one per conversation and category
-  (deduplication, spec 8.4). ``n8n_status`` is ``pending``, ``sent`` or ``failed``. It is the
-  only place, with the webhook body, that keeps guest contact details in clear (spec 8.5).
+  (deduplication, spec 8.4). ``n8n_status`` is ``pending``, ``sent`` or ``failed``.
+  ``resolved_at`` is set when reception closes the case; the daily summary counts the
+  others as unresolved. It is the only place, with the webhook body, that keeps guest
+  contact details in clear (spec 8.5).
 - ``outbox``: the event of each case, stored in the same transaction as the case, until the
   webhook accepts it. A failed delivery waits for ``next_attempt_at``; the outbox worker
   retries it every minute.
@@ -33,6 +35,7 @@ CREATE TABLE IF NOT EXISTS handoffs (
     booking_id TEXT,
     created_at TEXT NOT NULL,
     n8n_status TEXT NOT NULL,
+    resolved_at TEXT,
     UNIQUE (conversation_id, category)
 );
 CREATE TABLE IF NOT EXISTS outbox (
@@ -93,6 +96,9 @@ class HandoffStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as connection:
             connection.executescript(_SCHEMA)
+            columns = {row["name"] for row in connection.execute("PRAGMA table_info(handoffs)")}
+            if "resolved_at" not in columns:  # databases created before milestone 5
+                connection.execute("ALTER TABLE handoffs ADD COLUMN resolved_at TEXT")
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -162,6 +168,15 @@ class HandoffStore:
             ).fetchone()
         contact: dict[str, Any] = json.loads(row["guest_contact_json"]) if row else {}
         return contact
+
+    def resolve(self, ticket_id: str, now: datetime) -> bool:
+        """Close the case; ``False`` when it does not exist or was already closed."""
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "UPDATE handoffs SET resolved_at = ? WHERE ticket_id = ? AND resolved_at IS NULL",
+                (_iso(now), ticket_id),
+            )
+        return cursor.rowcount == 1
 
     # --- Outbox ----------------------------------------------------------------------------
 

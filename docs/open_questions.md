@@ -110,8 +110,20 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - `error_alert` también se publica y cada workflow lo referencia en `settings.errorWorkflow`.
   - Exportar con `--pretty` (o `--backup`); si los nombres de archivo no coinciden con los de 9.3, `make n8n-export` los renombra.
 
-  Pendiente de confirmar contra un contenedor real en el Hito 5. Detalle en el ticket [Versión de n8n y comandos de importación verificados](https://github.com/fernandez-cesar13/atlantico-concierge/issues/7) y en `docs/research/n8n-version-y-cli.md`.
-- Estado: resuelta (2026-12-09).
+  Detalle en el ticket [Versión de n8n y comandos de importación verificados](https://github.com/fernandez-cesar13/atlantico-concierge/issues/7) y en `docs/research/n8n-version-y-cli.md`.
+- Verificado contra el contenedor real (Hito 5, 2026-12-10):
+  - La imagen `n8nio/n8n:3.5.4` tiene el digest `sha256:711ef4ab...325da2` de la investigación y el entrypoint `tini -- /docker-entrypoint.sh` (que antepone `n8n`).
+  - `import:credentials --separate`, `import:workflow --separate` y `publish:workflow --id=<ID>` funcionan en ese orden. `publish:workflow` responde "A running n8n applies this change shortly"; el webhook de producción responde en cuanto n8n arranca. `n8n list:workflow --active=true` lista los publicados.
+  - Los IDs fijos de 16 caracteres alfanuméricos (`handoffNotify001`, `smtpMailpit00001`) se aceptan y reimportar con el mismo ID sobrescribe: la importación es idempotente.
+  - `settings.errorWorkflow` con el ID de `error_alert` es el campo correcto: el aviso llega al fallar `handoff_notify`.
+  - `$env` funciona en expresiones de IF, Set, HTTP Request y Send Email con `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`. Los nodos Code no leen `$env` (no se ha probado ahí).
+  - `export:workflow --backup` nombra cada fichero `<ID>.json` y añade datos de la instancia (`shared` con el id del proyecto, `versionId`, `activeVersionId`, `versionCounter`, `triggerCount`, fechas y `active: true` si está publicado). `make n8n-export` los quita y renombra a `<nombre>.json` (`scripts/n8n_export.py`).
+- Resultó distinto:
+  - En una base de datos nueva, `import:credentials` falla con "No active encryption key found": en 3.5.4 solo `start`, `webhook` y `worker` crean las claves de cifrado en la tabla `deployment_key`, y `/healthz` responde antes de que existan. `n8n-init` arranca n8n una vez en un puerto interno, espera a "Editor is now accessible", lo para y deja una marca en el volumen (`.atlantico-seeded`) para no repetirlo. Con eso, `down -v` y `make up` dejan los tres workflows publicados sin pasos manuales (unos 75 s la primera vez).
+  - El comando de 9.3 `docker compose run --rm n8n-init n8n import:workflow ...` no aplica: `n8n-init` tiene su propio script como entrypoint. Para reimportar se usa `make n8n-import`, que para `n8n`, ejecuta `n8n-init` y lo vuelve a arrancar (evita el problema conocido de los cron).
+  - `n8n execute --id=<ID>` dentro del contenedor en marcha falla con "Task Broker's port 5679 is already in use": necesita `N8N_RUNNERS_BROKER_PORT` con otro puerto. Las ejecuciones por CLI (modo `cli`) y manuales no lanzan el workflow de error.
+  - En Git Bash, las rutas del contenedor que se pasan a `docker` (`/home/node/...`) se convierten en rutas de Windows; el Makefile exporta `MSYS_NO_PATHCONV=1`.
+- Estado: resuelta (2026-12-09); verificada en el Hito 5 (2026-12-10).
 
 ## Q-012 Haiku 5.5: thinking, temperatura e historial
 
@@ -241,4 +253,42 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - Los tickets son correlativos (`HO-000001`). Si la conversación ya tiene una derivación de esa categoría, se devuelve el mismo ticket con `duplicate: true` y no se envía otro evento.
   - `guest_contact`: el email, el teléfono (por sus dígitos), la habitación y cada palabra del nombre deben aparecer en los mensajes del huésped; si no, ese campo va a `null`. `last_messages` son los 6 últimos textos con emails y teléfonos (9 dígitos o más) sustituidos por `[EMAIL]` y `[PHONE]`.
   - Hasta el Hito 5, el webhook es un mock: `respx` en los tests y `scripts/mock_n8n.py` en las pruebas manuales.
+- Estado: resuelta (2026-12-10).
+
+## Q-026 Workflow `handoff_notify`: orden de los nodos, Slack y comparación del secreto
+
+- Sección: 9.1 y T5.2.
+- Problema: 9.1 pone `Switch urgency` antes de `Send email` y pide el nodo de Slack "desactivado por defecto" además de un IF `Slack?`. Si el Switch reparte antes del email, `Respond to Webhook` puede ejecutarse antes que Slack y la lista `notified` no sería fiable. Un nodo desactivado en n8n deja pasar los datos, así que tampoco sirve para saber si se notificó por Slack. Además, 9.1 no dice qué hacer con una urgencia desconocida.
+- Decisión:
+  - Orden lineal: `Set subject and body`, `Send email` (todas las urgencias), `Switch urgency` (`high` va a `Slack?`; `medium` y `low` responden ya) y `Respond to Webhook`, que devuelve `notified: ["email", "slack"]` solo si `Send Slack` se ejecutó.
+  - `Send Slack` no está desactivado: lo protege el IF `Slack?`, que solo deja pasar si `SLACK_WEBHOOK_URL` tiene valor. Sin esa variable, el comportamiento es el de "desactivado por defecto".
+  - `Validate payload` exige también que `urgency` sea `low`, `medium` o `high`; si no, 400.
+  - `Validate secret` exige que `HANDOFF_WEBHOOK_SECRET` tenga valor (si no, cualquier petición sin cabecera pasaría) y compara con igualdad simple, no en tiempo constante: aceptable en la demo local.
+  - Si el envío del email falla, el workflow falla y n8n responde 500; el agente reintenta y deja el evento en el outbox (Q-025).
+  - Remitente de los correos de n8n: `NOTIFY_FROM_EMAIL` (dominio `.example`).
+- Estado: resuelta (2026-12-10).
+
+## Q-027 Resumen diario: tema de la conversación, día, preguntas sin respuesta y "sin actividad"
+
+- Sección: 9.2, 7.2 y T5.3.
+- Problema: 9.2 dice que el agente asigna el tema "al cerrar" cada conversación, pero las conversaciones no se cierran nunca (no hay evento de cierre). Tampoco define qué día cuenta (UTC o Madrid), qué es una "pregunta sin respuesta", cómo saber si una derivación está "sin resolver" ni si el correo "Sin actividad" se envía o no ("configurable").
+- Decisión:
+  - El tema se calcula al pedir el resumen, con las mismas reglas de palabras clave sobre los mensajes del huésped de ese día (`agent/reports/topics.py`). Gana el tema con más coincidencias; en empate, el primero de la lista; sin coincidencias, `other`. No se guarda.
+  - El día es la fecha UTC de `turns.created_at` y `handoffs.created_at`. Una conversación cuenta el día en que tiene algún turno; su idioma es el de su primer turno de ese día.
+  - Pregunta sin respuesta: mensaje del huésped con contexto `INSUFFICIENT` o rechazado por el modelo, con email y teléfono redactados, sin repetidos y como mucho 10.
+  - `handoffs` gana la columna `resolved_at` (migración automática en bases existentes). "Sin resolver" son los casos del día sin `resolved_at`. El endpoint `POST /internal/handoffs/{ticket_id}/resolve` no es parte de T5.3; `HandoffStore.resolve` ya existe para él.
+  - Sin conversaciones: el agente devuelve una narrativa fija sin llamar al LLM, y n8n envía siempre el correo breve "sin actividad" (sin opción para no enviarlo).
+  - La narrativa de respaldo usa los nombres de los temas en español. El resumen siempre está en español.
+  - Sin `INTERNAL_API_KEY`, los endpoints internos responden 503; con una clave incorrecta o sin cabecera, 401.
+  - `make seed-demo-conversations` escribe directamente en `agent.db` (sin LLM, sin coste) el día anterior según el reloj local, o `DATE=AAAA-MM-DD`. Sus derivaciones se guardan como enviadas y sin evento en el outbox, para que el agente no las mande a n8n.
+- Estado: resuelta (2026-12-10).
+
+## Q-028 `error_alert`: fallos de Slack y ejecuciones manuales
+
+- Sección: 9.1, 9.4 y T5.4.
+- Problema: al probar T5.4, un fallo de `Send Slack` hacía fallar todo `handoff_notify` y el webhook respondía 500 aunque el correo a recepción ya había salido. El agente reintenta los 5xx (3 intentos y el outbox cada minuto, Q-025), así que recepción recibiría el mismo caso repetido mientras Slack esté caído. Además, 9.4 no dice que n8n no lanza el workflow de error en ejecuciones manuales.
+- Decisión:
+  - `Send Slack` continúa ante error (`onError: continueRegularOutput`) y `notified` solo incluye `slack` si el envío salió bien. Un fallo de Slack ya no dispara `error_alert`; se ve en el historial de la ejecución.
+  - `error_alert` (Error Trigger, `Format alert`, `Send email` a `MAINTAINER_EMAIL`, nueva variable) es el `settings.errorWorkflow` de los otros dos y `n8n-init` lo publica el primero.
+  - Verificado contra n8n 3.5.4: con Slack inalcanzable (antes del cambio) llegó el aviso "n8n workflow failed: handoff_notify, Send Slack"; con Mailpit parado, `handoff_notify` y `error_alert` quedan con estado `error` en `execution_entity`. Con `n8n execute` (modo `cli`) el workflow de error no se lanza. Pasos en `docs/runbook.md`.
 - Estado: resuelta (2026-12-10).

@@ -49,3 +49,56 @@ uv run --env-file .env python scripts/check_env.py --check-bedrock
 ```
 
 El script imprime modelo, región, respuesta, tokens y latencia, o un error con el paso siguiente. Si la respuesta es `ValidationException: Operation not allowed` tanto con Claude como con Titan (`make ingest`), el problema no está en la petición sino en la cuenta: revisa la política anterior, el método de pago y si la cuenta tiene Bedrock restringido.
+
+## n8n y Mailpit
+
+### Arrancar el stack
+
+```bash
+cp .env.example .env    # y rellena los secretos (BOOKINGS_API_KEY, INTERNAL_API_KEY, HANDOFF_WEBHOOK_SECRET)
+make up                 # bookings, mailpit, n8n-init y n8n
+make down               # para el stack; los volúmenes se conservan
+```
+
+- n8n: http://localhost:5678 (o `N8N_PORT` si el puerto 5678 está ocupado). La primera vez que se abre el editor pide crear la cuenta del propietario; no hace falta para que los workflows funcionen.
+- Mailpit: http://localhost:8025. Recibe todos los correos de n8n (SMTP `mailpit:1025`, sin usuario).
+- El agente sigue en el host hasta el Hito 8 (`uv run --env-file .env uvicorn agent.main:app --host 0.0.0.0 --port 8000`) y n8n lo llama en `N8N_AGENT_BASE_URL` (por defecto `http://host.docker.internal:8000`). Para que el agente llegue a n8n desde el host, `N8N_BASE_URL=http://localhost:5678`.
+
+### Importar y exportar workflows
+
+- Al arrancar, `n8n-init` (script `n8n/init.sh`) importa `n8n/credentials/*.json` y `n8n/workflows/*.json` y publica cada workflow por id, `error_alert` el primero. En un volumen nuevo arranca n8n una vez para que cree sus claves de cifrado (Q-011): el primer `make up` tarda algo más de un minuto.
+- `make n8n-import`: vuelve a importar y publicar lo que hay en `n8n/workflows` (para n8n mientras tanto).
+- `make n8n-export`: tras editar un workflow en el editor, lo exporta a `n8n/workflows/<nombre>.json` sin datos de la instancia. Se niega a escribir si encuentra algo parecido a un secreto; los valores secretos van siempre en expresiones `{{ $env.VARIABLE }}`. Después, `make test` comprueba los JSON (`tests/test_n8n_workflows.py`).
+- Para empezar de cero: `docker compose down -v` y `make up`.
+
+### Ejecutar un workflow a mano
+
+El disparador manual del resumen diario se puede lanzar desde el editor (botón "Execute workflow") o con la CLI dentro del contenedor. La CLI arranca su propio "task broker", que necesita un puerto distinto del que usa n8n:
+
+```bash
+docker compose exec -e N8N_RUNNERS_BROKER_PORT=5681 n8n n8n execute --id=dailySummary0001
+```
+
+En Git Bash, antepón `MSYS_NO_PATHCONV=1` a cualquier comando de `docker` que lleve rutas del contenedor (`/home/node/...`); si no, Git Bash las convierte en rutas de Windows.
+
+### Fallos y workflow de error
+
+- `handoff_notify` y `daily_manager_summary` tienen `error_alert` como workflow de error: si fallan, llega a `MAINTAINER_EMAIL` un correo "n8n workflow failed: nombre, nodo" con el mensaje de error.
+- n8n solo lanza el workflow de error en ejecuciones de producción (webhook o Schedule Trigger), no en las manuales ni en las de `n8n execute`.
+- Un fallo de Slack no hace fallar la derivación: el correo a recepción ya salió y el webhook responde 200 con `notified: ["email"]` (Q-028).
+- Si el SMTP está apagado (Mailpit parado), el webhook responde 500, el agente guarda el caso en el outbox y lo reintenta (Q-025), y el aviso de `error_alert` tampoco puede salir. Los dos fallos quedan en el historial de ejecuciones:
+  - en el editor, menú "Overview", pestaña "Executions" (estado "Error" en `handoff_notify` y en `error_alert`);
+  - sin el editor, copiando la base de datos de n8n y consultándola:
+
+```bash
+mkdir -p .n8n-db   # git ignores it; delete it afterwards
+for f in database.sqlite database.sqlite-wal database.sqlite-shm; do
+  MSYS_NO_PATHCONV=1 docker compose cp "n8n:/home/node/.n8n/$f" .n8n-db/ 2>/dev/null
+done
+uv run python -c "
+import sqlite3
+db = sqlite3.connect('.n8n-db/database.sqlite')
+query = ('SELECT e.id, w.name, e.mode, e.status, e.startedAt FROM execution_entity e '
+         'JOIN workflow_entity w ON w.id = e.workflowId ORDER BY e.id DESC LIMIT 10')
+for row in db.execute(query): print(row)"
+```

@@ -1193,17 +1193,17 @@ Entregable del hito: API usable con `curl` y ejemplos documentados en `services/
 
 ### Resumen por jornadas
 
-| Día | Hito | Resultado |
-|---|---|---|
-| 1 | M0 | Repositorio, CI base, AWS listo |
-| 2 | M1 | API de reservas |
-| 3 | M2 | Corpus y RAG |
-| 4 | M3 | Chat con RAG y proveedores |
-| 5 | M4 | Agente con herramientas y derivación |
-| 6 | M5 | n8n |
-| 7 | M6 | Web, guardrails, trazas |
-| 8 y 9 | M7 | Evaluación completa y mejora |
-| 10 | M8 y M9 | CI, Docker, documentación, vídeo y publicación |
+| Día   | Hito    | Resultado                                      |
+| ----- | ------- | ---------------------------------------------- |
+| 1     | M0      | Repositorio, CI base, AWS listo                |
+| 2     | M1      | API de reservas                                |
+| 3     | M2      | Corpus y RAG                                   |
+| 4     | M3      | Chat con RAG y proveedores                     |
+| 5     | M4      | Agente con herramientas y derivación           |
+| 6     | M5      | n8n                                            |
+| 7     | M6      | Web, guardrails, trazas                        |
+| 8 y 9 | M7      | Evaluación completa y mejora                   |
+| 10    | M8 y M9 | CI, Docker, documentación, vídeo y publicación |
 
 Si hay prisa, la versión mínima defendible se alcanza al terminar el hito 5 más una evaluación reducida (T7.1 a T7.3 con 25 casos); los hitos 6 a 9 elevan la calidad.
 
@@ -1223,21 +1223,21 @@ Si hay prisa, la versión mínima defendible se alcanza al terminar el hito 5 m�
 
 ## 14. Riesgos y mitigaciones
 
-| # | Riesgo | Impacto | Mitigación |
-|---|---|---|---|
-| R1 | No hay acceso al modelo de Bedrock en la región o cuenta (aprobación pendiente) | Bloquea el hito 3 | Solicitar acceso en el día 1; plan B con `OpenAIProvider` o modelo local; todo el trabajo hasta el hito 2 es independiente |
-| R2 | Costes inesperados por bucles o evaluaciones repetidas | Dinero | Presupuesto de AWS de 5 USD con alerta, máximo de 4 iteraciones de herramientas, tope de `max_tokens`, modo `--replay` en CI, caché de cassettes |
-| R3 | La detección de idioma falla con gallego (se confunde con portugués o español) | Idioma incorrecto | Pista del cliente (`client_lang_hint`), listas de palabras gallegas frecuentes como refuerzo, y como alternativa pedir al propio modelo la etiqueta de idioma. Se mide en la evaluación |
-| R4 | El modelo inventa precios o políticas | Credibilidad | Precios solo por herramienta, regla de importes no verificados, métricas de alucinación, `INSUFFICIENT` |
-| R5 | Evaluación con juez LLM poco fiable | Métricas sin valor | Comprobaciones deterministas primero, calibración manual, publicar limitaciones |
-| R6 | Cassettes obsoletas hacen pasar la CI sin reflejar la realidad | Falsa confianza | Hash de prompt y herramientas en cada cassette, test de frescura, `eval-live` manual antes de publicar |
-| R7 | n8n cambia comandos de CLI o comportamiento entre versiones | Importación rota | Versión fijada, pruebas del `n8n-init`, documentar comandos verificados |
-| R8 | Importación de workflows no activa los webhooks | Derivación no funciona tras arrancar | Paso explícito de activación en `n8n-init`, comprobación de salud (`GET` a la ruta del webhook de prueba o ejecución de humo) en `make demo` |
-| R9 | Alcance excesivo para 10 días | No terminar | Versión mínima definida (tras el hito 5), tareas pequeñas con aceptación, no hacer extras antes de cerrar el hito 9 |
-| R10 | Datos personales reales en pruebas | Privacidad | Solo datos inventados (dominio `example.com`), redacción en logs, política `privacy.md` |
-| R11 | Afirmar en el CV algo no hecho | Reputación | Frases del CV solo tras terminar y con enlace a la prueba (sección 16) |
-| R12 | Evaluación autoevaluada sin independencia (casos escritos por César o su agente) | Sesgo | Declarar la limitación; añadir 10 casos "ciegos" escritos por otra persona o tomados de preguntas reales de amigos |
-| R13 | Mezcla de idiomas del corpus y embeddings multilingües menos precisos | Recuperación pobre | Medir en T2.4; si baja del umbral, traducir los documentos clave a EN y GL como mejora |
+| #   | Riesgo                                                                           | Impacto                              | Mitigación                                                                                                                                                                              |
+| --- | -------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | No hay acceso al modelo de Bedrock en la región o cuenta (aprobación pendiente)  | Bloquea el hito 3                    | Solicitar acceso en el día 1; plan B con `OpenAIProvider` o modelo local; todo el trabajo hasta el hito 2 es independiente                                                              |
+| R2  | Costes inesperados por bucles o evaluaciones repetidas                           | Dinero                               | Presupuesto de AWS de 5 USD con alerta, máximo de 4 iteraciones de herramientas, tope de `max_tokens`, modo `--replay` en CI, caché de cassettes                                        |
+| R3  | La detección de idioma falla con gallego (se confunde con portugués o español)   | Idioma incorrecto                    | Pista del cliente (`client_lang_hint`), listas de palabras gallegas frecuentes como refuerzo, y como alternativa pedir al propio modelo la etiqueta de idioma. Se mide en la evaluación |
+| R4  | El modelo inventa precios o políticas                                            | Credibilidad                         | Precios solo por herramienta, regla de importes no verificados, métricas de alucinación, `INSUFFICIENT`                                                                                 |
+| R5  | Evaluación con juez LLM poco fiable                                              | Métricas sin valor                   | Comprobaciones deterministas primero, calibración manual, publicar limitaciones                                                                                                         |
+| R6  | Cassettes obsoletas hacen pasar la CI sin reflejar la realidad                   | Falsa confianza                      | Hash de prompt y herramientas en cada cassette, test de frescura, `eval-live` manual antes de publicar                                                                                  |
+| R7  | n8n cambia comandos de CLI o comportamiento entre versiones                      | Importación rota                     | Versión fijada, pruebas del `n8n-init`, documentar comandos verificados                                                                                                                 |
+| R8  | Importación de workflows no activa los webhooks                                  | Derivación no funciona tras arrancar | Paso explícito de activación en `n8n-init`, comprobación de salud (`GET` a la ruta del webhook de prueba o ejecución de humo) en `make demo`                                            |
+| R9  | Alcance excesivo para 10 días                                                    | No terminar                          | Versión mínima definida (tras el hito 5), tareas pequeñas con aceptación, no hacer extras antes de cerrar el hito 9                                                                     |
+| R10 | Datos personales reales en pruebas                                               | Privacidad                           | Solo datos inventados (dominio `example.com`), redacción en logs, política `privacy.md`                                                                                                 |
+| R11 | Afirmar en el CV algo no hecho                                                   | Reputación                           | Frases del CV solo tras terminar y con enlace a la prueba (sección 16)                                                                                                                  |
+| R12 | Evaluación autoevaluada sin independencia (casos escritos por César o su agente) | Sesgo                                | Declarar la limitación; añadir 10 casos "ciegos" escritos por otra persona o tomados de preguntas reales de amigos                                                                      |
+| R13 | Mezcla de idiomas del corpus y embeddings multilingües menos precisos            | Recuperación pobre                   | Medir en T2.4; si baja del umbral, traducir los documentos clave a EN y GL como mejora                                                                                                  |
 
 ---
 

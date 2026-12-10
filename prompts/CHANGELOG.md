@@ -2,6 +2,12 @@
 
 Cada versión vive en `prompts/<versión>/`. La versión activa se lee de `prompts/active.yaml`, salvo que `PROMPT_VERSION` tenga valor. Para crear una versión nueva se copia la anterior, se edita y se compara con la evaluación (`make eval-compare A=v1 B=v2`, Hito 7).
 
+## v1, revisión del Hito 5 (2026-12-10)
+
+- `daily_summary.md` (nuevo): prompt de la narrativa del resumen diario para el gerente (9.2). Recibe las estadísticas del día en `<stats>` y escribe un párrafo en español sin inventar cifras.
+- `templates.yaml`: `daily_summary_fallback` (narrativa plantilla si el LLM falla) y `daily_summary_empty` (día sin conversaciones).
+- El prompt de sistema del chat no cambia.
+
 ## v1, revisión del Hito 4 (2026-12-10)
 
 - La v1 se amplía en el propio Hito 4 (T4.6 pide actualizar `prompts/v1`); aún no hay evaluación con la que comparar una v2.

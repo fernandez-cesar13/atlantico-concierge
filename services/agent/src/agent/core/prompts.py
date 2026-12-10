@@ -20,6 +20,7 @@ SYSTEM_FILE = "system.md"
 REFUSALS_FILE = "refusal_templates.md"
 TOOLS_FILE = "tools.md"
 TEMPLATES_FILE = "templates.yaml"
+DAILY_SUMMARY_FILE = "daily_summary.md"
 ACTIVE_FILE = "active.yaml"
 FALLBACK_LANGUAGE = "en"
 
@@ -64,6 +65,8 @@ class PromptSet:
     """Tool descriptions from ``tools.md`` (``## tool_name`` sections), spec 8.1."""
     templates: dict[str, dict[str, str]] = field(default_factory=dict)
     """Replies the system writes without the model, by key and language (``templates.yaml``)."""
+    daily_summary: str = ""
+    """System prompt of the manager's daily narrative (``daily_summary.md``, spec 9.2)."""
 
     def render_system(self, *, hotel_name: str, today: date, language: str) -> str:
         return render(
@@ -122,12 +125,16 @@ class PromptManager:
             if tools_path.is_file()
             else {}
         )
+        summary_path = folder / DAILY_SUMMARY_FILE
         return PromptSet(
             version=chosen,
             system_template=(folder / SYSTEM_FILE).read_text(encoding="utf-8"),
             refusals=refusals,
             tools=tools,
             templates=_load_templates(folder / TEMPLATES_FILE),
+            daily_summary=(
+                summary_path.read_text(encoding="utf-8") if summary_path.is_file() else ""
+            ),
         )
 
 
