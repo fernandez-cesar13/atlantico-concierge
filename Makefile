@@ -51,20 +51,24 @@ down: ## Stop the Docker Compose stack (volumes are kept)
 ingest: ## Rebuild the vector index from data/corpus (EMBEDDING_PROVIDER, CHROMA_PATH)
 	$(UV) run python -m agent.rag.ingest --rebuild
 
-eval-smoke: ## Run the evaluation smoke subset against cassettes
-	$(call not_implemented,M7)
+# Optional filters of the evaluation: TAGS=smoke, PROMPT_VERSION=v2.
+EVAL_ARGS = $(if $(TAGS),--tags $(TAGS)) $(if $(PROMPT_VERSION),--prompt-version $(PROMPT_VERSION))
 
-eval: ## Run the full evaluation
-	$(call not_implemented,M7)
+eval-smoke: ## Replay the 10 smoke cases from eval/cassettes (no AWS, no cost)
+	$(UV) run python -m eval.run --tags smoke --replay --no-judge
 
-eval-record: ## Record new evaluation cassettes against the live provider
-	$(call not_implemented,M7)
+eval: ## Run the 50 cases against the live provider of ENV_FILE (costs money; TAGS, PROMPT_VERSION)
+	$(UV) run $(ENV_FILE_ARG) python -m eval.run $(EVAL_ARGS)
 
-eval-readme: ## Update the results table in README.md
-	$(call not_implemented,M7)
+eval-record: ## Record cassettes and embeddings against the live provider (costs money; TAGS)
+	$(UV) run $(ENV_FILE_ARG) python -m eval.run --record $(EVAL_ARGS)
 
-eval-compare: ## Compare two evaluation runs
-	$(call not_implemented,M7)
+eval-readme: ## Put the newest full run (RUN=eval/results/<dir> for another) in README.md
+	$(UV) run python -m eval.report readme $(if $(RUN),--run $(RUN))
+
+eval-compare: ## Compare the newest full runs of two prompt versions: make eval-compare A=v1 B=v2
+	@test -n "$(A)" -a -n "$(B)" || { echo "usage: make eval-compare A=v1 B=v2" >&2; exit 2; }
+	$(UV) run python -m eval.report compare $(A) $(B)
 
 N8N_EXPORT_DIR := /home/node/export/workflows
 

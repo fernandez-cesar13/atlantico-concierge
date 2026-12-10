@@ -59,6 +59,14 @@ Check the environment, and optionally make one tiny Bedrock call:
 uv run --env-file .env python scripts/check_env.py --check-bedrock
 ```
 
+## Evaluation
+
+50 cases in `eval/dataset/cases.jsonl` (10 of them written blind by people who never saw the corpus), deterministic checks plus an LLM judge. `make eval-smoke` replays the 10 smoke cases from cassettes at no cost; `make eval` runs the live model (costs money) and `make eval-readme` puts its results below.
+
+<!-- EVAL:START -->
+No published run yet: run `make eval`, then `make eval-readme`.
+<!-- EVAL:END -->
+
 ## Repository layout
 
 | Path | Contents |

@@ -102,3 +102,20 @@ query = ('SELECT e.id, w.name, e.mode, e.status, e.startedAt FROM execution_enti
          'JOIN workflow_entity w ON w.id = e.workflowId ORDER BY e.id DESC LIMIT 10')
 for row in db.execute(query): print(row)"
 ```
+
+## Evaluación (Hito 7)
+
+Sin coste ni AWS:
+
+- `uv run python -m eval.dataset.schema`: valida los 50 casos. `uv run python -m eval.dataset.review` regenera `docs/eval_cases_review.md`, la hoja de revisión de los casos.
+- `uv run python -m eval.run --provider oracle --embeddings fake`: ensayo con un modelo guionizado que hace lo esperado. Comprueba el arnés y la API de reservas, no el modelo.
+- `make eval-smoke`: reproduce los 10 casos `smoke` desde `eval/cassettes/` (falla si faltan cassettes).
+
+Con coste (Bedrock, `.env` con `LLM_PROVIDER=bedrock` y `EMBEDDING_PROVIDER=bedrock`). Coste estimado, todavía sin medir, de una ejecución completa (50 casos con juez): unos 0,09 USD; el real se anota tras la primera ejecución:
+
+1. `make eval-record`: graba las cassettes de `v1` y deja el resultado en `eval/results/<fecha>_v1/` (`report.md`, `summary.json`, `calibration_sheet.csv`, `traces/`). El coste real está en la sección "Coste de la ejecución" de `report.md`.
+2. Se analizan los fallos de `report.md`, se crea `prompts/v2` copiando `v1` y se ejecuta `make eval-record PROMPT_VERSION=v2`.
+3. `make eval-compare A=v1 B=v2` escribe `eval/results/compare_v1_v2.md`; los resultados de las dos versiones se anotan en `prompts/CHANGELOG.md`.
+4. `make eval-readme` publica la última ejecución completa en el README.
+
+Calibración del juez (T7.7): en el `calibration_sheet.csv` de la ejecución, César rellena `cesar_correctness` y `cesar_groundedness` (0, 1 o 2) sin mirar antes las columnas del juez. Después, `uv run python -m eval.calibration <hoja>` calcula el acuerdo, que se anota en D-019 de `docs/decisions.md`.

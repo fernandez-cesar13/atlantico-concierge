@@ -29,6 +29,7 @@ chroma/
 eval/results/*
 !eval/results/.gitkeep
 !eval/results/latest.md
+!eval/results/compare_*.md
 
 # Editors and OS
 .idea/

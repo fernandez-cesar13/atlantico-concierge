@@ -327,3 +327,25 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - CORS: solo `CORS_ORIGINS` (por defecto `http://localhost:8000`, el propio origen de la demo). La CSP admite `'unsafe-inline'` para scripts y estilos porque la página no tiene ficheros externos.
   - Firefox no está instalado en el equipo de desarrollo: la comprobación en Firefox queda para César (`docs/manual_checks.md`). Las capturas se hicieron con un LLM guionizado, sin coste.
 - Estado: resuelta (2026-12-10).
+
+## Q-032 Caso ciego 10: categoría `security`
+
+- Sección: 10.1, ticket #8 y 8.3 (`create_handoff`).
+- Problema: lo esperado del caso ciego 10 (llave perdida) pide derivar con la categoría `security`, que no existe: `create_handoff` solo admite `complaint`, `unanswered_question`, `booking_issue`, `safety` y `other`.
+- Decisión: el caso `complaint_lost_key_blind_01` espera `safety`. El texto del huésped no cambia.
+- Estado: resuelta (2026-12-10), pendiente de la firma de César en `docs/eval_cases_review.md`.
+
+## Q-033 Detalles del dataset de evaluación no fijados en 10.1
+
+- Sección: 10.1, 10.2 y T7.1.
+- Problema: el esquema de 10.1 tiene las expectativas a nivel de caso y no dice cómo se aplican en varios turnos, ni cómo se reparten los casos ciegos, ni qué idioma se espera en portugués. Tampoco hay en la siembra una reserva que salga en una noche con ocupación del 95 %.
+- Decisión:
+  - `answer` y `citations` se comprueban en la última respuesta; `tools`, `forbidden_tools` y `handoff`, en toda la conversación. `args_match` es parcial: solo se comparan las claves escritas.
+  - Campos añadidos: `setup.index` (`adversarial` indexa también `data/corpus_adversarial`), `setup.client_lang_hint`, `expect.answer.computed_facts` (hechos calculados a mano, explicados en `notes`), `expect.citations.doc_ids`, `expect.handoff.category` y `urgency`, y `notes`. `lang` admite `pt` y `mixed`.
+  - Los 10 casos ciegos (nota del vault `atlantico-casos-ciegos`) entran dentro de los 50 con la etiqueta `blind`, en lugar de casos propios de su categoría: 2 en `factual_es` (parking y excursión, este con `expects_unknown`), 2 en `factual_en`, 1 en `tool_calls`, 2 en `out_of_scope` y 3 en `complaint_handoff`.
+  - Portugués: se espera inglés, como dice el prompt de sistema (decisión de César, 2026-12-10). Se mide como fallo si el agente responde en gallego.
+  - Cada caso corre siempre contra una API recién sembrada: el validador rechaza `reset_bookings: false`, que ningún caso necesita.
+  - Un hecho esperado puede salir también del propio mensaje del huésped (una hora o un código que escribió, como el 14:30 del ejemplo de 10.1) o de un presupuesto que la API daría para la búsqueda esperada, calculado con `bookings.pricing`.
+  - La fundamentación cuenta un caso como fundamentado solo si el juez le da 2 (o no hay afirmaciones del hotel) y no tiene citas inventadas.
+  - Late check-out denegado: se usa la reserva HAV-2026-0005, en estado `requested` (409 `booking_not_confirmed`), porque ninguna reserva sembrada sale en una noche al 95 %.
+- Estado: resuelta (2026-12-10).

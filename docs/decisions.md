@@ -138,3 +138,22 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 - Decisión: `structlog` 26.1 en `services/agent`, configurado con `ProcessorFormatter`: los módulos siguen usando `logging.getLogger` y pasan los campos con `extra`, y `structlog` añade el contexto del turno (`contextvars`), redacta cada valor con `agent.guardrails.pii` y escribe una línea JSON. Los logs de uvicorn pasan por el mismo manejador.
 - Consecuencias (positivas y negativas): una sola salida JSON para el código propio y las librerías, y los tests con `caplog` siguen funcionando; a cambio, una dependencia nueva (pequeña y sin dependencias propias) y los eventos que aún escriben un texto con `%s` llevan ese texto en `event`.
 - Cómo se revisaría: si hiciera falta enviar trazas a un sistema externo (OpenTelemetry), se valoraría su exportador de logs en lugar de este canal.
+
+## D-018 Evaluación: cassettes por caso, embeddings cacheadas y reloj fijo de reservas
+- Fecha: 2026-12-10.
+- Contexto: el replay de 10.4 debe ser determinista y sin coste, pero el hash de cada petición al modelo (D-012) incluye los fragmentos recuperados, que dependen de las embeddings de Titan, y los resultados de las herramientas, que incluyen marcas de tiempo de la API de reservas. Cada caso además necesita su propia fecha (`fixed_today`) y datos de reservas recién sembrados.
+- Opciones consideradas: un índice de Chroma versionado frente a una caché de vectores por texto; cassettes en una sola carpeta frente a una carpeta por versión de prompt y caso; normalizar las peticiones antes del hash frente a fijar la hora de la API de reservas en la evaluación.
+- Decisión: cada caso corre en un mundo propio (API de reservas sembrada en memoria con un reloj fijo a las 09:00 UTC de su `fixed_today`, webhook de n8n en memoria, base de datos del agente propia). Las cassettes van en `eval/cassettes/<versión de prompt>/<caso>/` (y las del juez en `<caso>/judge/`); las embeddings, en `eval/cassettes/embeddings/<modelo>.json` como float32 en base64, y la grabación devuelve los mismos float32 que el replay. Los argumentos de las herramientas se puntúan como los envió el modelo, no con la copia redactada de la traza. Sin dependencias nuevas: el arnés usa `TestClient` (con `httpx2`, del grupo de desarrollo, como `scripts/manual_conversations.py`) y la biblioteca estándar.
+- Consecuencias (positivas y negativas): `make eval-smoke` no necesita AWS ni Docker, y regrabar una versión de prompt no toca las cassettes de otra. A cambio, las cassettes y la caché de vectores ocupan unos megas en el repositorio, y cualquier cambio del prompt, del corpus o de las herramientas obliga a regrabar los casos afectados con coste.
+- Cómo se revisaría: si el tamaño de las cassettes molesta, se versionan solo las de los 10 casos `smoke` y las ejecuciones completas se guardan como resultados.
+
+## D-019 Calibración del juez LLM
+- Fecha: 2026-12-10 (pendiente de la revisión de César).
+- Contexto: la sección 10.2 pide que César revise a mano 10 casos, anote el acuerdo con el juez (Claude Haiku 5.5, D-011) y ajuste la rúbrica si el acuerdo baja del 80 %. Cada ejecución con juez escribe `calibration_sheet.csv` con 10 casos (uno por categoría y uno más, semilla 42).
+- Opciones consideradas: acuerdo exacto (misma puntuación 0, 1 o 2) frente a acuerdo en aprobado o suspenso; revisar solo la corrección frente a revisar corrección y fundamentación.
+- Decisión: acuerdo exacto, por separado para corrección y fundamentación, calculado con `uv run python -m eval.calibration <hoja>` sobre las filas que César puntúe. Resultado: **pendiente**. La primera ejecución real (T7.6) no se ha lanzado todavía, así que no hay hoja con veredictos reales que revisar.
+  - Acuerdo en corrección: pendiente.
+  - Acuerdo en fundamentación: pendiente.
+  - Ajustes de la rúbrica: ninguno todavía.
+- Consecuencias (positivas y negativas): las métricas del juez (fundamentación, parte de la corrección y de las respuestas inventadas) no son fiables hasta completar la calibración; las comprobaciones deterministas no dependen de ella.
+- Cómo se revisaría: con un acuerdo menor del 80 %, se ajusta la rúbrica de `prompts/v1/judge_*.md` y se repite la calibración; si sigue por debajo, se valora un juez de nivel superior (D-011).
