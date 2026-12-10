@@ -54,6 +54,8 @@ class Settings:
     cassette_dir: Path = field(default=DEFAULT_CASSETTE_DIR)
     llm_record: bool = False
     openai_model: str | None = None
+    # Sent as reasoning_effort only when set; gpt-6-luna needs "none" to use function tools.
+    openai_reasoning_effort: str | None = None
     openai_api_key: str | None = field(default=None, repr=False)
     openai_embedding_model: str = DEFAULT_OPENAI_EMBEDDING_MODEL
     azure_openai_endpoint: str | None = None
@@ -121,6 +123,7 @@ class Settings:
             cassette_dir=Path(os.environ.get("LLM_CASSETTE_DIR") or DEFAULT_CASSETTE_DIR),
             llm_record=_bool_env("LLM_RECORD", False),
             openai_model=os.environ.get("OPENAI_MODEL") or None,
+            openai_reasoning_effort=os.environ.get("OPENAI_REASONING_EFFORT") or None,
             openai_api_key=os.environ.get("OPENAI_API_KEY") or None,
             openai_embedding_model=os.environ.get("OPENAI_EMBEDDING_MODEL")
             or DEFAULT_OPENAI_EMBEDDING_MODEL,

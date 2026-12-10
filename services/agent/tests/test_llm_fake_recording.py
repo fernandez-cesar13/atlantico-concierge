@@ -127,6 +127,26 @@ def test_factory_builds_openai_and_azure() -> None:
     assert azure.model_id == "hotel-deployment"
 
 
+def test_factory_passes_the_openai_reasoning_effort() -> None:
+    provider = get_llm_provider(
+        Settings(
+            llm_provider="openai",
+            openai_model="gpt-6-luna",
+            openai_api_key="k",
+            openai_reasoning_effort="none",
+        )
+    )
+    assert isinstance(provider, OpenAIProvider)
+    assert provider.reasoning_effort == "none"
+
+
+def test_settings_read_openai_reasoning_effort(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_REASONING_EFFORT", "none")
+    assert Settings.from_env().openai_reasoning_effort == "none"
+    monkeypatch.delenv("OPENAI_REASONING_EFFORT")
+    assert Settings.from_env().openai_reasoning_effort is None
+
+
 def test_factory_builds_xai_with_grok_4_7_by_default() -> None:
     xai = get_llm_provider(Settings(llm_provider="xai", xai_api_key="k"))
     assert isinstance(xai, XAIProvider)
