@@ -2,6 +2,7 @@
 
 import os
 from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal, cast, get_args
 
@@ -21,6 +22,7 @@ EU_PROFILE_PREFIX = "eu."
 DEFAULT_CHROMA_PATH = Path("chroma")
 DEFAULT_COLLECTION = "hotel_corpus"
 DEFAULT_CASSETTE_DIR = REPO_ROOT / "eval" / "cassettes"
+DEFAULT_AGENT_DB_PATH = Path("agent.db")
 
 
 class ConfigurationError(ValueError):
@@ -53,6 +55,13 @@ class Settings:
     prompt_version: str | None = None
     """Overrides prompts/active.yaml when set (PROMPT_VERSION)."""
     facts_path: Path = field(default=DEFAULT_FACTS_PATH)
+    agent_db_path: Path = field(default=DEFAULT_AGENT_DB_PATH)
+    debug_trace: bool = False
+    fixed_today: date | None = None
+    """FIXED_TODAY: the date the agent believes it is (docs/decisions.md D-009)."""
+
+    def today(self) -> date:
+        return self.fixed_today or datetime.now(UTC).date()
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -86,6 +95,9 @@ class Settings:
             prompts_dir=Path(os.environ.get("PROMPTS_DIR") or DEFAULT_PROMPTS_DIR),
             prompt_version=os.environ.get("PROMPT_VERSION") or None,
             facts_path=Path(os.environ.get("HOTEL_FACTS_PATH") or DEFAULT_FACTS_PATH),
+            agent_db_path=Path(os.environ.get("AGENT_DB_PATH") or DEFAULT_AGENT_DB_PATH),
+            debug_trace=_bool_env("DEBUG_TRACE", False),
+            fixed_today=_date_env("FIXED_TODAY"),
         )
 
 
@@ -111,6 +123,14 @@ def _float_env(name: str, default: float) -> float:
         return float(raw) if raw else default
     except ValueError as error:
         raise ConfigurationError(f"{name} must be a number: {raw!r}") from error
+
+
+def _date_env(name: str) -> date | None:
+    raw = os.environ.get(name)
+    try:
+        return date.fromisoformat(raw) if raw else None
+    except ValueError as error:
+        raise ConfigurationError(f"{name} must be a date YYYY-MM-DD: {raw!r}") from error
 
 
 def _bool_env(name: str, default: bool) -> bool:

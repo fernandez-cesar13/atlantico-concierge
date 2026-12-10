@@ -209,3 +209,10 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Decisión: `system.md` se renderiza una vez, al crear la conversación, con el idioma del primer mensaje y la fecha de ese día, y se guarda con la conversación junto a su `prompt_version`. Los turnos siguientes reutilizan ese texto exacto aunque cambie `active.yaml`. Lo que varía en cada turno va en el mensaje del usuario: `<turn_context>` (idioma del mensaje y `context_status` `OK` o `INSUFFICIENT`), `<documents>` (fragmentos recuperados) y `<guest_message>`. El prompt indica que manda el idioma de `<turn_context>`.
 - Estado: resuelta (2026-12-10).
 
+## Q-022 Alcance de T3.4 frente a los guardrails y la observabilidad del Hito 6
+
+- Sección: 4.2, 5.8, 7.2 y T3.4.
+- Problema: T3.4 pide guardar trazas, pero 5.8 dice que la traza lleva el mensaje "redactado" y pide `structlog` y `GET /internal/traces/{conversation_id}`, que son del Hito 6. Tampoco se dice qué devuelve `/chat` si el modelo rechaza la petición o el proveedor falla.
+- Decisión: en el Hito 3 la traza guarda el mensaje tal cual y los logs usan `logging` de la biblioteca estándar con pares `clave=valor`; la redacción de PII, `structlog` y el endpoint interno llegan con el Hito 6. Si el proveedor falla o el modelo rechaza, `/chat` responde 200 con la plantilla de "no lo sé" del idioma del huésped (ofrece recepción) y la bandera `llm_error` o `llm_refusal` en la traza. Ese intercambio no entra en el historial del modelo, que sigue alternando usuario y asistente. Un `conversation_id` desconocido da 404 y el turno 31, 409, con el formato de error común.
+- Estado: resuelta (2026-12-10).
+

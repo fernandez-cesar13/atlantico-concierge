@@ -106,3 +106,11 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 - Consecuencias (positivas y negativas): menos código propio y mismo cliente para OpenAI y Azure; a cambio, una dependencia más (con `httpx2`, `jiter`, `distro`) que solo se usa si se cambia de proveedor.
 - Cómo se revisaría: si la imagen Docker del Hito 8 crece demasiado, el SDK pasa a ser un extra opcional del paquete.
 
+## D-014 Chat del agente: FastAPI, `py3langid` y SQLite de la biblioteca estándar
+- Fecha: 2026-12-10.
+- Contexto: T3.4 expone `POST /chat` y necesita detectar el idioma (es, en, gl) y guardar conversaciones, historial y trazas.
+- Opciones consideradas: para el idioma, `langdetect` o `lingua` (sin gallego), fastText (modelo de 126 MB con licencia CC BY-SA) o `py3langid` (Q-009); para guardar, SQLAlchemy frente a `sqlite3`.
+- Decisión: `fastapi` y `uvicorn` en `services/agent` (D-004, las mismas versiones que la API de reservas); `py3langid` restringido a es, en y gl, con la lista de marcadores gallegos y los respaldos de Q-009 (sin tipos: mypy lo ignora con un override acotado); `sqlite3` de la biblioteca estándar como en D-007, en `AGENT_DB_PATH`. Las rutas viven en `agent.main` porque en este hito solo hay tres.
+- Consecuencias (positivas y negativas): pocas dependencias y un detector de 4,6 MB sin descargas en tiempo de ejecución; a cambio, el portugués se etiqueta como gallego y los umbrales de confianza (0,5 y 0,9) están sin calibrar hasta el Hito 7.
+- Cómo se revisaría: si la métrica de idioma del Hito 7 baja del 95 %, se prueba fastText filtrado a los tres idiomas (Q-009).
+
