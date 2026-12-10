@@ -41,10 +41,20 @@ class RetrievalOut(_ApiModel):
     score: float
 
 
+class ToolCallOut(_ApiModel):
+    name: str
+    input: dict[str, Any]
+    is_error: bool
+    error_code: str | None
+    latency_ms: int
+
+
 class DebugOut(_ApiModel):
     trace_id: str
     prompt_version: str
     tools_called: list[str]
+    tools: list[ToolCallOut] = Field(default_factory=list)
+    """Each tool call with its arguments, as stored in the trace (demo panel, spec 5.6)."""
     retrieval: list[RetrievalOut]
     context_status: Literal["OK", "INSUFFICIENT"]
     flags: list[str]

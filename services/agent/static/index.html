@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Hotel Atlántico Vigo · Asistente (demo)</title>
+<style>
+  :root {
+    --ink: #1b2430;
+    --muted: #4a5563;
+    --line: #d5dbe3;
+    --paper: #ffffff;
+    --page: #f3f5f8;
+    --brand: #0b4f6c;
+    --brand-ink: #ffffff;
+    --guest: #e3eef5;
+    --warn-bg: #fff3cd;
+    --warn-ink: #5c3d00;
+    --ok-bg: #e6f4ea;
+    --ok-ink: #1d4d2b;
+    --err-bg: #fde8e8;
+    --err-ink: #7a1c1c;
+    --focus: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--page);
+  }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: .5rem; z-index: 10; }
+  .app {
+    max-width: 52rem; min-height: 100%; margin: 0 auto;
+    display: flex; flex-direction: column; background: var(--paper);
+    border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+  }
+  header {
+    background: var(--brand); color: var(--brand-ink);
+    padding: .75rem 1rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem;
+    align-items: center; justify-content: space-between;
+  }
+  header h1 { margin: 0; font-size: 1.25rem; }
+  header p { margin: 0; font-size: .9rem; }
+  .notice {
+    display: inline-block; background: var(--warn-bg); color: var(--warn-ink);
+    border-radius: 999px; padding: .15rem .65rem; font-weight: 600; font-size: .85rem;
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: .5rem;
+    border: 1px solid var(--brand); background: var(--paper); color: var(--brand);
+    padding: .45rem .8rem; min-height: 2.5rem;
+  }
+  button:disabled { cursor: not-allowed; opacity: .6; }
+  button.primary { background: var(--brand); color: var(--brand-ink); }
+  header button { border-color: var(--brand-ink); background: transparent; color: var(--brand-ink); }
+  .banner {
+    margin: .75rem 1rem 0; padding: .6rem .8rem; border-radius: .5rem;
+    background: var(--ok-bg); color: var(--ok-ink); font-weight: 600;
+  }
+  .messages { flex: 1; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; overflow-y: auto; }
+  .empty { color: var(--muted); margin: auto 0; text-align: center; }
+  .bubble { max-width: 85%; padding: .6rem .85rem; border-radius: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bubble.guest { align-self: flex-end; background: var(--guest); border-bottom-right-radius: .2rem; }
+  .bubble.assistant { align-self: flex-start; background: var(--page); border: 1px solid var(--line); border-bottom-left-radius: .2rem; }
+  .bubble.error { align-self: stretch; max-width: none; background: var(--err-bg); color: var(--err-ink); }
+  .who { display: block; font-size: .75rem; font-weight: 600; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; white-space: normal; }
+  .citation-chip { font-size: .8rem; padding: .15rem .6rem; min-height: 2rem; border-radius: 999px; }
+  .citation-chip[aria-expanded="true"] { background: var(--brand); color: var(--brand-ink); }
+  .snippet { margin-top: .4rem; padding: .5rem .65rem; border-left: 3px solid var(--brand); background: var(--paper); font-size: .9rem; white-space: normal; }
+  .snippet strong { display: block; }
+  .typing { padding: 0 1rem .5rem; color: var(--muted); font-style: italic; }
+  .dots::after { content: "…"; animation: blink 1.2s steps(3) infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  @media (prefers-reduced-motion: reduce) { .dots::after { animation: none; } }
+  .examples { padding: 0 1rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .examples h2 { font-size: .85rem; margin: 0; color: var(--muted); font-weight: 600; width: 100%; }
+  .examples button { font-size: .9rem; text-align: left; }
+  form { padding: .75rem 1rem 1rem; display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: end; }
+  form label { grid-column: 1 / -1; font-weight: 600; font-size: .9rem; }
+  textarea {
+    font: inherit; width: 100%; min-height: 2.75rem; max-height: 10rem; resize: vertical;
+    padding: .55rem .7rem; border: 1px solid var(--muted); border-radius: .5rem; color: var(--ink);
+  }
+  .hint { grid-column: 1 / -1; margin: 0; font-size: .8rem; color: var(--muted); }
+  details.trace { border-top: 1px solid var(--line); padding: .5rem 1rem 1rem; }
+  details.trace summary { cursor: pointer; font-weight: 600; min-height: 2.5rem; display: flex; align-items: center; }
+  .turn-trace { border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .75rem; margin-top: .5rem; font-size: .85rem; }
+  .turn-trace h3 { margin: 0 0 .35rem; font-size: .9rem; }
+  .turn-trace dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem .75rem; margin: 0; }
+  .turn-trace dt { color: var(--muted); }
+  .turn-trace dd { margin: 0; overflow-wrap: anywhere; }
+  .turn-trace pre { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; background: var(--page); padding: .35rem .5rem; border-radius: .35rem; }
+  [hidden] { display: none !important; }
+  @media (max-width: 36rem) {
+    header h1 { font-size: 1.1rem; }
+    .bubble { max-width: 95%; }
+    form { grid-template-columns: 1fr; }
+    form button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#message">Ir al campo del mensaje</a>
+<div class="app">
+  <header>
+    <div>
+      <h1>Hotel Atlántico Vigo</h1>
+      <p>Asistente virtual · <span class="notice">Demo con datos ficticios</span></p>
+    </div>
+    <button type="button" id="new-conversation">Nueva conversación</button>
+  </header>
+
+  <div id="handoff-banner" class="banner" role="status" hidden></div>
+
+  <main id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversación">
+    <p class="empty" id="empty">Pregunta por el hotel, una reserva o el barrio. Respondo en español, English o galego.</p>
+  </main>
+
+  <div id="typing" class="typing" hidden><span class="dots">El asistente está escribiendo</span></div>
+
+  <section class="examples" aria-labelledby="examples-title">
+    <h2 id="examples-title">Ejemplos</h2>
+    <button type="button" lang="es" data-example="¿Cuánto cuesta el parking y tenéis cargador para coche eléctrico?">ES · Parking y cargador</button>
+    <button type="button" lang="en" data-example="What time is breakfast served, and is it included in the room rate?">EN · Breakfast hours</button>
+    <button type="button" lang="gl" data-example="Ola! Podo levar o meu can ao hotel? Canto custa?">GL · Mascotas</button>
+  </section>
+
+  <form id="chat-form" novalidate>
+    <label for="message">Tu mensaje</label>
+    <textarea id="message" name="message" rows="2" maxlength="1000" required
+      aria-describedby="message-hint" autocomplete="off"></textarea>
+    <button type="submit" class="primary" id="send">Enviar</button>
+    <p class="hint" id="message-hint">Intro envía, Mayús+Intro añade una línea. No compartas datos de pago por el chat.</p>
+  </form>
+
+  <details class="trace" id="trace-panel">
+    <summary>Modo demo (traza)</summary>
+    <p id="trace-empty">Aún no hay turnos. Aquí verás, por turno, las herramientas llamadas con sus argumentos, la latencia, los tokens y el coste.</p>
+    <div id="trace-turns"></div>
+  </details>
+</div>
+
+<script>
+"use strict";
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const form = $("chat-form");
+  const field = $("message");
+  const sendButton = $("send");
+  const messages = $("messages");
+  const typing = $("typing");
+  const banner = $("handoff-banner");
+  const traceTurns = $("trace-turns");
+  const traceEmpty = $("trace-empty");
+  const exampleButtons = Array.from(document.querySelectorAll("[data-example]"));
+  const CITATION = /\s*\[(?:fuente|fonte|source):[^\]]*\]/gi;
+
+  let conversationId = null;
+  let busy = false;
+  let chipCount = 0;
+
+  function el(tag, attrs, text) {
+    const node = document.createElement(tag);
+    for (const [name, value] of Object.entries(attrs || {})) node.setAttribute(name, value);
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function scrollDown() { messages.scrollTop = messages.scrollHeight; }
+
+  function addBubble(kind, who, text, lang) {
+    const empty = $("empty");
+    if (empty) empty.remove();
+    const bubble = el("div", { class: "bubble " + kind });
+    if (lang) bubble.setAttribute("lang", lang);
+    bubble.append(el("span", { class: "who" }, who), document.createTextNode(text));
+    messages.append(bubble);
+    scrollDown();
+    return bubble;
+  }
+
+  function addCitations(bubble, citations) {
+    if (!citations || citations.length === 0) return;
+    const chips = el("div", { class: "chips", role: "group", "aria-label": "Fuentes" });
+    const panels = [];
+    for (const citation of citations) {
+      chipCount += 1;
+      const panelId = "snippet-" + chipCount;
+      const chip = el("button", {
+        type: "button", class: "citation-chip", "aria-expanded": "false", "aria-controls": panelId,
+        title: citation.chunk_id,
+      }, citation.title);
+      const panel = el("div", { class: "snippet", id: panelId, hidden: "" });
+      panel.append(el("strong", {}, citation.chunk_id), document.createTextNode(citation.snippet));
+      chip.addEventListener("click", () => {
+        const open = chip.getAttribute("aria-expanded") === "true";
+        chip.setAttribute("aria-expanded", String(!open));
+        panel.hidden = open;
+      });
+      chips.append(chip);
+      panels.push(panel);
+    }
+    bubble.append(chips, ...panels);
+  }
+
+  function showHandoff(handoff) {
+    if (!handoff || !handoff.created) return;
+    banner.textContent = "Caso derivado a recepción: " + handoff.ticket_id;
+    banner.hidden = false;
+  }
+
+  function row(list, label, value) {
+    list.append(el("dt", {}, label), el("dd", {}, value));
+  }
+
+  function addTrace(body) {
+    traceEmpty.hidden = true;
+    const box = el("section", { class: "turn-trace", "aria-label": "Turno " + body.turn });
+    box.append(el("h3", {}, "Turno " + body.turn + " · idioma " + body.language));
+    const debug = body.debug;
+    if (!debug) {
+      box.append(el("p", {}, "Traza desactivada en el servidor (DEBUG_TRACE=false)."));
+      traceTurns.prepend(box);
+      return;
+    }
+    const list = el("dl");
+    row(list, "trace_id", debug.trace_id);
+    row(list, "prompt_version", debug.prompt_version);
+    row(list, "context_status", debug.context_status);
+    row(list, "latency_ms", debug.latency_ms + " ms");
+    row(list, "tokens_in", debug.tokens_in);
+    row(list, "tokens_out", debug.tokens_out);
+    row(list, "cost_usd", debug.cost_usd === null ? "sin precio" : "$" + debug.cost_usd.toFixed(6));
+    row(list, "flags", debug.flags.length ? debug.flags.join(", ") : "ninguna");
+    row(list, "retrieval", debug.retrieval.map((r) => r.chunk_id + " (" + r.score + ")").join(", ") || "ninguno");
+    box.append(list);
+    const tools = debug.tools || [];
+    box.append(el("h3", {}, "tools: " + (tools.length ? tools.length + " llamada(s)" : "ninguna")));
+    for (const call of tools) {
+      const status = call.is_error ? "error " + (call.error_code || "") : "ok";
+      box.append(el("pre", {}, call.name + " · " + status + " · " + call.latency_ms + " ms\n" +
+        JSON.stringify(call.input, null, 2)));
+    }
+    traceTurns.prepend(box);
+  }
+
+  function errorText(status, body) {
+    if (status === 429) return "Demasiadas peticiones seguidas. Espera un momento y vuelve a intentarlo.";
+    if (body && body.error && body.error.code === "turn_limit_reached") {
+      return "La conversación ha llegado al límite de mensajes. Pulsa «Nueva conversación».";
+    }
+    if (body && body.error && body.error.message) return "No se pudo enviar: " + body.error.message;
+    return "No se pudo contactar con el asistente (HTTP " + status + ").";
+  }
+
+  function setBusy(value) {
+    busy = value;
+    typing.hidden = !value;
+    sendButton.disabled = value;
+    for (const button of exampleButtons) button.disabled = value;
+  }
+
+  async function send(text, langHint) {
+    const message = text.trim();
+    if (!message || busy) return;
+    addBubble("guest", "Tú", message, langHint);
+    field.value = "";
+    setBusy(true);
+    const payload = { message: message };
+    if (conversationId) payload.conversation_id = conversationId;
+    if (langHint) payload.client_lang_hint = langHint;
+    try {
+      const response = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body) {
+        addBubble("error", "Aviso", errorText(response.status, body));
+        return;
+      }
+      conversationId = body.conversation_id;
+      const reply = body.reply.replace(CITATION, "").trim();
+      const bubble = addBubble("assistant", "Asistente", reply, body.language);
+      addCitations(bubble, body.citations);
+      showHandoff(body.handoff);
+      addTrace(body);
+    } catch (error) {
+      addBubble("error", "Aviso", "No se pudo contactar con el asistente. Comprueba que el servicio está en marcha.");
+    } finally {
+      setBusy(false);
+      scrollDown();
+      field.focus();
+    }
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    send(field.value);
+  });
+  field.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      send(field.value);
+    }
+  });
+  for (const button of exampleButtons) {
+    button.addEventListener("click", () => send(button.dataset.example, button.lang));
+  }
+  $("new-conversation").addEventListener("click", () => {
+    conversationId = null;
+    messages.replaceChildren(el("p", { class: "empty", id: "empty" }, "Nueva conversación. ¿En qué puedo ayudarte?"));
+    traceTurns.replaceChildren();
+    traceEmpty.hidden = false;
+    banner.hidden = true;
+    field.focus();
+  });
+
+  // ?q=... sends a first message on load (demo links and screenshots); ?trace=1 opens the panel.
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("trace") === "1") $("trace-panel").open = true;
+  if (params.get("q")) send(params.get("q"), params.get("lang") || undefined);
+})();
+</script>
+</body>
+</html>

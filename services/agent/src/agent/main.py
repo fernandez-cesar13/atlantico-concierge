@@ -9,12 +9,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 from typing import Annotated
 
 import httpx
 from fastapi import Depends, FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 import agent
 from agent.api.schemas import (
@@ -28,6 +29,7 @@ from agent.api.schemas import (
     HandoffOut,
     HealthResponse,
     RetrievalOut,
+    ToolCallOut,
 )
 from agent.core.chat import ChatError, ChatService
 from agent.core.prompts import PromptManager, hotel_name_from_facts
@@ -42,6 +44,9 @@ from agent.storage.outbox import HandoffStore
 from agent.tools.bookings_client import BookingsClient
 from agent.tools.handoff import HandoffService, HandoffWebhook, OutboxWorker
 from agent.tools.registry import build_registry
+
+STATIC_DIR = Path(__file__).resolve().parents[2] / "static"
+"""services/agent/static: the demo page (spec 5.6)."""
 
 
 @dataclass
@@ -178,6 +183,7 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
                 trace_id=result.trace_id,
                 prompt_version=result.prompt_version,
                 tools_called=result.tools_called,
+                tools=[ToolCallOut(**call) for call in result.tool_calls],
                 retrieval=[
                     RetrievalOut(chunk_id=r.chunk_id, score=r.score) for r in result.retrieval
                 ],
@@ -210,6 +216,11 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
             state.service.store.path, state.service.llm, state.service.prompts
         )
         return summaries.summarize(day)
+
+    @app.get("/", include_in_schema=False)
+    def demo_page() -> FileResponse:
+        """The demo web page: one self-contained file, no external resources."""
+        return FileResponse(STATIC_DIR / "index.html", media_type="text/html; charset=utf-8")
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:

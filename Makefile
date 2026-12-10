@@ -82,5 +82,8 @@ n8n-import: ## Import and publish n8n/workflows again (stops n8n while n8n-init 
 seed-demo-conversations: ## Seed yesterday's demo conversations in agent.db (DATE=YYYY-MM-DD for another day)
 	$(UV) run python scripts/seed_demo_conversations.py $(if $(DATE),--date $(DATE))
 
-demo: ## Start the stack and open the demo page
-	$(call not_implemented,M6)
+AGENT_PORT ?= 8000
+
+demo: up ## Start the stack and the agent; the demo page is at http://localhost:$(AGENT_PORT)/
+	@echo "Demo page: http://localhost:$(AGENT_PORT)/ (Ctrl+C stops the agent; make down stops the stack)"
+	$(UV) run --env-file $(ENV_FILE) uvicorn agent.main:app --host 127.0.0.1 --port $(AGENT_PORT)

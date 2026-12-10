@@ -92,6 +92,8 @@ class ChatTurnResult:
     latency_ms: int
     flags: list[str] = field(default_factory=list)
     tools_called: list[str] = field(default_factory=list)
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
+    """Trace of each tool call: name, input, is_error, error_code, latency_ms."""
     handoff_ticket: str | None = None
 
 
@@ -284,6 +286,7 @@ class ChatService:
             latency_ms=latency_ms,
             flags=flags,
             tools_called=[call.name for call in tool_calls],
+            tool_calls=[call.trace() for call in tool_calls],
             handoff_ticket=handoff_ticket,
         )
         trace = self._trace(result, message, guess.method, guess.confidence, retrieval, query)
@@ -304,7 +307,7 @@ class ChatService:
                     }
                     for step, r in enumerate(responses, start=1)
                 ],
-                "tools": [call.trace() for call in tool_calls],
+                "tools": result.tool_calls,
                 "handoff": {"ticket_id": handoff_ticket} if handoff_ticket else None,
                 "invalid_citations": invalid,
                 "error": error,
