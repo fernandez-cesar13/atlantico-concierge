@@ -10,11 +10,12 @@
 
 import logging
 import secrets
+import sqlite3
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
-from typing import Any
+from typing import Any, Literal
 
 from agent.core.citations import Citation, check_citations
 from agent.core.history import build_user_turn, retrieval_query
@@ -29,6 +30,7 @@ from agent.providers.base import (
     TextBlock,
     Usage,
 )
+from agent.providers.embeddings import EmbeddingError
 from agent.rag.retriever import RetrievalResult, Retriever
 from agent.storage.db import Conversation, ConversationStore, Turn
 
@@ -38,6 +40,7 @@ MAX_TURNS = 30
 MAX_TOKENS = 700
 
 CostFunction = Callable[[str, Usage], float | None]
+ContextStatus = Literal["OK", "INSUFFICIENT"]
 
 
 class ChatError(Exception):
@@ -62,6 +65,13 @@ class TurnLimitError(ChatError):
     status_code = 409
 
 
+class ConcurrentTurnError(ChatError):
+    """Another request stored a turn of the same conversation first."""
+
+    code = "concurrent_turn"
+    status_code = 409
+
+
 @dataclass(frozen=True)
 class RetrievedChunk:
     chunk_id: str
@@ -77,7 +87,7 @@ class ChatTurnResult:
     citations: list[Citation]
     trace_id: str
     prompt_version: str
-    context_status: str
+    context_status: ContextStatus
     retrieval: list[RetrievedChunk]
     tokens_in: int
     tokens_out: int
@@ -139,8 +149,17 @@ class ChatService:
         turn_number = len(previous_turns) + 1
         trace_id = _new_id("t")
 
+        flags: list[str] = []
+        error: str | None = None
         query = retrieval_query([turn.user_message for turn in previous_turns], message)
-        retrieval = self.retriever.retrieve(query)
+        try:
+            retrieval = self.retriever.retrieve(query)
+        except EmbeddingError as embedding_error:
+            # Same fallback as a model failure (Q-022): no context, no model call.
+            retrieval = RetrievalResult(query=query, min_score=self.retriever.min_score)
+            error = str(embedding_error)
+            flags.append("retrieval_error")
+            logger.error("chat.retrieval_error trace_id=%s error=%s", trace_id, embedding_error)
         user_turn = LLMMessage(
             role="user",
             content=[
@@ -160,15 +179,14 @@ class ChatService:
             },
         )
 
-        flags: list[str] = []
         response: LLMResponse | None = None
-        error: str | None = None
-        try:
-            response = self.llm.generate(request)
-        except LLMError as llm_error:
-            error = str(llm_error)
-            flags.append("llm_error")
-            logger.error("chat.llm_error trace_id=%s error=%s", trace_id, llm_error)
+        if error is None:
+            try:
+                response = self.llm.generate(request)
+            except LLMError as llm_error:
+                error = str(llm_error)
+                flags.append("llm_error")
+                logger.error("chat.llm_error trace_id=%s error=%s", trace_id, llm_error)
 
         prompts = self.prompts.load(conversation.prompt_version)
         if response is None or response.stop_reason == "refusal":
@@ -194,7 +212,7 @@ class ChatService:
         model_id = response.model_id if response else self.llm.model_id
         cost_usd = self.cost(model_id, usage) if response else None
         latency_ms = round((time.perf_counter() - started) * 1000)
-        context_status = "INSUFFICIENT" if retrieval.insufficient else "OK"
+        context_status: ContextStatus = "INSUFFICIENT" if retrieval.insufficient else "OK"
         result = ChatTurnResult(
             conversation_id=conversation.id,
             turn=turn_number,
@@ -224,20 +242,27 @@ class ChatService:
                 "error": error,
             }
         )
-        self.store.save_turn(
-            Turn(
-                conversation_id=conversation.id,
-                turn=turn_number,
-                trace_id=trace_id,
-                created_at=trace["created_at"],
-                language=guess.language,
-                user_message=message,
-                reply=reply_text,
-            ),
-            new_messages,
-            trace,
-            conversation.prompt_version,
-        )
+        try:
+            self.store.save_turn(
+                Turn(
+                    conversation_id=conversation.id,
+                    turn=turn_number,
+                    trace_id=trace_id,
+                    created_at=trace["created_at"],
+                    language=guess.language,
+                    user_message=message,
+                    reply=reply_text,
+                ),
+                new_messages,
+                trace,
+                conversation.prompt_version,
+            )
+        except sqlite3.IntegrityError as conflict:
+            raise ConcurrentTurnError(
+                f"turn {turn_number} of conversation {conversation.id} was stored by another "
+                "request; send the message again",
+                {"turn": turn_number},
+            ) from conflict
         logger.info(
             "chat.turn trace_id=%s conversation_id=%s turn=%d lang=%s context=%s "
             "prompt_version=%s tokens_in=%d tokens_out=%d cost_usd=%s latency_ms=%d flags=%s",

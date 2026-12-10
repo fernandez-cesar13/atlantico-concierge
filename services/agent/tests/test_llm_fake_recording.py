@@ -171,3 +171,9 @@ def test_invalid_llm_settings_are_rejected(
     monkeypatch.setenv(name, value)
     with pytest.raises(ConfigurationError, match=name):
         Settings.from_env()
+
+
+def test_bare_model_id_is_only_checked_for_bedrock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("BEDROCK_MODEL_ID", "anthropic.claude-haiku-5-5")
+    assert Settings.from_env().llm_provider == "openai"

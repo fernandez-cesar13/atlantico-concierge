@@ -32,7 +32,7 @@ class CheckedReply(BaseModel):
 
 
 def _snippet(scored: ScoredChunk) -> str:
-    body = " ".join(scored.chunk.text.split("\n\n", 1)[-1].split())
+    body = " ".join(scored.chunk.body.split())
     return body if len(body) <= SNIPPET_CHARS else body[: SNIPPET_CHARS - 1].rstrip() + "…"
 
 

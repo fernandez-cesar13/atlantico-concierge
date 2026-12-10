@@ -68,7 +68,8 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         model_id = os.environ.get("BEDROCK_MODEL_ID") or DEFAULT_MODEL_ID
-        if not model_id.startswith(EU_PROFILE_PREFIX):
+        llm_provider: LLMProviderName = _choice_env("LLM_PROVIDER", LLMProviderName, "bedrock")
+        if llm_provider == "bedrock" and not model_id.startswith(EU_PROFILE_PREFIX):
             raise ConfigurationError(
                 f"BEDROCK_MODEL_ID must be an EU inference profile starting with "
                 f"{EU_PROFILE_PREFIX!r}, not {model_id!r} (docs/open_questions.md Q-010)"
@@ -82,7 +83,7 @@ class Settings:
             chroma_path=Path(os.environ.get("CHROMA_PATH") or DEFAULT_CHROMA_PATH),
             rag_top_k=_int_env("RAG_TOP_K", 5),
             rag_min_score=_float_env("RAG_MIN_SCORE", 0.35),
-            llm_provider=_choice_env("LLM_PROVIDER", LLMProviderName, "bedrock"),
+            llm_provider=llm_provider,
             bedrock_model_id=model_id,
             bedrock_thinking=_choice_env("BEDROCK_THINKING", ThinkingMode, "disabled"),
             bedrock_effort=_choice_env("BEDROCK_EFFORT", Effort, "medium"),

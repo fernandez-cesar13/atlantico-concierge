@@ -5,6 +5,7 @@ so the tests check exactly what the model receives and what the API returns.
 """
 
 import shutil
+import sqlite3
 from collections.abc import Callable, Iterator
 from datetime import date
 from pathlib import Path
@@ -25,7 +26,7 @@ from agent.providers.base import (
     TextBlock,
     Usage,
 )
-from agent.providers.embeddings import FakeEmbeddingProvider
+from agent.providers.embeddings import EmbeddingError, FakeEmbeddingProvider
 from agent.rag.corpus import load_corpus
 from agent.rag.ingest import ingest
 from agent.rag.retriever import Retriever
@@ -361,3 +362,37 @@ def test_failed_turn_has_no_cost(make_client: Callable[..., tuple], tmp_path: Pa
 
     client, _, _ = make_client(fail, cost=lambda model_id, usage: 1.0)
     assert client.post("/chat", json={"message": PARKING_Q}).json()["debug"]["cost_usd"] is None
+
+
+def test_embedding_failure_answers_with_the_template(
+    make_client: Callable[..., tuple], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Q-022: a provider failure in retrieval is a 200 with the template, not a 500."""
+    client, llm, service = make_client()
+
+    def broken(*args: object, **kwargs: object) -> None:
+        raise EmbeddingError("Bedrock embedding failed: ValidationException")
+
+    monkeypatch.setattr(service.retriever, "retrieve", broken)
+    response = client.post("/chat", json={"message": PARKING_Q})
+    assert response.status_code == 200
+    body = response.json()
+    assert "recepción" in body["reply"]
+    assert "retrieval_error" in body["debug"]["flags"]
+    assert llm.requests == []
+    (trace,) = service.store.traces(body["conversation_id"])
+    assert "ValidationException" in trace["error"]
+
+
+def test_concurrent_turn_is_a_409(
+    make_client: Callable[..., tuple], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _, service = make_client()
+
+    def clash(*args: object, **kwargs: object) -> None:
+        raise sqlite3.IntegrityError("UNIQUE constraint failed: turns.conversation_id, turns.turn")
+
+    monkeypatch.setattr(service.store, "save_turn", clash)
+    response = client.post("/chat", json={"message": PARKING_Q})
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "concurrent_turn"

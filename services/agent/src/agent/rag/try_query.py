@@ -56,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
         mark = "" if scored in result.chunks else "  (below min_score)"
         flag = f"  [suspicious: {chunk.suspicious_reason}]" if chunk.suspicious else ""
         print(f"{rank:>2}. {scored.score:.3f}  {chunk.chunk_id}  [{chunk.lang}]{mark}{flag}")
-        body = " ".join(chunk.text.split("\n\n", 1)[-1].split())
+        body = " ".join(chunk.body.split())
         print(f"    {chunk.title} > {chunk.section}: {body[:PREVIEW_CHARS]}")
     return 0
 

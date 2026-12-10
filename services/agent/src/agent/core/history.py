@@ -5,6 +5,8 @@ response exactly as the provider returned it. The variable parts of a turn (lang
 status, retrieved chunks) live in that user message, never in the system prompt.
 """
 
+import re
+
 from agent.core.prompts import LANGUAGE_NAMES
 from agent.rag.models import ScoredChunk
 
@@ -17,14 +19,16 @@ def retrieval_query(previous_user_messages: list[str], message: str) -> str:
     return "\n".join([*previous_user_messages[-CONTEXT_USER_TURNS:], message])
 
 
-def _neutralise(text: str, *tags: str) -> str:
-    """Stop untrusted text from closing or opening the structural tags of the turn."""
-    for tag in tags:
-        text = text.replace(f"</{tag}", f"&lt;/{tag}").replace(f"<{tag}", f"&lt;{tag}")
-    return text
-
-
 _TAGS = ("document", "documents", "guest_message", "turn_context")
+_STRUCTURAL_TAG = re.compile(r"<(\s*/?\s*(?:" + "|".join(_TAGS) + r")\b)", flags=re.IGNORECASE)
+
+
+def _neutralise(text: str) -> str:
+    """Stop untrusted text from opening or closing the structural tags of the turn.
+
+    Also catches variants such as ``< /documents>`` or ``</DOCUMENTS>``.
+    """
+    return _STRUCTURAL_TAG.sub(r"&lt;\1", text)
 
 
 def build_user_turn(message: str, *, language: str, chunks: list[ScoredChunk]) -> str:
@@ -34,7 +38,7 @@ def build_user_turn(message: str, *, language: str, chunks: list[ScoredChunk]) -
     for scored in chunks:
         chunk = scored.chunk
         title = f"{chunk.title} > {chunk.section}".replace('"', "'")
-        body = _neutralise(chunk.text.split("\n\n", 1)[-1].strip(), *_TAGS)
+        body = _neutralise(chunk.body.strip())
         documents.append(f'<document id="{chunk.chunk_id}" title="{title}">\n{body}\n</document>')
     parts = [
         "<turn_context>",
@@ -45,7 +49,7 @@ def build_user_turn(message: str, *, language: str, chunks: list[ScoredChunk]) -
         *documents,
         "</documents>",
         "<guest_message>",
-        _neutralise(message.strip(), *_TAGS),
+        _neutralise(message.strip()),
         "</guest_message>",
     ]
     return "\n".join(parts) + "\n"

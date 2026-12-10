@@ -110,7 +110,7 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
                 retrieval=[
                     RetrievalOut(chunk_id=r.chunk_id, score=r.score) for r in result.retrieval
                 ],
-                context_status="INSUFFICIENT" if result.context_status == "INSUFFICIENT" else "OK",
+                context_status=result.context_status,
                 flags=result.flags,
                 tokens_in=result.tokens_in,
                 tokens_out=result.tokens_out,
