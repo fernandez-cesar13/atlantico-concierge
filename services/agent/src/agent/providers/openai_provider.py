@@ -1,12 +1,15 @@
 """OpenAI Chat Completions adapter with tools (docs/spec.md 5.1).
 
 Tested only against a simulated HTTP backend (contract tests), never live. The same mapping
-serves Azure OpenAI (:mod:`agent.providers.azure_openai`); only the client differs.
+serves Azure OpenAI (:mod:`agent.providers.azure_openai`) and xAI (:mod:`agent.providers.xai`);
+only the client differs.
 
 Mapping to the provider-neutral contract:
 - ``system`` becomes the first ``system`` message.
 - ``tool_use`` blocks become ``tool_calls``; ``tool_result`` blocks become ``tool`` messages.
-- ``reasoning`` blocks belong to Bedrock and are left out.
+- ``reasoning`` blocks belong to Bedrock and are left out; so is xAI's ``reasoning_content``.
+- A message with ``tool_calls`` is ``tool_use`` whatever its ``finish_reason``: xAI documents
+  only ``stop``, ``length`` and ``end_turn`` and may finish a tool call with ``stop``.
 """
 
 import json
@@ -36,6 +39,7 @@ logger = logging.getLogger("agent.providers.openai")
 MAX_RETRIES = 2
 _FINISH_REASONS: dict[str, StopReason] = {
     "stop": "end_turn",
+    "end_turn": "end_turn",
     "tool_calls": "tool_use",
     "function_call": "tool_use",
     "length": "max_tokens",
@@ -124,6 +128,8 @@ class ChatCompletionsProvider:
             stop_reason = "refusal"
         elif message.content:
             content.append(TextBlock(text=message.content))
+        if message.tool_calls and stop_reason != "refusal":
+            stop_reason = "tool_use"
         for call in message.tool_calls or []:
             content.append(
                 ToolUseBlock(

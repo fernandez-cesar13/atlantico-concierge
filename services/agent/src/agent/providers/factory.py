@@ -7,13 +7,29 @@ from agent.providers.embeddings import (
     BedrockEmbeddingProvider,
     EmbeddingProvider,
     FakeEmbeddingProvider,
+    XAIEmbeddingProvider,
 )
 from agent.providers.fake import FakeProvider
 from agent.providers.openai_provider import OpenAIProvider
 from agent.providers.recording import RecordingProvider
+from agent.providers.xai import XAIProvider
 from agent.settings import ConfigurationError, Settings
 
-__all__ = ["ConfigurationError", "get_embedding_provider", "get_llm_provider"]
+__all__ = [
+    "ConfigurationError",
+    "embedding_model_id",
+    "get_embedding_provider",
+    "get_llm_provider",
+]
+
+
+def embedding_model_id(settings: Settings) -> str:
+    """The embedding model EMBEDDING_PROVIDER selects, without building a client."""
+    if settings.embedding_provider == "fake":
+        return FakeEmbeddingProvider.model_id
+    if settings.embedding_provider == "xai":
+        return settings.xai_embedding_model or ""
+    return settings.bedrock_embedding_model_id
 
 
 def get_embedding_provider(settings: Settings) -> EmbeddingProvider:
@@ -25,9 +41,14 @@ def get_embedding_provider(settings: Settings) -> EmbeddingProvider:
             dimension=settings.embedding_dimension,
             region=settings.aws_region,
         )
+    if settings.embedding_provider == "xai":
+        model, api_key = _required(
+            settings, "xai_embedding_model", "xai_api_key", variable="EMBEDDING_PROVIDER"
+        )
+        return XAIEmbeddingProvider(model, settings.embedding_dimension, api_key)
     raise ConfigurationError(
         "EMBEDDING_PROVIDER=local is optional in docs/spec.md 5.1 and not implemented "
-        "(docs/open_questions.md Q-018); use bedrock or fake"
+        "(docs/open_questions.md Q-018); use bedrock, xai or fake"
     )
 
 
@@ -52,6 +73,9 @@ def _live_llm_provider(settings: Settings) -> LLMProvider:
     if settings.llm_provider == "openai":
         model, api_key = _required(settings, "openai_model", "openai_api_key")
         return OpenAIProvider(model, api_key)
+    if settings.llm_provider == "xai":
+        model, api_key = _required(settings, "xai_model", "xai_api_key")
+        return XAIProvider(model, api_key)
     endpoint, deployment, api_version, api_key = _required(
         settings,
         "azure_openai_endpoint",
@@ -64,12 +88,13 @@ def _live_llm_provider(settings: Settings) -> LLMProvider:
     )
 
 
-def _required(settings: Settings, *names: str) -> list[str]:
+def _required(settings: Settings, *names: str, variable: str = "LLM_PROVIDER") -> list[str]:
     """The values of the named settings, or a ConfigurationError naming the missing ones."""
     values = {name: getattr(settings, name) for name in names}
     missing = [name.upper() for name, value in values.items() if not value]
     if missing:
+        selected = getattr(settings, variable.lower())
         raise ConfigurationError(
-            f"LLM_PROVIDER={settings.llm_provider} needs {', '.join(missing)} (see .env.example)"
+            f"{variable}={selected} needs {', '.join(missing)} (see .env.example)"
         )
     return [str(value) for value in values.values()]

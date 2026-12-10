@@ -34,6 +34,7 @@ from agent.providers.base import (
 from agent.providers.bedrock import BedrockProvider
 from agent.providers.fake import CassetteNotFoundError, FakeProvider, cassette_path
 from agent.providers.openai_provider import OpenAIProvider
+from agent.providers.xai import XAI_BASE_URL, XAIProvider
 
 SYSTEM = "You are the assistant of Hotel Atlántico Vigo."
 TOOL = ToolSpec(
@@ -151,8 +152,11 @@ def _bedrock_harness(stack: list[Stubber]) -> Harness:
 # --- OpenAI and Azure OpenAI ---------------------------------------------------------------
 
 
-def _completion(scenario: Text | ToolCall) -> dict[str, Any]:
+def _completion(scenario: Text | ToolCall, *, xai: bool = False) -> dict[str, Any]:
+    """An OpenAI completion; ``xai`` mimics Grok: a reasoning trace and ``stop`` on tool calls."""
     message: dict[str, Any] = {"role": "assistant", "content": None}
+    if xai:
+        message["reasoning_content"] = "The guest asks about rooms."
     if isinstance(scenario, Text):
         message["content"] = scenario.text
         finish = "stop"
@@ -164,7 +168,8 @@ def _completion(scenario: Text | ToolCall) -> dict[str, Any]:
                 "function": {"name": scenario.name, "arguments": json.dumps(scenario.input)},
             }
         ]
-        finish = "tool_calls"
+        # docs.x.ai documents only stop, length and end_turn as finish reasons.
+        finish = "stop" if xai else "tool_calls"
     return {
         "id": "chatcmpl-1",
         "object": "chat.completion",
@@ -175,7 +180,9 @@ def _completion(scenario: Text | ToolCall) -> dict[str, Any]:
     }
 
 
-def _transport(script: list[tuple[LLMRequest, Scenario]], sent: list[Any]) -> httpx2.MockTransport:
+def _transport(
+    script: list[tuple[LLMRequest, Scenario]], sent: list[Any], *, xai: bool = False
+) -> httpx2.MockTransport:
     replies = iter([scenario for _, scenario in script])
 
     def handler(request: httpx2.Request) -> httpx2.Response:
@@ -185,7 +192,7 @@ def _transport(script: list[tuple[LLMRequest, Scenario]], sent: list[Any]) -> ht
             return httpx2.Response(
                 400, json={"error": {"message": "bad request", "type": "invalid_request_error"}}
             )
-        return httpx2.Response(200, json=_completion(scenario))
+        return httpx2.Response(200, json=_completion(scenario, xai=xai))
 
     return httpx2.MockTransport(handler)
 
@@ -221,7 +228,22 @@ def _azure_harness() -> Harness:
     return Harness("azure_openai", build, sent)
 
 
-@pytest.fixture(params=["fake", "bedrock", "openai", "azure_openai"])
+def _xai_harness() -> Harness:
+    sent: list[Any] = []
+
+    def build(script: list[tuple[LLMRequest, Scenario]]) -> LLMProvider:
+        client = openai.OpenAI(
+            api_key="test-key",
+            base_url=XAI_BASE_URL,
+            max_retries=0,
+            http_client=openai.DefaultHttpx2Client(transport=_transport(script, sent, xai=True)),
+        )
+        return XAIProvider("grok-test", client=client)
+
+    return Harness("xai", build, sent)
+
+
+@pytest.fixture(params=["fake", "bedrock", "openai", "azure_openai", "xai"])
 def harness(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Harness]:
     stubbers: list[Stubber] = []
     built = {
@@ -229,6 +251,7 @@ def harness(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Harness]
         "bedrock": lambda: _bedrock_harness(stubbers),
         "openai": _openai_harness,
         "azure_openai": _azure_harness,
+        "xai": _xai_harness,
     }[request.param]()
     yield built
     for stubber in stubbers:
@@ -299,7 +322,7 @@ def test_contract_error_is_an_llm_error(harness: Harness) -> None:
 # --- Wire format of the OpenAI-compatible adapters ------------------------------------------
 
 
-@pytest.mark.parametrize("factory", [_openai_harness, _azure_harness])
+@pytest.mark.parametrize("factory", [_openai_harness, _azure_harness, _xai_harness])
 def test_openai_wire_format(factory: Callable[[], Harness]) -> None:
     harness = factory()
     first = LLMRequest(
@@ -344,6 +367,9 @@ def test_openai_wire_format(factory: Callable[[], Harness]) -> None:
     if harness.name == "azure_openai":
         assert "/openai/deployments/hotel-deployment/chat/completions" in url
         assert "api-version=2026-10-01" in url
+    elif harness.name == "xai":
+        assert url == "https://api.x.ai/v1/chat/completions"
+        assert body["model"] == "grok-test"
     else:
         assert url == "https://api.openai.example/v1/chat/completions"
         assert body["model"] == "gpt-test"

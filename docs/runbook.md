@@ -50,6 +50,29 @@ uv run --env-file .env python scripts/check_env.py --check-bedrock
 
 El script imprime modelo, región, respuesta, tokens y latencia, o un error con el paso siguiente. Si la respuesta es `ValidationException: Operation not allowed` tanto con Claude como con Titan (`make ingest`), el problema no está en la petición sino en la cuenta: revisa la política anterior, el método de pago y si la cuenta tiene Bedrock restringido.
 
+## Sin AWS: xAI (Grok)
+
+Bedrock está bloqueado a nivel de cuenta, así que las demos y la evaluación pueden ir contra la API de xAI, compatible con OpenAI (D-020). En `.env` (lo rellena César):
+
+```bash
+LLM_PROVIDER=xai
+EMBEDDING_PROVIDER=xai
+XAI_API_KEY=...
+XAI_MODEL=grok-4.7
+XAI_EMBEDDING_MODEL=<modelo que liste --check-xai>
+EMBEDDING_DIMENSION=1024
+RAG_MIN_SCORE=<el que sugiera calibrate_min_score.py>
+```
+
+`AWS_*` y `BEDROCK_*` se pueden dejar como están: con estos proveedores no se usan.
+
+1. `uv run --env-file .env python scripts/check_env.py --check-xai`: lista los modelos de embeddings de la cuenta (`GET /v1/embedding-models`, gratis), hace una llamada mínima a `XAI_MODEL` y, si `XAI_EMBEDDING_MODEL` está puesto, una embedding de una palabra con `EMBEDDING_DIMENSION` (en total, menos de 0,001 USD). Si el modelo devuelve otra dimensión o rechaza `dimensions`, pon `EMBEDDING_DIMENSION` al tamaño del modelo y vuelve a comprobar (Q-034).
+2. `make ingest`: reindexa el corpus con las embeddings de xAI. Es obligatorio: el índice de Titan no sirve con otro modelo o dimensión, y el agente lo rechaza.
+3. `uv run --env-file .env python scripts/calibrate_min_score.py`: imprime los scores de 25 preguntas y sugiere `RAG_MIN_SCORE`. Pon el valor en `.env` y anótalo en D-020 de `docs/decisions.md`.
+4. `make up` y `uv run --env-file .env uvicorn agent.main:app --host 0.0.0.0 --port 8000` (o `make demo`): la web de demo queda en `http://localhost:8000/`.
+
+Evaluación con xAI (cuesta dinero; confirmar antes): `make eval-record` con este `.env` graba las cassettes en `eval/cassettes/` y la caché de vectores en `eval/cassettes/embeddings/<XAI_EMBEDDING_MODEL>.json`. Después, `make eval-smoke` las reproduce sin red. El juez usa el mismo proveedor que el agente (`--judge-provider` lo cambia). El precio de `grok-4.7` está en `config/pricing.yaml`.
+
 ## n8n y Mailpit
 
 ### Arrancar el stack

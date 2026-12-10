@@ -4,8 +4,8 @@ Uses the index built by ``make ingest`` and the agent settings (EMBEDDING_PROVID
 
     uv run --env-file .env python scripts/calibrate_min_score.py
 
-Each question costs one embedding call with EMBEDDING_PROVIDER=bedrock (25 short texts with
-Titan V2, well below 0.001 USD). The suggested threshold is printed; record the chosen value
+Each question costs one embedding call with EMBEDDING_PROVIDER=bedrock or xai (25 short texts:
+well below 0.001 USD). The suggested threshold is printed; record the chosen value
 in docs/decisions.md and .env.example.
 """
 

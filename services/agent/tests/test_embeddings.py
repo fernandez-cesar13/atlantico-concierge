@@ -3,9 +3,11 @@
 import io
 import json
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import boto3
+import httpx2
+import openai
 import pytest
 from botocore.response import StreamingBody
 from botocore.stub import Stubber
@@ -15,8 +17,13 @@ from agent.providers.embeddings import (
     EmbeddingError,
     EmbeddingProvider,
     FakeEmbeddingProvider,
+    XAIEmbeddingProvider,
 )
-from agent.providers.factory import ConfigurationError, get_embedding_provider
+from agent.providers.factory import (
+    ConfigurationError,
+    embedding_model_id,
+    get_embedding_provider,
+)
 from agent.settings import Settings
 
 if TYPE_CHECKING:
@@ -147,6 +154,115 @@ def test_bedrock_provider_only_accepts_titan_v2_dimensions() -> None:
 
 
 # Factory ------------------------------------------------------------------------------------
+
+
+# xAI provider (OpenAI client over a simulated HTTP backend) ----------------------------------
+
+
+def _xai_client(handler: Any) -> openai.OpenAI:
+    return openai.OpenAI(
+        api_key="test-key",
+        base_url="https://api.x.ai/v1",
+        max_retries=0,
+        http_client=openai.DefaultHttpx2Client(transport=httpx2.MockTransport(handler)),
+    )
+
+
+def _embedding_reply(vectors: list[list[float]]) -> dict[str, Any]:
+    # Returned out of order on purpose: the provider must sort by index.
+    data = [
+        {"object": "embedding", "index": index, "embedding": vector}
+        for index, vector in reversed(list(enumerate(vectors)))
+    ]
+    return {
+        "object": "list",
+        "data": data,
+        "model": "grok-embed-test",
+        "usage": {"prompt_tokens": 4, "total_tokens": 4},
+    }
+
+
+def test_xai_provider_embeds_a_batch_in_one_call_without_prefixes() -> None:
+    sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append({"url": str(request.url), "body": json.loads(request.content)})
+        return httpx2.Response(200, json=_embedding_reply([VECTOR_A, VECTOR_B]))
+
+    provider = XAIEmbeddingProvider("grok-embed-test", dimension=DIM, client=_xai_client(handler))
+
+    vectors = provider.embed(["¿Tenéis parking?", "Garaje cubierto"], "query")
+
+    assert vectors == [VECTOR_A, VECTOR_B]
+    assert len(sent) == 1
+    assert sent[0]["url"] == "https://api.x.ai/v1/embeddings"
+    body = sent[0]["body"]
+    assert body["model"] == "grok-embed-test"
+    assert body["input"] == ["¿Tenéis parking?", "Garaje cubierto"]
+    assert body["dimensions"] == DIM
+    assert body["encoding_format"] == "float"
+    assert isinstance(provider, EmbeddingProvider)
+    assert provider.name == "xai"
+
+
+def test_xai_provider_rejects_a_vector_of_the_wrong_dimension() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json=_embedding_reply([[0.1, 0.2, 0.3]]))
+
+    provider = XAIEmbeddingProvider("grok-embed-test", dimension=DIM, client=_xai_client(handler))
+    with pytest.raises(EmbeddingError, match="dimension 3"):
+        provider.embed(["hola"], "document")
+
+
+def test_xai_provider_wraps_http_errors() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(404, json={"error": {"message": "model not found"}})
+
+    provider = XAIEmbeddingProvider("grok-embed-test", dimension=DIM, client=_xai_client(handler))
+    with pytest.raises(EmbeddingError, match="404"):
+        provider.embed(["hola"], "document")
+
+
+def test_factory_builds_the_xai_provider_from_settings() -> None:
+    settings = Settings(
+        embedding_provider="xai",
+        xai_api_key="k",
+        xai_embedding_model="grok-embed-test",
+        embedding_dimension=1024,
+    )
+    provider = get_embedding_provider(settings)
+    assert isinstance(provider, XAIEmbeddingProvider)
+    assert (provider.model_id, provider.dimension) == ("grok-embed-test", 1024)
+    assert embedding_model_id(settings) == "grok-embed-test"
+
+
+@pytest.mark.parametrize(
+    ("settings", "missing"),
+    [
+        (Settings(embedding_provider="xai", xai_api_key="k"), "XAI_EMBEDDING_MODEL"),
+        (Settings(embedding_provider="xai", xai_embedding_model="m"), "XAI_API_KEY"),
+    ],
+)
+def test_factory_names_the_missing_xai_embedding_variables(
+    settings: Settings, missing: str
+) -> None:
+    with pytest.raises(ConfigurationError, match=missing):
+        get_embedding_provider(settings)
+
+
+def test_embedding_model_id_of_each_provider() -> None:
+    assert embedding_model_id(Settings(embedding_provider="fake")) == "fake-hashing-v1"
+    assert embedding_model_id(Settings(embedding_provider="bedrock")) == MODEL_ID
+
+
+def test_settings_read_the_xai_embedding_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "xai")
+    monkeypatch.setenv("XAI_EMBEDDING_MODEL", "grok-embed-test")
+    settings = Settings.from_env()
+    assert (settings.embedding_provider, settings.xai_embedding_model) == (
+        "xai",
+        "grok-embed-test",
+    )
 
 
 def test_factory_builds_the_fake_provider() -> None:

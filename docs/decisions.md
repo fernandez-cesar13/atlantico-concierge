@@ -157,3 +157,13 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
   - Ajustes de la rúbrica: ninguno todavía.
 - Consecuencias (positivas y negativas): las métricas del juez (fundamentación, parte de la corrección y de las respuestas inventadas) no son fiables hasta completar la calibración; las comprobaciones deterministas no dependen de ella.
 - Cómo se revisaría: con un acuerdo menor del 80 %, se ajusta la rúbrica de `prompts/v1/judge_*.md` y se repite la calibración; si sigue por debajo, se valora un juez de nivel superior (D-011).
+
+## D-020 xAI (Grok) como proveedor sin AWS para demos y evaluación
+- Fecha: 2026-12-10.
+- Contexto: Bedrock está bloqueado a nivel de cuenta (`ValidationException: Operation not allowed` con Claude y con Titan), así que no hay modelo ni embeddings para la demo ni para la evaluación del hito 7. César tiene una clave de la API de xAI, que se documenta compatible con la API REST de OpenAI.
+- Opciones consideradas: esperar a que AWS desbloquee la cuenta; `LLM_PROVIDER=openai` con `OPENAI_BASE_URL`; un proveedor `xai` propio que reutiliza el adaptador de Chat Completions.
+- Decisión: `LLM_PROVIDER=xai` y `EMBEDDING_PROVIDER=xai`, con el cliente `openai` que ya era dependencia y `base_url=https://api.x.ai/v1`. Modelo de chat `XAI_MODEL`, por defecto `grok-4.7` (el que xAI recomienda para llamadas a herramientas; 2,00 USD por millón de tokens de entrada y 6,00 de salida, leído en docs.grok.com el 2026-12-10). El adaptador común trata un mensaje con `tool_calls` como `tool_use` aunque `finish_reason` sea `stop`, porque xAI solo documenta `stop`, `length` y `end_turn`; `reasoning_content` se ignora. Las embeddings usan `POST /v1/embeddings` con `dimensions=EMBEDDING_DIMENSION` y sin prefijos `query:`/`passage:`, que xAI no documenta. `XAI_EMBEDDING_MODEL` no tiene valor por defecto: la documentación pública no lista modelos de embeddings (Q-034). Sin dependencias nuevas.
+  - Modelo de embeddings: pendiente de `scripts/check_env.py --check-xai` con la clave de César.
+  - `RAG_MIN_SCORE` para ese modelo: pendiente de `scripts/calibrate_min_score.py`. Hasta entonces, 0,35 (el valor de la especificación, no calibrado con xAI).
+- Consecuencias (positivas y negativas): la demo y la evaluación funcionan sin AWS, y `openai` y `azure_openai` no cambian. A cambio, el agente deja de ser Claude Haiku 5.5 (D-011): los resultados de la evaluación con Grok no valen para Bedrock, hay que reindexar al cambiar de proveedor de embeddings y la región de los datos ya no es la UE (Q-010).
+- Cómo se revisaría: cuando AWS desbloquee Bedrock, se vuelve a `bedrock` en los dos proveedores, se reindexa y se graban cassettes nuevas.

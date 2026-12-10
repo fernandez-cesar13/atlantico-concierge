@@ -243,3 +243,32 @@ def test_tool_arguments_are_scored_as_sent_while_traces_stay_redacted(tmp_path: 
     assert all(result["checks"]["tools"]["ok"] for result in results)  # type: ignore[index]
     trace = (tmp_path / "traces" / "multi_turn_booking_01.json").read_text(encoding="utf-8")
     assert "marta@example.com" not in trace
+
+
+def test_the_cli_replays_xai_embeddings_from_the_cache_of_xai_embedding_model(
+    recorded: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cassettes = tmp_path / "cassettes"
+    shutil.copytree(recorded, cassettes)
+    embeddings = cassettes / "embeddings"
+    (embeddings / "fake-hashing-v1.json").rename(embeddings / "grok-embed-test.json")
+    monkeypatch.setenv("XAI_EMBEDDING_MODEL", "grok-embed-test")
+
+    code = main(
+        [
+            "--tags",
+            "smoke",
+            "--replay",
+            "--provider",
+            "xai",
+            "--embeddings",
+            "xai",
+            "--cassettes",
+            str(cassettes),
+            "--out",
+            str(tmp_path / "out"),
+            "--no-judge",
+        ]
+    )
+    assert code == 0
+    assert (tmp_path / "out" / "results.jsonl").is_file()

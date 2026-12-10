@@ -4,7 +4,7 @@ Modes:
 - live (default): the configured provider, nothing recorded.
 - ``--record``: the live provider wrapped in ``RecordingProvider``; every model request of
   case ``X`` is saved in ``eval/cassettes/<prompt_version>/X/``, and every embedding in
-  ``eval/cassettes/embeddings/<model>.json``. Bedrock costs money: confirm before running.
+  ``eval/cassettes/embeddings/<model>.json``. Bedrock and xAI cost money: confirm first.
 - ``--replay``: ``FakeProvider`` over those cassettes and the cached embeddings; no network,
   no cost. A missing cassette is reported as a case error.
 
@@ -33,7 +33,11 @@ from agent.core.prompts import PromptManager
 from agent.observability.cost import PricingTable
 from agent.providers.base import LLMProvider
 from agent.providers.embeddings import EmbeddingProvider, FakeEmbeddingProvider
-from agent.providers.factory import get_embedding_provider, get_llm_provider
+from agent.providers.factory import (
+    embedding_model_id,
+    get_embedding_provider,
+    get_llm_provider,
+)
 from agent.providers.fake import FakeProvider
 from agent.providers.recording import RecordingProvider
 from agent.settings import DEFAULT_CASSETTE_DIR, REPO_ROOT, Settings
@@ -47,7 +51,8 @@ from eval.report import write_report
 
 Mode = Literal["live", "record", "replay"]
 RESULTS_DIR = REPO_ROOT / "eval" / "results"
-PROVIDERS = ("bedrock", "openai", "azure_openai", "fake", "oracle")
+PROVIDERS = ("bedrock", "openai", "azure_openai", "xai", "fake", "oracle")
+EMBEDDINGS = ("bedrock", "xai", "fake")
 """``fake`` is the same as ``--replay``."""
 
 LLMFactory = Callable[[EvalCase], LLMProvider]
@@ -101,16 +106,15 @@ def _embedder(
 ) -> tuple[EmbeddingProvider, CachedEmbeddings | None]:
     """The embedder of the run and the cache to save afterwards (None in live mode)."""
     choice = config.embedding_provider or settings.embedding_provider
-    fake = choice == "fake"
-    model_id = FakeEmbeddingProvider.model_id if fake else settings.bedrock_embedding_model_id
-    path = cache_path(config.cassette_dir, model_id)
+    chosen = dataclasses.replace(settings, embedding_provider=choice)  # type: ignore[arg-type]
+    path = cache_path(config.cassette_dir, embedding_model_id(chosen))
     if config.mode == "replay":
         return CachedEmbeddings(path), None
 
     def inner() -> EmbeddingProvider:
-        if fake:
+        if choice == "fake":
             return FakeEmbeddingProvider()
-        return get_embedding_provider(dataclasses.replace(settings, embedding_provider="bedrock"))
+        return get_embedding_provider(chosen)
 
     if config.mode == "record":
         cache = CachedEmbeddings(path, inner=inner())
@@ -266,7 +270,7 @@ def build_parser() -> argparse.ArgumentParser:
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--record", action="store_true", help="record cassettes (costs money)")
     modes.add_argument("--replay", action="store_true", help="replay cassettes (no cost)")
-    parser.add_argument("--embeddings", choices=("bedrock", "fake"), help="EMBEDDING_PROVIDER")
+    parser.add_argument("--embeddings", choices=EMBEDDINGS, help="EMBEDDING_PROVIDER")
     parser.add_argument("--cassettes", type=Path, default=DEFAULT_CASSETTE_DIR)
     parser.add_argument(
         "--judge-provider", choices=(*PROVIDERS, "none"), help="default: the agent's provider"
