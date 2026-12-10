@@ -1,5 +1,46 @@
 # Comprobaciones manuales
 
+## Hito 5 (T5.2 a T5.6): n8n, Mailpit y la queja de extremo a extremo
+
+Todo contra el stack real (`make up`: n8n 3.5.4, `n8n-init`, Mailpit y bookings) y el agente en el host.
+
+### Estado
+
+| Comprobación | Estado |
+|---|---|
+| `handoff_notify`: 401 sin secreto, 400 con payload incompleto, email correcto en Mailpit (`pytest -m n8n`) | Hecho el 2026-12-10 |
+| `daily_manager_summary` por disparador manual con datos sembrados y sin actividad | Hecho el 2026-12-10, con la narrativa plantilla (Bedrock rechaza la llamada) |
+| `error_alert`: aviso con Slack caído; con SMTP apagado, fallo en el historial | Hecho el 2026-12-10 (`docs/runbook.md`) |
+| `down -v` y `make up`: tres workflows importados y publicados sin pasos manuales | Hecho el 2026-12-10 (unos 75 s) |
+| T5.6 ensayo: queja, ticket y email con urgencia, resumen y enlace a la traza | Hecho el 2026-12-10: email en 0,8 a 1,0 s |
+| T5.6 con Bedrock (Claude Haiku 5.5 decide derivar) | **Pendiente**: `ValidationException: Operation not allowed` en la llamada a Claude (mismo bloqueo que el Hito 4, ticket #4). Los embeddings de Titan sí responden |
+
+El ensayo usa el agente real en proceso (API `POST /chat`, bucle, herramienta `create_handoff`, outbox y webhook real a n8n) con un modelo guionizado que llama a `create_handoff` y embeddings falsos. Comprueba toda la cadena salvo la decisión del modelo de derivar.
+
+Coste de Bedrock en este hito: **0 USD** (las llamadas a Claude se rechazaron antes de procesar tokens).
+
+### Cómo ejecutarlo
+
+```bash
+make up
+# Ensayo sin modelo real (N8N_BASE_URL=http://localhost:5678 y HANDOFF_WEBHOOK_SECRET del .env):
+uv run --env-file .env python scripts/e2e_handoff.py --scripted
+# Con el agente en marcha y Bedrock disponible:
+uv run --env-file .env uvicorn agent.main:app --host 0.0.0.0 --port 8000
+uv run --env-file .env python scripts/e2e_handoff.py
+# Pruebas de aceptación contra el stack (webhook, resumen diario y queja guionizada):
+uv run --env-file .env pytest -m n8n
+```
+
+### Resultado del ensayo (2026-12-10)
+
+```
+conversation c_cb237608b94df412, ticket HO-000001, email in 1.00 s
+OK: the email has the urgency, the summary and the trace link
+```
+
+Con el agente en Bedrock, la misma queja recibe la respuesta de "no lo sé" y no se crea ticket, porque la llamada a Claude se rechaza.
+
 ## Hito 4 (T4.6): conversaciones de extremo a extremo
 
 Cuatro conversaciones: consulta, reserva, late check-out y queja. Se ejecutan con `scripts/manual_conversations.py`, que usa el servicio de chat real (prompts, índice, bucle, herramientas, base de datos y trazas) con la API de reservas real (sembrada, base de datos temporal) y el mock del webhook de n8n servidos en el mismo proceso. No toca ninguna base de datos fuera de la ejecución.

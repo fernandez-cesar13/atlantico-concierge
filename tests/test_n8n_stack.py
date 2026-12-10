@@ -210,3 +210,32 @@ def test_manual_daily_summary_reaches_the_manager(http: httpx.Client) -> None:
         "Preguntas sin respuesta",
     ):
         assert section in message["HTML"], f"{section!r} missing from the summary email"
+
+
+def test_complaint_in_the_chat_reaches_reception_in_under_10_s(
+    http: httpx.Client, secret: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    """T5.6 with the scripted model: chat, handoff tool, outbox, webhook, n8n and Mailpit."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "e2e_handoff.py"
+    spec = importlib.util.spec_from_file_location("e2e_handoff", path)
+    assert spec and spec.loader
+    e2e = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(e2e)
+
+    monkeypatch.setenv("N8N_BASE_URL", N8N_URL)
+    monkeypatch.setenv("HANDOFF_WEBHOOK_SECRET", secret)
+    monkeypatch.setenv("AGENT_BASE_URL", "http://localhost:8000")
+    with e2e.scripted_agent(tmp_path) as (chat, agent_base_url):
+        result = e2e.run(
+            chat,
+            http,
+            mailpit_url=MAILPIT_URL,
+            agent_base_url=agent_base_url,
+            summary=e2e.SCRIPTED_HANDOFF["summary"],
+        )
+    assert result.problems == []
+    assert result.seconds is not None
+    assert result.seconds < e2e.MAX_SECONDS

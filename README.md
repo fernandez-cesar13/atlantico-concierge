@@ -2,7 +2,7 @@
 
 A guest assistant for a fictional hotel, **Hotel Atlántico Vigo**, that answers with RAG and cites its sources, books through tools, alerts the front desk through n8n when it cannot resolve something, and is measured against 50 test cases: we know how often it is right, when it makes things up and how much each conversation costs.
 
-> Status: milestone 3. The bookings API runs, and the agent answers `POST /chat` with RAG and citations (no tools yet).
+> Status: milestone 5. The agent answers `POST /chat` with RAG, citations and tools, and n8n notifies reception of handoffs, sends the manager a daily summary and alerts on workflow failures (emails land in Mailpit).
 
 ## Requirements
 
@@ -22,21 +22,22 @@ Run `make help` to list every target. Targets that belong to later milestones ex
 ## Run the agent
 
 ```bash
+make up                                                  # bookings, n8n (5678) and Mailpit (8025) in Docker
 make ingest                                              # index data/corpus (EMBEDDING_PROVIDER)
-uv run --env-file .env uvicorn bookings.main:app --port 8001   # bookings API used by the tools
-uv run --env-file .env python scripts/mock_n8n.py              # handoff webhook mock until n8n
-uv run --env-file .env uvicorn agent.main:app --port 8000
+uv run --env-file .env uvicorn agent.main:app --host 0.0.0.0 --port 8000
 curl -s localhost:8000/chat -H 'content-type: application/json' \
   -d '{"message": "Bos días, ten aparcadoiro o hotel?"}'
 ```
 
-Outside Docker, point `BOOKINGS_BASE_URL` and `N8N_BASE_URL` at `http://localhost:8001` and `http://localhost:5678`. The agent calls the bookings API through its tools (availability, booking requests, lookups, late check-out) and posts handoffs to the webhook; undelivered handoffs wait in an outbox and are retried every minute.
+The agent still runs on the host (its image comes in milestone 8): point `BOOKINGS_BASE_URL` and `N8N_BASE_URL` at `http://localhost:8001` and `http://localhost:5678`; n8n reaches the agent at `http://host.docker.internal:8000`. Operations of n8n (import, export, failures) are in `docs/runbook.md`. The agent calls the bookings API through its tools (availability, booking requests, lookups, late check-out) and posts handoffs to the webhook; undelivered handoffs wait in an outbox and are retried every minute.
 
 Useful scripts (they read the same environment):
 
 - `scripts/ask_agent.py`: asks the manual check questions (es, en, gl and one outside the corpus) and prints reply, citations, tokens and cost.
 - `scripts/manual_conversations.py`: the 4 end-to-end conversations of milestone 4 (query, booking, late check-out, complaint) with the bookings API and the webhook mock in process; `--scripted` rehearses them without a model (see `docs/manual_checks.md`).
-- `scripts/mock_n8n.py`: stand-in for the n8n handoff webhook; checks the secret and `docs/schemas/handoff_event.schema.json`, `--fail` simulates an outage.
+- `scripts/mock_n8n.py`: stand-in for the n8n handoff webhook without Docker; checks the secret and `docs/schemas/handoff_event.schema.json`, `--fail` simulates an outage.
+- `scripts/e2e_handoff.py`: a complaint in the chat, the ticket and the email in Mailpit in under 10 s; `--scripted` runs it without a real model.
+- `make seed-demo-conversations`: yesterday's demo conversations for the manager's daily summary (`GET /internal/summary/daily`, workflow `daily_manager_summary`).
 - `scripts/calibrate_min_score.py`: prints the retrieval scores of 15 answerable and 10 unanswerable questions and suggests `RAG_MIN_SCORE`.
 
 ## LLM providers
@@ -65,7 +66,7 @@ uv run --env-file .env python scripts/check_env.py --check-bedrock
 | `eval` | Evaluation dataset, cassettes and scripts |
 | `data` | Hotel facts (source of truth) and RAG corpus |
 | `prompts` | Versioned prompts |
-| `n8n` | Exported n8n workflows |
+| `n8n` | n8n workflows (`handoff_notify`, `daily_manager_summary`, `error_alert`), SMTP template and `init.sh` of `n8n-init` |
 | `docs` | Specification (Spanish), decision log and open questions |
 
 ## License
