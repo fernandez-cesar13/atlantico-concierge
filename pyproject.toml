@@ -35,7 +35,7 @@ known-first-party = ["agent", "bookings"]
 [tool.mypy]
 plugins = ["pydantic.mypy"]
 python_version = "3.12"
-files = ["services/agent/src", "services/bookings/src"]
+files = ["services/agent/src", "services/bookings/src", "scripts"]
 mypy_path = ["services/agent/src", "services/bookings/src"]
 explicit_package_bases = true
 disallow_untyped_defs = true
