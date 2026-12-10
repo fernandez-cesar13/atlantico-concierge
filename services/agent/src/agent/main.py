@@ -27,6 +27,7 @@ from agent.api.schemas import (
 )
 from agent.core.chat import ChatError, ChatService
 from agent.core.prompts import PromptManager, hotel_name_from_facts
+from agent.observability.cost import PricingTable
 from agent.providers.factory import get_embedding_provider, get_llm_provider
 from agent.rag.retriever import Retriever
 from agent.rag.vector_store import ChromaVectorStore
@@ -54,6 +55,7 @@ def build_service(settings: Settings) -> ChatService:
         store=ConversationStore(settings.agent_db_path),
         hotel_name=hotel_name_from_facts(settings.facts_path),
         today=settings.today,
+        cost=PricingTable.load(settings.pricing_path).cost,
     )
 
 

@@ -15,6 +15,7 @@ Effort = Literal["low", "medium", "high"]
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_PROMPTS_DIR = REPO_ROOT / "prompts"
 DEFAULT_FACTS_PATH = REPO_ROOT / "data" / "hotel_facts.yaml"
+DEFAULT_PRICING_PATH = REPO_ROOT / "config" / "pricing.yaml"
 
 DEFAULT_EMBEDDING_MODEL_ID = "amazon.titan-embed-text-v2:0"
 DEFAULT_MODEL_ID = "eu.anthropic.claude-haiku-5-5"
@@ -56,6 +57,7 @@ class Settings:
     """Overrides prompts/active.yaml when set (PROMPT_VERSION)."""
     facts_path: Path = field(default=DEFAULT_FACTS_PATH)
     agent_db_path: Path = field(default=DEFAULT_AGENT_DB_PATH)
+    pricing_path: Path = field(default=DEFAULT_PRICING_PATH)
     debug_trace: bool = False
     fixed_today: date | None = None
     """FIXED_TODAY: the date the agent believes it is (docs/decisions.md D-009)."""
@@ -96,6 +98,7 @@ class Settings:
             prompt_version=os.environ.get("PROMPT_VERSION") or None,
             facts_path=Path(os.environ.get("HOTEL_FACTS_PATH") or DEFAULT_FACTS_PATH),
             agent_db_path=Path(os.environ.get("AGENT_DB_PATH") or DEFAULT_AGENT_DB_PATH),
+            pricing_path=Path(os.environ.get("PRICING_PATH") or DEFAULT_PRICING_PATH),
             debug_trace=_bool_env("DEBUG_TRACE", False),
             fixed_today=_date_env("FIXED_TODAY"),
         )

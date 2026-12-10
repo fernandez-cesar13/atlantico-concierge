@@ -12,9 +12,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from agent.core.chat import ChatService
+from agent.core.chat import ChatService, CostFunction
 from agent.core.prompts import PromptManager
 from agent.main import create_app
+from agent.observability.cost import PricingTable
 from agent.providers.base import (
     LLMError,
     LLMMessage,
@@ -103,6 +104,7 @@ def make_client(
         debug: bool = True,
         max_turns: int = 30,
         prompts: PromptManager | None = None,
+        cost: CostFunction | None = None,
     ) -> tuple[TestClient, ScriptedLLM, ChatService]:
         llm = ScriptedLLM(reply)
         service = ChatService(
@@ -113,6 +115,7 @@ def make_client(
             hotel_name="Hotel Atlántico Vigo",
             today=lambda: TODAY,
             max_turns=max_turns,
+            cost=cost,
         )
         client = TestClient(create_app(Settings(debug_trace=debug), service))
         client.__enter__()
@@ -333,3 +336,28 @@ def test_health_and_config(make_client: Callable[..., tuple]) -> None:
     assert config["model_id"] == "scripted-model"
     assert config["rag_top_k"] == 5
     assert not any("key" in name for name in config)
+
+
+def test_turn_cost_is_in_the_trace_and_in_debug(
+    make_client: Callable[..., tuple], tmp_path: Path
+) -> None:
+    """T3.5 with fictitious prices: 1,500 x 2 / 1M + 60 x 10 / 1M = 0.0036 USD."""
+    pricing = tmp_path / "pricing.yaml"
+    pricing.write_text(
+        "checked_on: 2026-01-01\nmodels:\n  scripted-model:\n"
+        "    input_per_million: 2.0\n    output_per_million: 10.0\n",
+        encoding="utf-8",
+    )
+    client, _, service = make_client(cost=PricingTable.load(pricing).cost)
+    body = client.post("/chat", json={"message": PARKING_Q}).json()
+    assert body["debug"]["cost_usd"] == pytest.approx(0.0036)
+    (trace,) = service.store.traces(body["conversation_id"])
+    assert trace["cost_usd"] == pytest.approx(0.0036)
+
+
+def test_failed_turn_has_no_cost(make_client: Callable[..., tuple], tmp_path: Path) -> None:
+    def fail(request: LLMRequest) -> LLMResponse:
+        raise LLMError("boom", provider="scripted")
+
+    client, _, _ = make_client(fail, cost=lambda model_id, usage: 1.0)
+    assert client.post("/chat", json={"message": PARKING_Q}).json()["debug"]["cost_usd"] is None
