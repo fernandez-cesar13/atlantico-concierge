@@ -24,8 +24,9 @@ def _load() -> ModuleType:
 calibrate = _load()
 
 
-def test_question_set_is_15_answerable_and_10_unanswerable() -> None:
-    assert len(calibrate.ANSWERABLE) == 15
+def test_question_set_is_19_answerable_and_10_unanswerable() -> None:
+    # 15 of milestone 2 plus 4 of the neighbourhood guide from the manual test of 2026-12-10.
+    assert len(calibrate.ANSWERABLE) == 19
     assert len(calibrate.UNANSWERABLE) == 10
     for group in (calibrate.ANSWERABLE, calibrate.UNANSWERABLE):
         assert {question.lang for question in group} == {"es", "en", "gl"}
@@ -53,3 +54,10 @@ def test_main_reports_an_empty_index(
     monkeypatch.setenv("CHROMA_PATH", str(tmp_path))
     assert calibrate.main([]) == 2
     assert "make ingest" in capsys.readouterr().err
+
+
+def test_a_candidate_never_rounds_above_the_score_it_comes_from() -> None:
+    # Rounded to 0.503, a score of 0.5026 would fall below its own threshold and be lost.
+    suggestion = calibrate.suggest_threshold([0.5026, 0.7], [0.3, 0.6])
+    assert suggestion.threshold <= 0.5026
+    assert suggestion.correct == 3

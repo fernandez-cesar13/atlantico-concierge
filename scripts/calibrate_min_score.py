@@ -11,6 +11,7 @@ in docs/decisions.md and .env.example.
 
 import argparse
 import io
+import math
 import sys
 from dataclasses import dataclass
 
@@ -28,7 +29,7 @@ class Question:
     answerable: bool
 
 
-# The 15 answerable questions are those of the live retrieval test of milestone 2.
+# The first 15 answerable questions are those of the live retrieval test of milestone 2.
 ANSWERABLE = [
     Question("es", "¿Cuánto cuesta dejar el coche en el garaje del hotel?", True),
     Question("es", "¿Puedo llevar a mi perro al hotel?", True),
@@ -45,6 +46,11 @@ ANSWERABLE = [
     Question("gl", "Que fago se esquezo algo no hotel?", True),
     Question("gl", "Podo cargar o meu coche eléctrico no garaxe?", True),
     Question("gl", "Canto custa por noite a habitación familiar?", True),
+    # Neighbourhood guide, from the manual test of 2026-12-10 (short, vague, cross-lingual).
+    Question("en", "Are there any good restaurants nearby?", True),
+    Question("en", "What neighbourhoods are close to the hotel?", True),
+    Question("es", "¿Qué barrios hay cerca del hotel?", True),
+    Question("es", "¿Hay buenos restaurantes cerca del hotel?", True),
 ]
 
 # Not covered by data/corpus (checked with grep): near misses and out-of-domain questions.
@@ -89,7 +95,8 @@ def suggest_threshold(answerable: list[float], unanswerable: list[float]) -> Sug
             score < threshold for score in unanswerable
         )
 
-    candidates = sorted({round(score, 3) for score in answerable + unanswerable})
+    # Rounded down, so a candidate never lands above the score it comes from.
+    candidates = sorted({math.floor(score * 1000) / 1000 for score in answerable + unanswerable})
     best = max(candidates, key=lambda threshold: (correct(threshold), -threshold))
     return Suggestion(best, False, correct(best), total)
 
