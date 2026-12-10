@@ -13,7 +13,6 @@ import argparse
 import io
 import os
 import sys
-import time
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -30,6 +29,9 @@ from botocore.exceptions import (
     TokenRetrievalError,
     UnauthorizedSSOTokenError,
 )
+
+from agent.providers.base import LLMError, LLMMessage, LLMRequest, TextBlock
+from agent.providers.bedrock import BedrockProvider
 
 LLM_PROVIDERS = ("bedrock", "openai", "azure_openai", "fake")
 EMBEDDING_PROVIDERS = ("bedrock", "local", "fake")
@@ -115,45 +117,49 @@ def check_variables(env: Mapping[str, str], check_bedrock: bool = False) -> list
 def default_client_factory(region: str, profile: str | None) -> Any:
     session = boto3.Session(profile_name=profile, region_name=region)
     # One attempt only: this is a diagnostic, a retry would hide the real error.
-    return session.client("bedrock-runtime", config=Config(retries={"max_attempts": 1}))
+    return session.client("bedrock-runtime", config=Config(retries={"total_max_attempts": 1}))
 
 
 def check_bedrock(env: Mapping[str, str], client_factory: ClientFactory) -> str:
-    """Make one short Converse call and return a report; raise on failure."""
+    """Make one short Converse call through BedrockProvider and return a report.
+
+    Raises LLMError (wrapping the AWS error) or BotoCoreError on failure.
+    """
     region = env["AWS_REGION"]
     model_id = env["BEDROCK_MODEL_ID"]
     profile = env.get("AWS_PROFILE") or None
-    client = client_factory(region, profile)
-    started = time.perf_counter()
-    response = client.converse(
-        modelId=model_id,
-        messages=[{"role": "user", "content": [{"text": CHECK_PROMPT}]}],
-        # No temperature, top_p or top_k: Haiku 5.5 rejects them (Q-012).
-        inferenceConfig={"maxTokens": 20},
-        additionalModelRequestFields={
-            "thinking": {"type": "disabled"},
-            "output_config": {"effort": "low"},
-        },
+    provider = BedrockProvider(
+        model_id,
+        region,
+        effort="low",
+        client=client_factory(region, profile),
+        max_attempts=1,  # a diagnostic: a retry would hide the real error
     )
-    elapsed_ms = round((time.perf_counter() - started) * 1000)
-    blocks = response.get("output", {}).get("message", {}).get("content", [])
-    reply = " ".join(block["text"].strip() for block in blocks if "text" in block)
-    usage = response.get("usage", {})
+    # Thinking disabled and no temperature (Q-012): BedrockProvider takes care of both.
+    response = provider.generate(
+        LLMRequest(
+            system="",
+            messages=[LLMMessage(role="user", content=[TextBlock(text=CHECK_PROMPT)])],
+            max_tokens=20,
+        )
+    )
     return "\n".join(
         [
             f"model: {model_id}",
             f"region: {region}",
             f"credentials: profile {profile}" if profile else "credentials: default chain",
-            f"reply: {reply}",
-            f"stop_reason: {response.get('stopReason')}",
-            f"tokens: in {usage.get('inputTokens')}, out {usage.get('outputTokens')}",
-            f"latency_ms: {response.get('metrics', {}).get('latencyMs', elapsed_ms)}",
+            f"reply: {response.text.strip()}",
+            f"stop_reason: {response.stop_reason}",
+            f"tokens: in {response.usage.input_tokens}, out {response.usage.output_tokens}",
+            f"latency_ms: {response.latency_ms}",
         ]
     )
 
 
-def explain_error(error: Exception) -> str:
+def explain_error(error: BaseException) -> str:
     """Turn an AWS error into a message that says what to do next."""
+    if isinstance(error, LLMError) and error.__cause__ is not None:
+        return explain_error(error.__cause__)
     if isinstance(error, ProfileNotFound):
         return f"{error}. Set AWS_PROFILE to a profile listed by `aws configure list-profiles`."
     if isinstance(error, NoCredentialsError):
@@ -206,7 +212,7 @@ def main(
         return 0
     try:
         report = check_bedrock(environment, client_factory)
-    except (BotoCoreError, ClientError) as error:
+    except (BotoCoreError, ClientError, LLMError) as error:
         print(f"Bedrock check failed: {explain_error(error)}", file=sys.stderr)
         return 2
     print("Bedrock check: ok")

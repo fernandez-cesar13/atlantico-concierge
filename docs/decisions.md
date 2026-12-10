@@ -89,3 +89,12 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 - Decisión: Claude Haiku 5.5 para los dos, con el perfil geográfico de la UE `eu.anthropic.claude-haiku-5-5` y `AWS_REGION=eu-west-1` (Q-010). El juez se llama sin parámetros de muestreo y sin prefill; obtiene JSON por instrucciones y validación con reintento (Q-012). La reproducibilidad del juez se apoya en los cassettes del `FakeProvider` y en la calibración manual de 10 casos de la sección 10.2.
 - Consecuencias (positivas y negativas): no hace falta investigar ni habilitar otro modelo, una sola política IAM y un coste despreciable; los datos se quedan en regiones de la UE. A cambio, el juez es del mismo modelo que el agente (riesgo de sesgo de autoevaluación) y sus puntuaciones pueden variar entre ejecuciones reales.
 - Cómo se revisaría: si la calibración da un acuerdo menor del 80 % tras ajustar la rúbrica, o la variación entre ejecuciones cambia el resultado de alguna métrica, se evalúa un juez de nivel superior.
+
+## D-012 Capa LLM: `tenacity` para los reintentos y cassettes por hash de la petición
+- Fecha: 2026-12-10.
+- Contexto: T3.1 pide reintentos ante throttling con un límite de 3 y un `FakeProvider` que reproduzca respuestas grabadas, para que la CI no llame a Bedrock. Q-012 obliga además a desactivar el thinking, a no enviar `temperature` a Haiku 5.5 y a conservar intactos los bloques de razonamiento.
+- Opciones consideradas: reintentos de botocore (modo `standard` o `adaptive`) frente a `tenacity`; cassettes por hash de la petición frente a respuestas guionizadas en cada test.
+- Decisión: `tenacity` (la nombra T3.1) con 3 intentos en total, espera exponencial con jitter y solo para errores transitorios (`ThrottlingException`, `ServiceUnavailableException`, `ModelNotReadyException`); los reintentos de botocore se desactivan (`total_max_attempts=1`) para que el límite sea uno solo. Los cassettes son `eval/cassettes/<hash>.json`, con hash SHA-256 de todo lo que ve el modelo (sin `metadata`), y también guardan errores. `BedrockProvider` rechaza cualquier id que no empiece por `eu.`.
+- Consecuencias (positivas y negativas): una sola política de reintentos, visible en los logs (`llm.retry`), y CI sin red. A cambio, cualquier cambio en el prompt, el historial o los fragmentos cambia el hash y obliga a regrabar los cassettes afectados.
+- Cómo se revisaría: si regrabar resulta costoso en el Hito 7, se normaliza la petición antes del hash (por ejemplo, sin la fecha) o se pasa a cassettes por caso de evaluación.
+
