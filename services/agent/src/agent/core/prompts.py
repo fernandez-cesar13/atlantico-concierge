@@ -9,7 +9,7 @@ values that change per turn travel in the user message, never in the system prom
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -18,6 +18,7 @@ import yaml
 
 SYSTEM_FILE = "system.md"
 REFUSALS_FILE = "refusal_templates.md"
+TOOLS_FILE = "tools.md"
 ACTIVE_FILE = "active.yaml"
 FALLBACK_LANGUAGE = "en"
 
@@ -25,6 +26,7 @@ LANGUAGE_NAMES = {"es": "Spanish (es)", "en": "English (en)", "gl": "Galician (g
 
 _PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
 _SECTION = re.compile(r"^## ([a-z]{2})\s*$", flags=re.MULTILINE)
+_TOOL_SECTION = re.compile(r"^## ([a-z_]+)\s*$", flags=re.MULTILINE)
 
 
 class PromptError(ValueError):
@@ -40,8 +42,8 @@ def render(template: str, values: dict[str, str]) -> str:
     return _PLACEHOLDER.sub(lambda match: values[match.group(1)], template)
 
 
-def _parse_sections(text: str) -> dict[str, str]:
-    matches = list(_SECTION.finditer(text))
+def _parse_sections(text: str, pattern: re.Pattern[str] = _SECTION) -> dict[str, str]:
+    matches = list(pattern.finditer(text))
     sections: dict[str, str] = {}
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
@@ -54,6 +56,8 @@ class PromptSet:
     version: str
     system_template: str
     refusals: dict[str, str]
+    tools: dict[str, str] = field(default_factory=dict)
+    """Tool descriptions from ``tools.md`` (``## tool_name`` sections), spec 8.1."""
 
     def render_system(self, *, hotel_name: str, today: date, language: str) -> str:
         return render(
@@ -97,10 +101,17 @@ class PromptManager:
         refusals = _parse_sections((folder / REFUSALS_FILE).read_text(encoding="utf-8"))
         if FALLBACK_LANGUAGE not in refusals:
             raise PromptError(f"{folder / REFUSALS_FILE} needs a '## {FALLBACK_LANGUAGE}' section")
+        tools_path = folder / TOOLS_FILE
+        tools = (
+            _parse_sections(tools_path.read_text(encoding="utf-8"), _TOOL_SECTION)
+            if tools_path.is_file()
+            else {}
+        )
         return PromptSet(
             version=chosen,
             system_template=(folder / SYSTEM_FILE).read_text(encoding="utf-8"),
             refusals=refusals,
+            tools=tools,
         )
 
 
