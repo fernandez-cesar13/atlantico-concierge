@@ -220,3 +220,9 @@ def test_cited_documents_must_exist_in_the_corpus(cases: list[EvalCase]) -> None
     index = _index(cases, "factual_gl_parking_01")
     changed = _replace(cases, index, **{"expect.citations.doc_ids": ["parking"]})
     assert any("'parking'" in error for error in validate_dataset(changed))
+
+
+def test_reset_bookings_false_is_not_supported(cases: list[EvalCase]) -> None:
+    """Every case runs against a freshly seeded API (docs/open_questions.md Q-033)."""
+    changed = _replace(cases, 0, **{"setup.reset_bookings": False})
+    assert any("reset_bookings" in error for error in validate_dataset(changed))

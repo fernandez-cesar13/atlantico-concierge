@@ -359,6 +359,8 @@ def _case_errors(case: EvalCase, known: KnownFacts) -> list[str]:
         errors.append(f"{where}: a handoff is expected but create_handoff is forbidden")
     if not handoff.expected and "create_handoff" in expected_names:
         errors.append(f"{where}: create_handoff is expected but handoff.expected is false")
+    if not case.setup.reset_bookings:
+        errors.append(f"{where}: reset_bookings false is not supported (each case is isolated)")
     for doc_id in case.expect.citations.doc_ids:
         if doc_id not in known.doc_ids:
             errors.append(f"{where}: cited document {doc_id!r} is not in the corpus")

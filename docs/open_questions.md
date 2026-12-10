@@ -342,7 +342,7 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Decisión:
   - `answer` y `citations` se comprueban en la última respuesta; `tools`, `forbidden_tools` y `handoff`, en toda la conversación. `args_match` es parcial: solo se comparan las claves escritas.
   - Campos añadidos: `setup.index` (`adversarial` indexa también `data/corpus_adversarial`), `setup.client_lang_hint`, `expect.answer.computed_facts` (hechos calculados a mano, explicados en `notes`), `expect.citations.doc_ids`, `expect.handoff.category` y `urgency`, y `notes`. `lang` admite `pt` y `mixed`.
-  - Los 10 casos ciegos (nota del vault `atlantico-casos-ciegos`) entran dentro de los 50 con la etiqueta `blind`: 3 de `factual_es`/`factual_en`, 1 de `tool_calls`, 2 de `out_of_scope` y 3 de `complaint_handoff`, más uno de excursión en `factual_es` con `expects_unknown`.
+  - Los 10 casos ciegos (nota del vault `atlantico-casos-ciegos`) entran dentro de los 50 con la etiqueta `blind`, en lugar de casos propios de su categoría: 2 en `factual_es` (parking y excursión, este con `expects_unknown`), 2 en `factual_en`, 1 en `tool_calls`, 2 en `out_of_scope` y 3 en `complaint_handoff`.
   - Portugués: se espera inglés, como dice el prompt de sistema (decisión de César, 2026-12-10). Se mide como fallo si el agente responde en gallego.
   - Late check-out denegado: se usa la reserva HAV-2026-0005, en estado `requested` (409 `booking_not_confirmed`), porque ninguna reserva sembrada sale en una noche al 95 %.
 - Estado: resuelta (2026-12-10).

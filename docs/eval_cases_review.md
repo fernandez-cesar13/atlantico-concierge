@@ -711,7 +711,7 @@ Idioma del huésped: es, respuesta esperada en: es, hoy: 2026-12-14, etiquetas: 
 
 - Debe incluir (calculado): ["HAV-2026-0041"]
 - Herramienta: `check_availability` con {"check_in": "2026-12-20", "check_out": "2026-12-23", "adults": 2}
-- Herramienta: `create_booking_request` con {"check_in": "2026-12-20", "check_out": "2026-12-23", "adults": 2, "room_type": "STD", "rate_plan": "room_only", "accepted_cancellation_policy": true, "guest": {"last_name": "Pereira", "email": "marta@example.com"}}
+- Herramienta: `create_booking_request` con {"check_in": "2026-12-20", "check_out": "2026-12-23", "adults": 2, "room_type": "STD", "rate_plan": "room_only", "accepted_cancellation_policy": true, "guest": {"first_name": "Marta", "last_name": "Pereira", "email": "marta@example.com", "language": "es"}}
 - Derivación a recepción: no
 
 Notas: Reserva completa en dos turnos con confirmación (Q-024). La siembra tiene 40 reservas, así que la nueva solicitud es HAV-2026-0041.
