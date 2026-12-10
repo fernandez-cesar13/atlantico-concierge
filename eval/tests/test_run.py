@@ -225,3 +225,21 @@ def test_the_run_scores_each_case_and_writes_summary_json(recorded: Path, tmp_pa
     assert summary["run"]["mode"] == "replay"
     assert summary["run"]["prompt_version"] == "v1"
     assert set(summary["by_category"]) == {str(result["category"]) for result in results}
+    assert "| Categoría | Casos |" in (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert (tmp_path / "latest.md").is_file()
+
+
+def test_tool_arguments_are_scored_as_sent_while_traces_stay_redacted(tmp_path: Path) -> None:
+    """Names and emails are redacted in traces (spec 8.5) but args_match needs them."""
+    results = run_eval(
+        RunConfig(
+            ids=["tool_late_checkout_fee_01", "multi_turn_booking_01"],
+            mode="live",
+            provider="oracle",
+            embedding_provider="fake",
+            out=tmp_path,
+        )
+    ).results
+    assert all(result["checks"]["tools"]["ok"] for result in results)  # type: ignore[index]
+    trace = (tmp_path / "traces" / "multi_turn_booking_01.json").read_text(encoding="utf-8")
+    assert "marta@example.com" not in trace

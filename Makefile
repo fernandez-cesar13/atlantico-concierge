@@ -63,11 +63,12 @@ eval: ## Run the 50 cases against the live provider of ENV_FILE (costs money; TA
 eval-record: ## Record cassettes and embeddings against the live provider (costs money; TAGS)
 	$(UV) run $(ENV_FILE_ARG) python -m eval.run --record $(EVAL_ARGS)
 
-eval-readme: ## Update the results table in README.md
-	$(call not_implemented,M7)
+eval-readme: ## Put the newest full run (RUN=eval/results/<dir> for another) in README.md
+	$(UV) run python -m eval.report readme $(if $(RUN),--run $(RUN))
 
-eval-compare: ## Compare two evaluation runs
-	$(call not_implemented,M7)
+eval-compare: ## Compare the newest full runs of two prompt versions: make eval-compare A=v1 B=v2
+	@test -n "$(A)" -a -n "$(B)" || { echo "usage: make eval-compare A=v1 B=v2" >&2; exit 2; }
+	$(UV) run python -m eval.report compare $(A) $(B)
 
 N8N_EXPORT_DIR := /home/node/export/workflows
 

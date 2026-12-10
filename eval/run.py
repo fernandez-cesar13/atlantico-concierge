@@ -43,6 +43,7 @@ from eval.harness import AgentConfig, Indexes, run_case
 from eval.judge import Judge, write_calibration_sheet
 from eval.metrics import score_case, summarize
 from eval.oracle import OracleProvider
+from eval.report import write_report
 
 Mode = Literal["live", "record", "replay"]
 RESULTS_DIR = REPO_ROOT / "eval" / "results"
@@ -248,6 +249,7 @@ def _write(out: Path, results: list[dict[str, Any]], summary: dict[str, Any]) ->
     (out / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
+    write_report(out, summary, results)
 
 
 def build_parser() -> argparse.ArgumentParser:
