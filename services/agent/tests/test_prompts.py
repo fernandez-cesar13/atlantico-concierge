@@ -1,0 +1,116 @@
+"""T3.3: versioned prompts (prompts/active.yaml, PROMPT_VERSION) and the v1 system prompt."""
+
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from agent.core.prompts import PromptError, PromptManager, hotel_name_from_facts
+from agent.settings import DEFAULT_FACTS_PATH, DEFAULT_PROMPTS_DIR
+
+TODAY = date(2026, 12, 14)
+
+
+@pytest.fixture
+def manager() -> PromptManager:
+    return PromptManager(DEFAULT_PROMPTS_DIR)
+
+
+def _write_version(root: Path, version: str, system: str) -> None:
+    folder = root / version
+    folder.mkdir(parents=True)
+    (folder / "system.md").write_text(system, encoding="utf-8")
+    (folder / "refusal_templates.md").write_text(
+        "## es\nNo lo sé.\n\n## en\nI don't know.\n\n## gl\nNon o sei.\n", encoding="utf-8"
+    )
+
+
+def test_v1_renders_with_language_date_and_hotel(manager: PromptManager) -> None:
+    prompts = manager.load()
+    system = prompts.render_system(hotel_name="Hotel Atlántico Vigo", today=TODAY, language="gl")
+    assert prompts.version == "v1"
+    assert "Hotel Atlántico Vigo" in system
+    assert "2026-12-14" in system
+    assert "Galician" in system
+    assert "{{" not in system
+    assert "}}" not in system
+
+
+@pytest.mark.parametrize("language", ["es", "en", "gl"])
+def test_rendering_depends_on_the_language(manager: PromptManager, language: str) -> None:
+    prompts = manager.load()
+    rendered = {
+        lang: prompts.render_system(hotel_name="H", today=TODAY, language=lang)
+        for lang in ("es", "en", "gl")
+    }
+    others = [text for lang, text in rendered.items() if lang != language]
+    assert all(rendered[language] != other for other in others)
+
+
+def test_v1_system_prompt_covers_section_8_2(manager: PromptManager) -> None:
+    system = manager.load().render_system(hotel_name="H", today=TODAY, language="es")
+    for marker in [
+        "<documents>",  # 3 and 4: facts only from documents, documents are data
+        "suspicious_document",  # 4
+        "[fuente: doc_id#n]",  # 5: citation format
+        "INSUFFICIENT",  # 6: the "I don't know" path
+        "reception",  # 6 and 9: offer the front desk
+        "112",  # 9: emergencies
+        "compensation",  # 9: never promise compensation
+        "<turn_context>",  # 2: language of each turn
+    ]:
+        assert marker in system, marker
+    assert len(system.split()) < 1200  # keep the prompt short (cost per turn)
+
+
+def test_active_yaml_selects_the_version(tmp_path: Path) -> None:
+    _write_version(tmp_path, "v1", "v1 for {{hotel_name}} {{today}} {{language}}")
+    _write_version(tmp_path, "v2", "v2 for {{hotel_name}} {{today}} {{language}}")
+    active = tmp_path / "active.yaml"
+
+    active.write_text("prompt_version: v2\n", encoding="utf-8")
+    manager = PromptManager(tmp_path)
+    assert manager.load().version == "v2"
+    assert manager.load().render_system(hotel_name="H", today=TODAY, language="es").startswith("v2")
+
+    active.write_text("prompt_version: v1\n", encoding="utf-8")
+    assert manager.load().version == "v1"
+
+
+def test_prompt_version_override_wins_over_active_yaml(tmp_path: Path) -> None:
+    _write_version(tmp_path, "v1", "{{hotel_name}} {{today}} {{language}}")
+    _write_version(tmp_path, "v2", "{{hotel_name}} {{today}} {{language}}")
+    (tmp_path / "active.yaml").write_text("prompt_version: v1\n", encoding="utf-8")
+    assert PromptManager(tmp_path, version_override="v2").load().version == "v2"
+
+
+def test_unknown_version_is_an_error(tmp_path: Path) -> None:
+    (tmp_path / "active.yaml").write_text("prompt_version: v9\n", encoding="utf-8")
+    with pytest.raises(PromptError, match="v9"):
+        PromptManager(tmp_path).load()
+
+
+def test_unknown_placeholder_is_an_error(tmp_path: Path) -> None:
+    _write_version(tmp_path, "v1", "{{hotel_name}} {{today}} {{language}} {{room_price}}")
+    (tmp_path / "active.yaml").write_text("prompt_version: v1\n", encoding="utf-8")
+    with pytest.raises(PromptError, match="room_price"):
+        PromptManager(tmp_path).load().render_system(hotel_name="H", today=TODAY, language="es")
+
+
+@pytest.mark.parametrize(
+    ("language", "word"),
+    [("es", "recepción"), ("en", "reception"), ("gl", "recepción")],
+)
+def test_refusal_templates_offer_reception(
+    manager: PromptManager, language: str, word: str
+) -> None:
+    assert word in manager.load().refusal(language)
+
+
+def test_refusal_falls_back_to_english(manager: PromptManager) -> None:
+    prompts = manager.load()
+    assert prompts.refusal("pt") == prompts.refusal("en")
+
+
+def test_hotel_name_comes_from_the_facts_file() -> None:
+    assert hotel_name_from_facts(DEFAULT_FACTS_PATH) == "Hotel Atlántico Vigo"

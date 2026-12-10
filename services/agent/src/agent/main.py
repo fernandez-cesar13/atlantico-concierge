@@ -1,0 +1,148 @@
+"""FastAPI app of the agent: ``uvicorn agent.main:app --port 8000`` (docs/spec.md 7.2).
+
+Settings come from the environment (load .env with ``uv run --env-file .env``). The index must
+exist (``make ingest``) with the same embedding provider.
+"""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+import agent
+from agent.api.schemas import (
+    ChatRequest,
+    ChatResponse,
+    CitationOut,
+    ConfigResponse,
+    DebugOut,
+    ErrorBody,
+    ErrorResponse,
+    HandoffOut,
+    HealthResponse,
+    RetrievalOut,
+)
+from agent.core.chat import ChatError, ChatService
+from agent.core.prompts import PromptManager, hotel_name_from_facts
+from agent.observability.cost import PricingTable
+from agent.providers.factory import get_embedding_provider, get_llm_provider
+from agent.rag.retriever import Retriever
+from agent.rag.vector_store import ChromaVectorStore
+from agent.settings import Settings
+from agent.storage.db import ConversationStore
+
+
+@dataclass
+class AppState:
+    settings: Settings
+    service: ChatService
+
+
+def build_service(settings: Settings) -> ChatService:
+    """Wire the real components from settings (index, providers, prompts and database)."""
+    store = ChromaVectorStore.open(
+        settings.chroma_path,
+        get_embedding_provider(settings),
+        collection=settings.chroma_collection,
+    )
+    return ChatService(
+        retriever=Retriever.from_settings(store, settings),
+        llm=get_llm_provider(settings),
+        prompts=PromptManager(settings.prompts_dir, settings.prompt_version),
+        store=ConversationStore(settings.agent_db_path),
+        hotel_name=hotel_name_from_facts(settings.facts_path),
+        today=settings.today,
+        cost=PricingTable.load(settings.pricing_path).cost,
+    )
+
+
+def _error(status_code: int, code: str, message: str, details: dict[str, object]) -> JSONResponse:
+    body = ErrorResponse(error=ErrorBody(code=code, message=message, details=details))
+    return JSONResponse(status_code=status_code, content=body.model_dump(mode="json"))
+
+
+def create_app(settings: Settings | None = None, service: ChatService | None = None) -> FastAPI:
+    """The app; tests pass ``settings`` and a ready ``service`` with fake components."""
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        resolved = settings or Settings.from_env()
+        app.state.agent = AppState(resolved, service or build_service(resolved))
+        yield
+
+    app = FastAPI(title="Atlantico Concierge agent", version=agent.__version__, lifespan=lifespan)
+
+    @app.exception_handler(ChatError)
+    async def chat_error(request: Request, error: ChatError) -> JSONResponse:
+        return _error(error.status_code, error.code, error.message, error.details)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
+        problems = [
+            {"field": ".".join(str(part) for part in item["loc"][1:]), "message": item["msg"]}
+            for item in error.errors()
+        ]
+        return _error(422, "validation_error", "invalid request body", {"errors": problems})
+
+    @app.post(
+        "/chat",
+        response_model=ChatResponse,
+        responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
+    )
+    def chat(body: ChatRequest, request: Request) -> JSONResponse:
+        state: AppState = request.app.state.agent
+        result = state.service.handle(body.message, body.conversation_id, body.client_lang_hint)
+        response = ChatResponse(
+            conversation_id=result.conversation_id,
+            turn=result.turn,
+            reply=result.reply,
+            language=result.language,
+            citations=[CitationOut(**c.model_dump()) for c in result.citations],
+            handoff=HandoffOut(),
+            needs_clarification=False,
+            debug=DebugOut(
+                trace_id=result.trace_id,
+                prompt_version=result.prompt_version,
+                tools_called=result.tools_called,
+                retrieval=[
+                    RetrievalOut(chunk_id=r.chunk_id, score=r.score) for r in result.retrieval
+                ],
+                context_status=result.context_status,
+                flags=result.flags,
+                tokens_in=result.tokens_in,
+                tokens_out=result.tokens_out,
+                cost_usd=result.cost_usd,
+                latency_ms=result.latency_ms,
+            ),
+        )
+        content = response.model_dump(mode="json")
+        if not state.settings.debug_trace:
+            content.pop("debug")
+        return JSONResponse(content=content)
+
+    @app.get("/health", response_model=HealthResponse)
+    def health() -> HealthResponse:
+        return HealthResponse()
+
+    @app.get("/config", response_model=ConfigResponse)
+    def config(request: Request) -> ConfigResponse:
+        state: AppState = request.app.state.agent
+        current = state.settings
+        return ConfigResponse(
+            version=agent.__version__,
+            llm_provider=current.llm_provider,
+            model_id=state.service.llm.model_id,
+            embedding_provider=current.embedding_provider,
+            prompt_version=state.service.prompts.active_version(),
+            rag_top_k=state.service.retriever.top_k,
+            rag_min_score=state.service.retriever.min_score,
+            debug_trace=current.debug_trace,
+        )
+
+    return app
+
+
+app = create_app()

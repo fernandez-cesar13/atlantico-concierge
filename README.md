@@ -2,7 +2,7 @@
 
 A guest assistant for a fictional hotel, **Hotel Atlántico Vigo**, that answers with RAG and cites its sources, books through tools, alerts the front desk through n8n when it cannot resolve something, and is measured against 50 test cases: we know how often it is right, when it makes things up and how much each conversation costs.
 
-> Status: milestone 0 (repository foundations). Nothing runs yet beyond linting and tests.
+> Status: milestone 3. The bookings API runs, and the agent answers `POST /chat` with RAG and citations (no tools yet).
 
 ## Requirements
 
@@ -18,6 +18,37 @@ make lint test
 ```
 
 Run `make help` to list every target. Targets that belong to later milestones exit with an explicit "not implemented yet" message.
+
+## Run the agent
+
+```bash
+make ingest                                              # index data/corpus (EMBEDDING_PROVIDER)
+uv run --env-file .env uvicorn agent.main:app --port 8000
+curl -s localhost:8000/chat -H 'content-type: application/json' \
+  -d '{"message": "Bos días, ten aparcadoiro o hotel?"}'
+```
+
+Useful scripts (they read the same environment):
+
+- `scripts/ask_agent.py`: asks the manual check questions (es, en, gl and one outside the corpus) and prints reply, citations, tokens and cost.
+- `scripts/calibrate_min_score.py`: prints the retrieval scores of 15 answerable and 10 unanswerable questions and suggests `RAG_MIN_SCORE`.
+
+## LLM providers
+
+`LLM_PROVIDER` selects the model behind the agent:
+
+| Provider | How it is tested |
+|---|---|
+| `bedrock` (default): Claude Haiku 5.5 through the Converse API, EU inference profile `eu.anthropic.claude-haiku-5-5` | Unit tests with botocore stubs; live check with `scripts/check_env.py --check-bedrock` |
+| `openai`: Chat Completions with tools | **Simulated HTTP only** (shared contract tests), never called live |
+| `azure_openai`: same adapter with an Azure OpenAI deployment | **Simulated HTTP only** (shared contract tests), never called live |
+| `fake`: replays recorded responses from `eval/cassettes` | Used by the tests and CI |
+
+Check the environment, and optionally make one tiny Bedrock call:
+
+```bash
+uv run --env-file .env python scripts/check_env.py --check-bedrock
+```
 
 ## Repository layout
 

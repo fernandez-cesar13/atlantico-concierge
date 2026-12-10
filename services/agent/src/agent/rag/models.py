@@ -23,6 +23,11 @@ class Chunk(BaseModel):
     suspicious: bool = False
     suspicious_reason: str = ""
 
+    @property
+    def body(self) -> str:
+        """The text without the "Title > Section" header that chunking puts first."""
+        return self.text.split("\n\n", 1)[-1]
+
 
 class ScoredChunk(BaseModel):
     """A chunk returned by a query, with its cosine similarity to the query (higher is closer)."""

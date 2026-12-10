@@ -89,3 +89,28 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 - Decisión: Claude Haiku 5.5 para los dos, con el perfil geográfico de la UE `eu.anthropic.claude-haiku-5-5` y `AWS_REGION=eu-west-1` (Q-010). El juez se llama sin parámetros de muestreo y sin prefill; obtiene JSON por instrucciones y validación con reintento (Q-012). La reproducibilidad del juez se apoya en los cassettes del `FakeProvider` y en la calibración manual de 10 casos de la sección 10.2.
 - Consecuencias (positivas y negativas): no hace falta investigar ni habilitar otro modelo, una sola política IAM y un coste despreciable; los datos se quedan en regiones de la UE. A cambio, el juez es del mismo modelo que el agente (riesgo de sesgo de autoevaluación) y sus puntuaciones pueden variar entre ejecuciones reales.
 - Cómo se revisaría: si la calibración da un acuerdo menor del 80 % tras ajustar la rúbrica, o la variación entre ejecuciones cambia el resultado de alguna métrica, se evalúa un juez de nivel superior.
+
+## D-012 Capa LLM: `tenacity` para los reintentos y cassettes por hash de la petición
+- Fecha: 2026-12-10.
+- Contexto: T3.1 pide reintentos ante throttling con un límite de 3 y un `FakeProvider` que reproduzca respuestas grabadas, para que la CI no llame a Bedrock. Q-012 obliga además a desactivar el thinking, a no enviar `temperature` a Haiku 5.5 y a conservar intactos los bloques de razonamiento.
+- Opciones consideradas: reintentos de botocore (modo `standard` o `adaptive`) frente a `tenacity`; cassettes por hash de la petición frente a respuestas guionizadas en cada test.
+- Decisión: `tenacity` (la nombra T3.1) con 3 intentos en total, espera exponencial con jitter y solo para errores transitorios (`ThrottlingException`, `ServiceUnavailableException`, `ModelNotReadyException`); los reintentos de botocore se desactivan (`total_max_attempts=1`) para que el límite sea uno solo. Los cassettes son `eval/cassettes/<hash>.json`, con hash SHA-256 de todo lo que ve el modelo (sin `metadata`), y también guardan errores. `BedrockProvider` rechaza cualquier id que no empiece por `eu.`.
+- Consecuencias (positivas y negativas): una sola política de reintentos, visible en los logs (`llm.retry`), y CI sin red. A cambio, cualquier cambio en el prompt, el historial o los fragmentos cambia el hash y obliga a regrabar los cassettes afectados.
+- Cómo se revisaría: si regrabar resulta costoso en el Hito 7, se normaliza la petición antes del hash (por ejemplo, sin la fecha) o se pasa a cassettes por caso de evaluación.
+
+## D-013 SDK oficial `openai` para los adaptadores de OpenAI y Azure OpenAI
+- Fecha: 2026-12-10.
+- Contexto: T3.2 pide adaptadores `OpenAIProvider` y `AzureOpenAIProvider` (sección 5.1: "mismo SDK con `AzureOpenAI`"), probados con simulación y no en vivo.
+- Opciones consideradas: SDK `openai` frente a peticiones HTTP hechas a mano con `httpx2`.
+- Decisión: `openai` (3.66) en `services/agent`. Una clase base común traduce el contrato neutro a Chat Completions (`tools`, `tool_calls`, mensajes `tool`) y cada adaptador solo construye su cliente (`OpenAI` o `AzureOpenAI`). El SDK reintenta 429 y 5xx con `max_retries=2`, el mismo límite de 3 intentos que Bedrock. Los tests usan `httpx2.MockTransport` (Q-020).
+- Consecuencias (positivas y negativas): menos código propio y mismo cliente para OpenAI y Azure; a cambio, una dependencia más (con `httpx2`, `jiter`, `distro`) que solo se usa si se cambia de proveedor.
+- Cómo se revisaría: si la imagen Docker del Hito 8 crece demasiado, el SDK pasa a ser un extra opcional del paquete.
+
+## D-014 Chat del agente: FastAPI, `py3langid` y SQLite de la biblioteca estándar
+- Fecha: 2026-12-10.
+- Contexto: T3.4 expone `POST /chat` y necesita detectar el idioma (es, en, gl) y guardar conversaciones, historial y trazas.
+- Opciones consideradas: para el idioma, `langdetect` o `lingua` (sin gallego), fastText (modelo de 126 MB con licencia CC BY-SA) o `py3langid` (Q-009); para guardar, SQLAlchemy frente a `sqlite3`.
+- Decisión: `fastapi` y `uvicorn` en `services/agent` (D-004, las mismas versiones que la API de reservas); `py3langid` restringido a es, en y gl, con la lista de marcadores gallegos y los respaldos de Q-009 (sin tipos: mypy lo ignora con un override acotado); `sqlite3` de la biblioteca estándar como en D-007, en `AGENT_DB_PATH`. Las rutas viven en `agent.main` porque en este hito solo hay tres.
+- Consecuencias (positivas y negativas): pocas dependencias y un detector de 4,6 MB sin descargas en tiempo de ejecución; a cambio, el portugués se etiqueta como gallego y los umbrales de confianza (0,5 y 0,9) están sin calibrar hasta el Hito 7.
+- Cómo se revisaría: si la métrica de idioma del Hito 7 baja del 95 %, se prueba fastText filtrado a los tres idiomas (Q-009).
+
