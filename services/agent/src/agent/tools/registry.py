@@ -21,6 +21,8 @@ from pydantic import BaseModel, ValidationError
 
 from agent.providers.base import LLMMessage, ToolResultBlock, ToolSpec, ToolUseBlock
 from agent.tools.bookings_client import BookingsApiError
+from agent.tools.confirmation import check_confirmation
+from agent.tools.errors import ToolError
 from agent.tools.schemas import (
     CheckAvailabilityArgs,
     CreateBookingRequestArgs,
@@ -54,16 +56,6 @@ class BookingsApi(Protocol):
     def request_late_checkout(
         self, booking_id: str, last_name: str, requested_time: str
     ) -> dict[str, Any]: ...
-
-
-class ToolError(Exception):
-    """A tool refused to run or failed; it reaches the model as an error result."""
-
-    def __init__(self, code: str, message: str, details: dict[str, Any] | None = None) -> None:
-        super().__init__(message)
-        self.code = code
-        self.message = message
-        self.details = details or {}
 
 
 @dataclass(frozen=True)
@@ -252,6 +244,8 @@ def build_registry(
     def create_booking_request(
         args: CreateBookingRequestArgs, context: ToolContext
     ) -> dict[str, Any]:
+        if confirmation_required:
+            check_confirmation(context.messages, args)
         return bookings.create_booking_request(
             args.model_dump(mode="json", exclude_none=True),
             idempotency_key=idempotency_key(context.conversation_id, args),

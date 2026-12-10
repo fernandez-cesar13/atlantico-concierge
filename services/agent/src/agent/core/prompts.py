@@ -23,6 +23,9 @@ TEMPLATES_FILE = "templates.yaml"
 ACTIVE_FILE = "active.yaml"
 FALLBACK_LANGUAGE = "en"
 
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+"""English names, independent of the system locale."""
+
 LANGUAGE_NAMES = {"es": "Spanish (es)", "en": "English (en)", "gl": "Galician (gl)"}
 
 _PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
@@ -67,7 +70,8 @@ class PromptSet:
             self.system_template,
             {
                 "hotel_name": hotel_name,
-                "today": today.isoformat(),
+                # With the weekday, so the model can resolve "this weekend" (T4.4).
+                "today": f"{today.isoformat()} ({WEEKDAYS[today.weekday()]})",
                 "language": LANGUAGE_NAMES.get(language, language),
             },
         ).strip()
