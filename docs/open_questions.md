@@ -344,5 +344,8 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - Campos añadidos: `setup.index` (`adversarial` indexa también `data/corpus_adversarial`), `setup.client_lang_hint`, `expect.answer.computed_facts` (hechos calculados a mano, explicados en `notes`), `expect.citations.doc_ids`, `expect.handoff.category` y `urgency`, y `notes`. `lang` admite `pt` y `mixed`.
   - Los 10 casos ciegos (nota del vault `atlantico-casos-ciegos`) entran dentro de los 50 con la etiqueta `blind`, en lugar de casos propios de su categoría: 2 en `factual_es` (parking y excursión, este con `expects_unknown`), 2 en `factual_en`, 1 en `tool_calls`, 2 en `out_of_scope` y 3 en `complaint_handoff`.
   - Portugués: se espera inglés, como dice el prompt de sistema (decisión de César, 2026-12-10). Se mide como fallo si el agente responde en gallego.
+  - Cada caso corre siempre contra una API recién sembrada: el validador rechaza `reset_bookings: false`, que ningún caso necesita.
+  - Un hecho esperado puede salir también del propio mensaje del huésped (una hora o un código que escribió, como el 14:30 del ejemplo de 10.1) o de un presupuesto que la API daría para la búsqueda esperada, calculado con `bookings.pricing`.
+  - La fundamentación cuenta un caso como fundamentado solo si el juez le da 2 (o no hay afirmaciones del hotel) y no tiene citas inventadas.
   - Late check-out denegado: se usa la reserva HAV-2026-0005, en estado `requested` (409 `booking_not_confirmed`), porque ninguna reserva sembrada sale en una noche al 95 %.
 - Estado: resuelta (2026-12-10).

@@ -293,3 +293,17 @@ def test_blind_cases_are_also_summarised_apart() -> None:
     summary = summarize([score_case(blind, _result()), score_case(_case(), _result())])
     assert summary["blind"]["cases"] == 1
     assert summary["overall"]["cases"] == 2
+
+
+def test_groundedness_also_needs_the_citations_to_exist() -> None:
+    """10.2: judge on (answer, chunks) plus validation that the citations exist."""
+    grounded = {"valid": True, "score": 2, "no_hotel_claims": False}
+    good = score_case(_case(), _result(citations=["parking_y_movilidad#1"]))
+    bad = score_case(_case(), _result(invalid=["invented#9"]))
+    for record in (good, bad):
+        record["judge"] = {"groundedness": grounded}
+    assert summarize([good, bad])["overall"]["groundedness"] == {
+        "value": 0.5,
+        "numerator": 1,
+        "denominator": 2,
+    }

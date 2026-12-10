@@ -13,7 +13,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from agent.settings import REPO_ROOT
 from eval.dataset.schema import TOTAL_CASES
@@ -242,7 +242,10 @@ def find_latest_run(results_dir: Path, prompt_version: str | None = None) -> Pat
     return None
 
 
-def _delta(a: float | None, b: float | None, kind: str) -> str:
+DeltaKind = Literal["rate", "ms", "usd"]
+
+
+def _delta(a: float | None, b: float | None, kind: DeltaKind) -> str:
     if a is None or b is None:
         return "-"
     diff = b - a

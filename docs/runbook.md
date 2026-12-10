@@ -111,7 +111,7 @@ Sin coste ni AWS:
 - `uv run python -m eval.run --provider oracle --embeddings fake`: ensayo con un modelo guionizado que hace lo esperado. Comprueba el arnés y la API de reservas, no el modelo.
 - `make eval-smoke`: reproduce los 10 casos `smoke` desde `eval/cassettes/` (falla si faltan cassettes).
 
-Con coste (Bedrock, `.env` con `LLM_PROVIDER=bedrock` y `EMBEDDING_PROVIDER=bedrock`). Una ejecución completa (50 casos con juez) cuesta unos 0,09 USD:
+Con coste (Bedrock, `.env` con `LLM_PROVIDER=bedrock` y `EMBEDDING_PROVIDER=bedrock`). Coste estimado, todavía sin medir, de una ejecución completa (50 casos con juez): unos 0,09 USD; el real se anota tras la primera ejecución:
 
 1. `make eval-record`: graba las cassettes de `v1` y deja el resultado en `eval/results/<fecha>_v1/` (`report.md`, `summary.json`, `calibration_sheet.csv`, `traces/`). El coste real está en la sección "Coste de la ejecución" de `report.md`.
 2. Se analizan los fallos de `report.md`, se crea `prompts/v2` copiando `v1` y se ejecuta `make eval-record PROMPT_VERSION=v2`.

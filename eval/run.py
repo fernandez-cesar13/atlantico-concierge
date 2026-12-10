@@ -96,7 +96,9 @@ def select_cases(config: RunConfig) -> list[EvalCase]:
     return cases
 
 
-def _embedder(config: RunConfig, settings: Settings) -> tuple[EmbeddingProvider, Any]:
+def _embedder(
+    config: RunConfig, settings: Settings
+) -> tuple[EmbeddingProvider, CachedEmbeddings | None]:
     """The embedder of the run and the cache to save afterwards (None in live mode)."""
     choice = config.embedding_provider or settings.embedding_provider
     fake = choice == "fake"
@@ -116,16 +118,14 @@ def _embedder(config: RunConfig, settings: Settings) -> tuple[EmbeddingProvider,
     return inner(), None
 
 
-def _llm_factory(config: RunConfig, settings: Settings, prompt_version: str) -> LLMFactory:
-    provider = config.provider or settings.llm_provider
-
-    def case_dir(case: EvalCase) -> Path:
-        return config.cassette_dir / prompt_version / case.id
-
+def _model_factory(
+    config: RunConfig, settings: Settings, provider: str, cassettes: Callable[[EvalCase], Path]
+) -> LLMFactory:
+    """Replay from ``cassettes(case)``, or the live provider, recording there in record mode."""
     if config.mode == "replay" or provider == "fake":
-        return lambda case: FakeProvider(case_dir(case))
+        return lambda case: FakeProvider(cassettes(case))
     if provider == "oracle":
-        live: Callable[[EvalCase], LLMProvider] = OracleProvider
+        live: LLMFactory = OracleProvider
     else:
         shared = get_llm_provider(
             dataclasses.replace(settings, llm_provider=provider, llm_record=False)  # type: ignore[arg-type]
@@ -135,8 +135,17 @@ def _llm_factory(config: RunConfig, settings: Settings, prompt_version: str) -> 
             return shared
 
     if config.mode == "record":
-        return lambda case: RecordingProvider(live(case), case_dir(case))
+        return lambda case: RecordingProvider(live(case), cassettes(case))
     return live
+
+
+def _llm_factory(config: RunConfig, settings: Settings, prompt_version: str) -> LLMFactory:
+    return _model_factory(
+        config,
+        settings,
+        config.provider or settings.llm_provider,
+        lambda case: config.cassette_dir / prompt_version / case.id,
+    )
 
 
 def _judge_factory(config: RunConfig, settings: Settings, prompt_version: str) -> LLMFactory | None:
@@ -145,17 +154,12 @@ def _judge_factory(config: RunConfig, settings: Settings, prompt_version: str) -
     if not config.judge or provider in ("oracle", "none"):
         return None
 
-    def case_dir(case: EvalCase) -> Path:
-        return config.cassette_dir / prompt_version / case.id / "judge"
-
-    if config.mode == "replay" or provider == "fake":
-        return lambda case: FakeProvider(case_dir(case))
-    shared = get_llm_provider(
-        dataclasses.replace(settings, llm_provider=provider, llm_record=False)  # type: ignore[arg-type]
+    return _model_factory(
+        config,
+        settings,
+        provider,
+        lambda case: config.cassette_dir / prompt_version / case.id / "judge",
     )
-    if config.mode == "record":
-        return lambda case: RecordingProvider(shared, case_dir(case))
-    return lambda case: shared
 
 
 def _default_out(prompt_version: str) -> Path:

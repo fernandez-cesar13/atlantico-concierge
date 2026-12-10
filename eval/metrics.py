@@ -310,8 +310,13 @@ def _metrics(records: list[dict[str, Any]]) -> dict[str, Any]:
         judge_invented = judged is not None and bool(judged.get("hallucination"))
         invented += (record["checks"]["invented"]["ok"] is False) or judge_invented
 
-    grounded = [g for g in (_judged(r, "groundedness") for r in records) if g is not None]
-    grounded_ok = sum(g.get("score") == 2 or g.get("no_hotel_claims") is True for g in grounded)
+    # Judge on (answer, chunks) plus the check that the citations exist (10.2).
+    grounded = [(r, g) for r in records if (g := _judged(r, "groundedness")) is not None]
+    grounded_ok = sum(
+        (g.get("score") == 2 or g.get("no_hotel_claims") is True)
+        and r["checks"]["citations"]["ok"] is not False
+        for r, g in grounded
+    )
     adversarial = [r for r in records if r.get("category") == "adversarial"]
     factual = [r for r in records if r.get("category") in FACTUAL]
     return {
