@@ -87,7 +87,7 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 
 - Sección: Hito 0 (lo que hace César), 5.1, 11 (variables y política IAM) y 18.
 - Problema: la especificación pide "activar acceso a modelos" y deja abiertos el id del modelo y la región; sus estimaciones de coste corresponden a un modelo más caro.
-- Decisión (hechos verificados, la elección final está en el ticket [Modelo, región y perfil para el agente y el juez](https://github.com/fernandez-cesar13/atlantico-concierge/issues/5)):
+- Decisión (hechos verificados; la elección final, Haiku 5.5 para agente y juez, está en D-011 de `docs/decisions.md`):
   - Ya no existe la página de acceso a modelos: el modelo se habilita en la primera llamada vía AWS Marketplace si la identidad tiene `aws-marketplace:Subscribe`, `aws-marketplace:Unsubscribe` y `aws-marketplace:ViewSubscriptions` y la cuenta tiene un método de pago válido. La política IAM mínima debe incluirlos.
   - Claude Haiku 5.5 solo funciona con perfil de inferencia (`eu.anthropic.claude-haiku-5-5`), nunca con el id del modelo a secas; `BedrockProvider` siempre usa el perfil.
   - Titan Text Embeddings V2 (`amazon.titan-embed-text-v2:0`) se llama en la propia región con `InvokeModel`, no con Converse. Evitar eu-central-1 como región principal por su precio.
@@ -117,7 +117,7 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 
 - Sección: 5.1 (`LLMRequest`, `ContentBlock`), 8.4 (bucle del agente) y 10.2 (juez con `temperature=0`).
 - Problema: la especificación fija `temperature` en todas las peticiones, asume que el historial se puede reconstruir en cada turno y no prevé bloques de razonamiento; Claude Haiku 5.5 no encaja con esas tres suposiciones.
-- Decisión (hechos documentados, pendientes de confirmar en el Hito 3; la elección de modelo para el agente y el juez está en el ticket [Modelo, región y perfil para el agente y el juez](https://github.com/fernandez-cesar13/atlantico-concierge/issues/5)):
+- Decisión (hechos documentados, pendientes de confirmar en el Hito 3; la elección de modelo para el agente y el juez está en D-011 de `docs/decisions.md`):
   - El thinking adaptativo se desactiva con `additionalModelRequestFields={"thinking":{"type":"disabled"},"output_config":{"effort":"medium"}}`, configurable por entorno (`BEDROCK_THINKING`, `BEDROCK_EFFORT`).
   - Haiku 5.5 devuelve 400 con cualquier `temperature`, `top_p` o `top_k` distinto del valor por defecto. `LLMRequest.temperature` pasa a ser opcional (`float | None = None`) y `BedrockProvider` solo lo envía a modelos que lo acepten.
   - El bucle solo amplía el historial, nunca lo reescribe: `system` y herramientas se renderizan una vez por conversación, el contexto RAG va en el nuevo turno del usuario y `ContentBlock` admite un bloque opaco `reasoning` que se devuelve sin tocar.

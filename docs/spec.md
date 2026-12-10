@@ -858,7 +858,7 @@ Los casos con `"tags": ["smoke"]` (10 casos, 1 o 2 por categoría) forman el sub
 | Latencia | p50 y p95 del turno completo | Medido en la traza | p50 menor de 4 s, p95 menor de 10 s (objetivos revisables según modelo) |
 | Coste por conversación | Tokens x precios de `pricing.yaml`, media y p95 por conversación | Traza | Menos de 0,03 USD de media (estimación a verificar con la medición real) |
 
-El juez usa un modelo distinto o de nivel superior al del agente cuando sea posible, `temperature=0`, y devuelve JSON con puntuación y justificación breve. **Calibración**: César revisa a mano 10 casos y anota el acuerdo con el juez en el registro de decisiones (si el acuerdo es menor del 80 %, se ajusta la rúbrica).
+El juez usa Claude Haiku 5.5, el mismo modelo que el agente (D-011), sin parámetros de muestreo (Haiku 5.5 no los admite, Q-012), y devuelve JSON con puntuación y justificación breve. **Calibración**: César revisa a mano 10 casos y anota el acuerdo con el juez en el registro de decisiones (si el acuerdo es menor del 80 %, se ajusta la rúbrica).
 
 ### 10.3 Script de evaluación
 
@@ -991,8 +991,8 @@ EMBEDDING_PROVIDER=bedrock              # bedrock | local | fake
 PROMPT_VERSION=v1
 AWS_REGION=eu-west-1
 AWS_PROFILE=hotel-demo                  # o AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY
-BEDROCK_MODEL_ID=                       # id o perfil de inferencia de un modelo Claude de clase Haiku (comprobar acceso en la consola)
-BEDROCK_JUDGE_MODEL_ID=                 # modelo para el juez (puede ser el mismo)
+BEDROCK_MODEL_ID=eu.anthropic.claude-haiku-5-5        # perfil de inferencia de la UE (D-011)
+BEDROCK_JUDGE_MODEL_ID=eu.anthropic.claude-haiku-5-5  # mismo modelo para el juez (D-011)
 BEDROCK_EMBEDDING_MODEL_ID=amazon.titan-embed-text-v2:0
 OPENAI_API_KEY=
 OPENAI_MODEL=
@@ -1156,7 +1156,7 @@ Entregable del hito: API usable con `curl` y ejemplos documentados en `services/
   - Aceptación: ejecuta los 10 casos `smoke` en modo `--replay` en menos de 30 s con `FakeProvider`; grabación con Bedrock real crea cassettes versionables.
 - **T7.3** Métricas deterministas (`metrics.py`): herramienta y argumentos, derivación P/R, idioma, hechos incluidos y excluidos, citas válidas, latencia y coste.
   - Aceptación: tests unitarios con resultados sintéticos para cada métrica, incluyendo casos límite (sin derivaciones, división por cero).
-- **T7.4** Juez LLM (`judge.py`) con prompts `judge_correctness.md` y `judge_groundedness.md`, salida JSON validada, `temperature=0`.
+- **T7.4** Juez LLM (`judge.py`) con prompts `judge_correctness.md` y `judge_groundedness.md`, salida JSON validada, sin `temperature` ni prefill (D-011, Q-012).
   - Aceptación: el juez devuelve JSON válido en los 50 casos (reintento si no); test con proveedor falso; guardar `calibration_sheet.csv` de 10 casos para revisión manual de César.
 - **T7.5** Informe (`report.py`), comparación entre versiones y `make eval-readme`.
   - Aceptación: `report.md` con tabla global y por categoría, lista de fallos con enlace a traza; el README se actualiza entre marcadores.
