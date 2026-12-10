@@ -127,7 +127,12 @@ def test_fixed_today_and_the_case_language_reach_the_model(tmp_path: Path) -> No
         return Spy()
 
     run_eval(
-        RunConfig(ids=["multilingual_greeting_gl_01"], embedding_provider="fake", out=tmp_path),
+        RunConfig(
+            ids=["multilingual_greeting_gl_01"],
+            embedding_provider="fake",
+            out=tmp_path,
+            judge=False,
+        ),
         llm_factory=factory,
     )
     assert "2026-12-14 (Monday)" in seen[0].system
@@ -153,7 +158,9 @@ def test_concurrency_is_limited(tmp_path: Path) -> None:
             return scripted_text("Hola.")
 
     run_eval(
-        RunConfig(tags=["smoke"], embedding_provider="fake", out=tmp_path, concurrency=2),
+        RunConfig(
+            tags=["smoke"], embedding_provider="fake", out=tmp_path, concurrency=2, judge=False
+        ),
         llm_factory=lambda case: Slow(),
     )
     assert peak == 2

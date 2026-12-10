@@ -40,6 +40,7 @@ from agent.settings import DEFAULT_CASSETTE_DIR, REPO_ROOT, Settings
 from eval.dataset.schema import DEFAULT_DATASET, EvalCase, load_cases
 from eval.embeddings import CachedEmbeddings, cache_path
 from eval.harness import AgentConfig, Indexes, run_case
+from eval.judge import Judge, write_calibration_sheet
 from eval.metrics import score_case, summarize
 from eval.oracle import OracleProvider
 
@@ -67,6 +68,10 @@ class RunConfig:
     out: Path | None = None
     concurrency: int = 4
     seed: int = 42
+    """Seed of the calibration sample."""
+    judge: bool = True
+    judge_provider: str | None = None
+    """None: the agent's provider (no judge when it is the oracle)."""
 
 
 @dataclasses.dataclass
@@ -133,6 +138,25 @@ def _llm_factory(config: RunConfig, settings: Settings, prompt_version: str) -> 
     return live
 
 
+def _judge_factory(config: RunConfig, settings: Settings, prompt_version: str) -> LLMFactory | None:
+    """The judge model per case, with its cassettes in ``<case>/judge/`` (None: no judge)."""
+    provider = config.judge_provider or config.provider or settings.llm_provider
+    if not config.judge or provider in ("oracle", "none"):
+        return None
+
+    def case_dir(case: EvalCase) -> Path:
+        return config.cassette_dir / prompt_version / case.id / "judge"
+
+    if config.mode == "replay" or provider == "fake":
+        return lambda case: FakeProvider(case_dir(case))
+    shared = get_llm_provider(
+        dataclasses.replace(settings, llm_provider=provider, llm_record=False)  # type: ignore[arg-type]
+    )
+    if config.mode == "record":
+        return lambda case: RecordingProvider(shared, case_dir(case))
+    return lambda case: shared
+
+
 def _default_out(prompt_version: str) -> Path:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     return RESULTS_DIR / f"{stamp}_{prompt_version}"
@@ -143,6 +167,7 @@ def run_eval(
     *,
     settings: Settings | None = None,
     llm_factory: LLMFactory | None = None,
+    judge_factory: LLMFactory | None = None,
 ) -> RunResult:
     """Run the selected cases and write ``results.jsonl`` and ``traces/`` to the out folder."""
     settings = settings or Settings.from_env()
@@ -153,6 +178,7 @@ def run_eval(
     cases = select_cases(config)
     out = config.out or _default_out(prompt_version)
     factory = llm_factory or _llm_factory(config, settings, prompt_version)
+    judge_llm = judge_factory or _judge_factory(config, settings, prompt_version)
     embedder, cache = _embedder(config, settings)
     agent_config = AgentConfig.from_settings(settings, prompt_version)
     pricing = PricingTable.load(settings.pricing_path)
@@ -167,6 +193,9 @@ def run_eval(
             )
             result["prompt_version"] = prompt_version
             result["mode"] = config.mode
+            if judge_llm is not None:
+                judge = Judge(judge_llm(case), prompts_dir=settings.prompts_dir, pricing=pricing)
+                result["judge"] = judge.evaluate(case, result)
             return score_case(case, result)
 
         with ThreadPoolExecutor(max_workers=max(1, config.concurrency)) as pool:
@@ -175,6 +204,8 @@ def run_eval(
         cache.save()
     duration = time.perf_counter() - started
     summary = summarize(results)
+    verdicts = [v for r in results for v in (r.get("judge") or {}).values()]
+    judge_costs = [float(v.get("cost_usd") or 0.0) for v in verdicts]
     summary["run"] = {
         "prompt_version": prompt_version,
         "mode": config.mode,
@@ -185,8 +216,21 @@ def run_eval(
         "cases": len(results),
         "started_at": started_at,
         "duration_s": round(duration, 1),
+        "judge": {
+            "enabled": judge_llm is not None,
+            "verdicts": len(verdicts),
+            "invalid": sum(not v.get("valid") for v in verdicts),
+            "cost_usd": round(sum(judge_costs), 6) if verdicts else None,
+        },
     }
     _write(out, results, summary)
+    if judge_llm is not None:
+        write_calibration_sheet(
+            results,
+            {case.id: case for case in cases},
+            out / "calibration_sheet.csv",
+            seed=config.seed,
+        )
     return RunResult(out, prompt_version, results, summary, duration)
 
 
@@ -218,7 +262,9 @@ def build_parser() -> argparse.ArgumentParser:
     modes.add_argument("--replay", action="store_true", help="replay cassettes (no cost)")
     parser.add_argument("--embeddings", choices=("bedrock", "fake"), help="EMBEDDING_PROVIDER")
     parser.add_argument("--cassettes", type=Path, default=DEFAULT_CASSETTE_DIR)
-    parser.add_argument("--judge-provider", help="judge provider (T7.4)")
+    parser.add_argument(
+        "--judge-provider", choices=(*PROVIDERS, "none"), help="default: the agent's provider"
+    )
     parser.add_argument("--no-judge", action="store_true", help="deterministic checks only")
     parser.add_argument("--out", type=Path, help="default: eval/results/<timestamp>_<version>")
     parser.add_argument("--concurrency", type=int, default=4)
@@ -240,6 +286,8 @@ def config_from_args(args: argparse.Namespace) -> RunConfig:
         out=args.out,
         concurrency=args.concurrency,
         seed=args.seed,
+        judge=not args.no_judge,
+        judge_provider=args.judge_provider,
     )
 
 
