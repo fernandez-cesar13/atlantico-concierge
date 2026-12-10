@@ -29,6 +29,16 @@ EXPECTED_NODES = {
         "Respond 401",
         "Respond 400",
     },
+    "daily_manager_summary": {
+        "Schedule Trigger",
+        "Manual Trigger",
+        "Compute date",
+        "HTTP Request",
+        "IF has activity",
+        "Format email",
+        "Send email",
+        "Send no activity email",
+    },
 }
 
 # Patterns of real credentials that must never reach a versioned JSON.
@@ -188,6 +198,55 @@ def test_handoff_slack_only_when_configured(workflows: dict[str, dict[str, Any]]
     nodes = _nodes(workflows["handoff_notify"])
     assert "$env.SLACK_WEBHOOK_URL" in json.dumps(nodes["Slack?"]["parameters"])
     assert nodes["Send Slack"]["parameters"]["url"] == "={{ $env.SLACK_WEBHOOK_URL }}"
+
+
+# --- daily_manager_summary (9.2) -----------------------------------------------------------
+
+
+def test_daily_summary_runs_at_eight_in_madrid(workflows: dict[str, dict[str, Any]]) -> None:
+    workflow = workflows["daily_manager_summary"]
+    rule = _nodes(workflow)["Schedule Trigger"]["parameters"]["rule"]["interval"]
+    assert rule == [{"field": "days", "triggerAtHour": 8}]
+    assert workflow["settings"]["timezone"] == "Europe/Madrid"
+
+
+def test_daily_summary_asks_the_agent_for_yesterday(workflows: dict[str, dict[str, Any]]) -> None:
+    nodes = _nodes(workflows["daily_manager_summary"])
+    assert "minus({ days: 1 })" in json.dumps(nodes["Compute date"]["parameters"])
+    request = nodes["HTTP Request"]
+    assert request["parameters"]["url"] == "={{ $env.AGENT_BASE_URL }}/internal/summary/daily"
+    assert _header_parameters(request) == [
+        {"name": "X-Internal-Key", "value": "={{ $env.INTERNAL_API_KEY }}"}
+    ]
+    assert request["retryOnFail"] is True
+    assert request["maxTries"] == 3
+
+
+def test_daily_summary_goes_to_the_manager(workflows: dict[str, dict[str, Any]]) -> None:
+    nodes = _nodes(workflows["daily_manager_summary"])
+    for name in ("Send email", "Send no activity email"):
+        assert nodes[name]["parameters"]["toEmail"] == "={{ $env.MANAGER_EMAIL }}"
+    connections = workflows["daily_manager_summary"]["connections"]
+    active, inactive = connections["IF has activity"]["main"]
+    assert [link["node"] for link in active] == ["Format email"]
+    assert [link["node"] for link in inactive] == ["Send no activity email"]
+
+
+def test_daily_summary_email_has_every_section(workflows: dict[str, dict[str, Any]]) -> None:
+    code = _nodes(workflows["daily_manager_summary"])["Format email"]["parameters"]["jsCode"]
+    for field in (
+        "narrative",
+        "conversations",
+        "turns",
+        "languages",
+        "top_topics",
+        "handoffs",
+        "unanswered_questions",
+        "bookings_requested",
+        "ai_cost_usd",
+        "avg_latency_ms",
+    ):
+        assert field in code, f"the email leaves out {field}"
 
 
 # --- Credential templates --------------------------------------------------------------------

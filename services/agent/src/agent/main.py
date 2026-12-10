@@ -4,12 +4,15 @@ Settings come from the environment (load .env with ``uv run --env-file .env``). 
 exist (``make ingest``) with the same embedding provider.
 """
 
+import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import date
+from typing import Annotated
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -32,6 +35,7 @@ from agent.observability.cost import PricingTable
 from agent.providers.factory import get_embedding_provider, get_llm_provider
 from agent.rag.retriever import Retriever
 from agent.rag.vector_store import ChromaVectorStore
+from agent.reports.daily import DailySummary, DailySummaryService
 from agent.settings import ConfigurationError, Settings
 from agent.storage.db import ConversationStore
 from agent.storage.outbox import HandoffStore
@@ -97,6 +101,25 @@ def _error(status_code: int, code: str, message: str, details: dict[str, object]
     return JSONResponse(status_code=status_code, content=body.model_dump(mode="json"))
 
 
+class InternalAuthError(Exception):
+    def __init__(self, status_code: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+
+
+def require_internal_key(
+    request: Request, x_internal_key: Annotated[str | None, Header()] = None
+) -> None:
+    """``X-Internal-Key`` of the /internal endpoints (spec 7.2), compared in constant time."""
+    expected = request.app.state.agent.settings.internal_api_key
+    if not expected:
+        raise InternalAuthError(503, "internal_disabled", "INTERNAL_API_KEY is not configured")
+    if not x_internal_key or not secrets.compare_digest(x_internal_key, expected):
+        raise InternalAuthError(401, "unauthorized", "missing or wrong X-Internal-Key")
+
+
 def create_app(settings: Settings | None = None, service: ChatService | None = None) -> FastAPI:
     """The app; tests pass ``settings`` and a ready ``service`` with fake components."""
 
@@ -120,6 +143,10 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
     @app.exception_handler(ChatError)
     async def chat_error(request: Request, error: ChatError) -> JSONResponse:
         return _error(error.status_code, error.code, error.message, error.details)
+
+    @app.exception_handler(InternalAuthError)
+    async def internal_auth_error(request: Request, error: InternalAuthError) -> JSONResponse:
+        return _error(error.status_code, error.code, error.message, {})
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
@@ -166,6 +193,23 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
         if not state.settings.debug_trace:
             content.pop("debug")
         return JSONResponse(content=content)
+
+    @app.get(
+        "/internal/summary/daily",
+        response_model=DailySummary,
+        dependencies=[Depends(require_internal_key)],
+        responses={401: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+    )
+    def daily_summary(
+        request: Request,
+        day: Annotated[date, Query(alias="date", description="Day to summarize, YYYY-MM-DD")],
+    ) -> DailySummary:
+        """Statistics and narrative of one day for the manager (spec 9.2)."""
+        state: AppState = request.app.state.agent
+        summaries = DailySummaryService(
+            state.service.store.path, state.service.llm, state.service.prompts
+        )
+        return summaries.summarize(day)
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:

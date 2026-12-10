@@ -67,6 +67,8 @@ class Settings:
     bookings_timeout_s: float = 5.0
     n8n_base_url: str = DEFAULT_N8N_BASE_URL
     handoff_webhook_secret: str | None = field(default=None, repr=False)
+    internal_api_key: str | None = field(default=None, repr=False)
+    """X-Internal-Key of the /internal endpoints; unset, they answer 503."""
     agent_base_url: str = DEFAULT_AGENT_BASE_URL
     """Base of the ``trace_url`` sent in handoff events."""
     outbox_interval_s: float = 60.0
@@ -117,6 +119,7 @@ class Settings:
             bookings_timeout_s=_float_env("BOOKINGS_TIMEOUT_S", 5.0),
             n8n_base_url=os.environ.get("N8N_BASE_URL") or DEFAULT_N8N_BASE_URL,
             handoff_webhook_secret=os.environ.get("HANDOFF_WEBHOOK_SECRET") or None,
+            internal_api_key=os.environ.get("INTERNAL_API_KEY") or None,
             agent_base_url=os.environ.get("AGENT_BASE_URL") or DEFAULT_AGENT_BASE_URL,
             outbox_interval_s=_float_env("OUTBOX_INTERVAL_S", 60.0),
             fixed_today=_date_env("FIXED_TODAY"),

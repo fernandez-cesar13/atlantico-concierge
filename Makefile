@@ -71,8 +71,8 @@ n8n-export: ## Export n8n workflows as JSON
 n8n-import: ## Import n8n workflows from JSON
 	$(call not_implemented,M5)
 
-seed-demo-conversations: ## Seed demo conversations for the manager summary
-	$(call not_implemented,M5)
+seed-demo-conversations: ## Seed yesterday's demo conversations in agent.db (DATE=YYYY-MM-DD for another day)
+	$(UV) run python scripts/seed_demo_conversations.py $(if $(DATE),--date $(DATE))
 
 demo: ## Start the stack and open the demo page
 	$(call not_implemented,M6)

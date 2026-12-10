@@ -255,3 +255,18 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - Si el envío del email falla, el workflow falla y n8n responde 500; el agente reintenta y deja el evento en el outbox (Q-025).
   - Remitente de los correos de n8n: `NOTIFY_FROM_EMAIL` (dominio `.example`).
 - Estado: resuelta (2026-12-10).
+
+## Q-027 Resumen diario: tema de la conversación, día, preguntas sin respuesta y "sin actividad"
+
+- Sección: 9.2, 7.2 y T5.3.
+- Problema: 9.2 dice que el agente asigna el tema "al cerrar" cada conversación, pero las conversaciones no se cierran nunca (no hay evento de cierre). Tampoco define qué día cuenta (UTC o Madrid), qué es una "pregunta sin respuesta", cómo saber si una derivación está "sin resolver" ni si el correo "Sin actividad" se envía o no ("configurable").
+- Decisión:
+  - El tema se calcula al pedir el resumen, con las mismas reglas de palabras clave sobre los mensajes del huésped de ese día (`agent/reports/topics.py`). Gana el tema con más coincidencias; en empate, el primero de la lista; sin coincidencias, `other`. No se guarda.
+  - El día es la fecha UTC de `turns.created_at` y `handoffs.created_at`. Una conversación cuenta el día en que tiene algún turno; su idioma es el de su primer turno de ese día.
+  - Pregunta sin respuesta: mensaje del huésped con contexto `INSUFFICIENT` o rechazado por el modelo, con email y teléfono redactados, sin repetidos y como mucho 10.
+  - `handoffs` gana la columna `resolved_at` (migración automática en bases existentes). "Sin resolver" son los casos del día sin `resolved_at`. El endpoint `POST /internal/handoffs/{ticket_id}/resolve` no es parte de T5.3; `HandoffStore.resolve` ya existe para él.
+  - Sin conversaciones: el agente devuelve una narrativa fija sin llamar al LLM, y n8n envía siempre el correo breve "sin actividad" (sin opción para no enviarlo).
+  - La narrativa de respaldo usa los nombres de los temas en español. El resumen siempre está en español.
+  - Sin `INTERNAL_API_KEY`, los endpoints internos responden 503; con una clave incorrecta o sin cabecera, 401.
+  - `make seed-demo-conversations` escribe directamente en `agent.db` (sin LLM, sin coste) el día anterior según el reloj local, o `DATE=AAAA-MM-DD`. Sus derivaciones se guardan como enviadas y sin evento en el outbox, para que el agente no las mande a n8n.
+- Estado: resuelta (2026-12-10).

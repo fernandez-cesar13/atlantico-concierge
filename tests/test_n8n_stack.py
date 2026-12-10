@@ -2,13 +2,17 @@
 
 Needs ``make up`` and, in the environment, the same ``HANDOFF_WEBHOOK_SECRET`` as the stack.
 ``N8N_URL`` (default http://localhost:5678) and ``MAILPIT_URL`` (default
-http://localhost:8025) point at the published ports. Excluded by default and in CI.
+http://localhost:8025) point at the published ports. The daily summary test also needs the
+agent on ``AGENT_URL`` (default http://localhost:8000) with yesterday's data
+(``make seed-demo-conversations``). Excluded by default and in CI.
 """
 
 import os
+import subprocess
 import time
 import uuid
 from collections.abc import Iterator
+from datetime import date, timedelta
 from typing import Any
 
 import httpx
@@ -18,6 +22,32 @@ pytestmark = pytest.mark.n8n
 
 N8N_URL = os.environ.get("N8N_URL", "http://localhost:5678")
 MAILPIT_URL = os.environ.get("MAILPIT_URL", "http://localhost:8025")
+AGENT_URL = os.environ.get("AGENT_URL", "http://localhost:8000")
+N8N_CONTAINER = os.environ.get("N8N_CONTAINER", "atlantico-n8n-1")
+DAILY_SUMMARY_ID = "dailySummary0001"
+
+
+def execute_workflow(workflow_id: str) -> None:
+    """Run a workflow from its Manual Trigger with the n8n CLI inside the running container.
+
+    The CLI starts its own task broker: it needs a port the n8n process is not using.
+    """
+    subprocess.run(
+        [
+            "docker",
+            "exec",
+            "-e",
+            "N8N_RUNNERS_BROKER_PORT=5681",
+            N8N_CONTAINER,
+            "n8n",
+            "execute",
+            f"--id={workflow_id}",
+        ],
+        check=True,
+        capture_output=True,
+        timeout=120,
+        env={**os.environ, "MSYS_NO_PATHCONV": "1"},
+    )
 
 
 def sample_event(ticket_id: str, urgency: str = "high") -> dict[str, Any]:
@@ -151,3 +181,32 @@ def test_handoff_escapes_html_from_the_guest(http: httpx.Client, secret: str) ->
     assert message["Subject"].startswith("[LOW] ")
     assert "<script>" not in message["HTML"]
     assert "&lt;script&gt;" in message["HTML"]
+
+
+def test_manual_daily_summary_reaches_the_manager(http: httpx.Client) -> None:
+    try:
+        http.get(f"{AGENT_URL}/health").raise_for_status()
+    except httpx.HTTPError:
+        pytest.skip(f"the agent is not running on {AGENT_URL}")
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    http.delete(f"{MAILPIT_URL}/api/v1/messages")
+
+    execute_workflow(DAILY_SUMMARY_ID)
+
+    message = find_email(http, f"Resumen del asistente, {yesterday}", timeout_s=30)
+    assert message["To"][0]["Address"] == os.environ.get(
+        "MANAGER_EMAIL", "gerencia@atlantico-vigo.example"
+    )
+    if message["Subject"].endswith("sin actividad"):
+        assert "no hubo conversaciones" in message["Text"]
+        return
+    for section in (
+        "Cifras del día",
+        "Conversaciones",
+        "Coste de IA",
+        "Idiomas",
+        "Temas principales",
+        "Casos derivados a recepción",
+        "Preguntas sin respuesta",
+    ):
+        assert section in message["HTML"], f"{section!r} missing from the summary email"
