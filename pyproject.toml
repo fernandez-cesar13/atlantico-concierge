@@ -54,6 +54,10 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "services/agent/tests", "services/bookings/tests", "eval/tests"]
-# Tests marked live call AWS Bedrock: excluded by default and in CI, run with `pytest -m live`.
-addopts = ["--import-mode=importlib", "-ra", "--strict-markers", "-m", "not live"]
-markers = ["live: calls AWS Bedrock (needs credentials); never runs in CI"]
+# Tests marked live call AWS Bedrock and tests marked n8n need the Docker stack (make up):
+# excluded by default and in CI, run with `pytest -m live` or `pytest -m n8n`.
+addopts = ["--import-mode=importlib", "-ra", "--strict-markers", "-m", "not live and not n8n"]
+markers = [
+    "live: calls AWS Bedrock (needs credentials); never runs in CI",
+    "n8n: needs the Docker stack with n8n and Mailpit (make up); never runs in CI",
+]

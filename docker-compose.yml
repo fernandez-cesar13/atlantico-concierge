@@ -66,6 +66,7 @@ services:
       HANDOFF_WEBHOOK_SECRET: ${HANDOFF_WEBHOOK_SECRET:?set HANDOFF_WEBHOOK_SECRET in .env}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
       AGENT_BASE_URL: ${N8N_AGENT_BASE_URL:-http://host.docker.internal:8000}
+      NOTIFY_FROM_EMAIL: ${NOTIFY_FROM_EMAIL:-concierge@atlantico-vigo.example}
       RECEPTION_EMAIL: ${RECEPTION_EMAIL:-recepcion@atlantico-vigo.example}
       MANAGER_EMAIL: ${MANAGER_EMAIL:-gerencia@atlantico-vigo.example}
       MAINTAINER_EMAIL: ${MAINTAINER_EMAIL:-mantenimiento@atlantico-vigo.example}

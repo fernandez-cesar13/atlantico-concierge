@@ -242,3 +242,16 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - `guest_contact`: el email, el teléfono (por sus dígitos), la habitación y cada palabra del nombre deben aparecer en los mensajes del huésped; si no, ese campo va a `null`. `last_messages` son los 6 últimos textos con emails y teléfonos (9 dígitos o más) sustituidos por `[EMAIL]` y `[PHONE]`.
   - Hasta el Hito 5, el webhook es un mock: `respx` en los tests y `scripts/mock_n8n.py` en las pruebas manuales.
 - Estado: resuelta (2026-12-10).
+
+## Q-026 Workflow `handoff_notify`: orden de los nodos, Slack y comparación del secreto
+
+- Sección: 9.1 y T5.2.
+- Problema: 9.1 pone `Switch urgency` antes de `Send email` y pide el nodo de Slack "desactivado por defecto" además de un IF `Slack?`. Si el Switch reparte antes del email, `Respond to Webhook` puede ejecutarse antes que Slack y la lista `notified` no sería fiable. Un nodo desactivado en n8n deja pasar los datos, así que tampoco sirve para saber si se notificó por Slack. Además, 9.1 no dice qué hacer con una urgencia desconocida.
+- Decisión:
+  - Orden lineal: `Set subject and body`, `Send email` (todas las urgencias), `Switch urgency` (`high` va a `Slack?`; `medium` y `low` responden ya) y `Respond to Webhook`, que devuelve `notified: ["email", "slack"]` solo si `Send Slack` se ejecutó.
+  - `Send Slack` no está desactivado: lo protege el IF `Slack?`, que solo deja pasar si `SLACK_WEBHOOK_URL` tiene valor. Sin esa variable, el comportamiento es el de "desactivado por defecto".
+  - `Validate payload` exige también que `urgency` sea `low`, `medium` o `high`; si no, 400.
+  - `Validate secret` exige que `HANDOFF_WEBHOOK_SECRET` tenga valor (si no, cualquier petición sin cabecera pasaría) y compara con igualdad simple, no en tiempo constante: aceptable en la demo local.
+  - Si el envío del email falla, el workflow falla y n8n responde 500; el agente reintenta y deja el evento en el outbox (Q-025).
+  - Remitente de los correos de n8n: `NOTIFY_FROM_EMAIL` (dominio `.example`).
+- Estado: resuelta (2026-12-10).

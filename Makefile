@@ -4,6 +4,8 @@ SHELL := bash
 .DEFAULT_GOAL := help
 
 UV ?= uv
+# Git Bash rewrites /container/paths given to docker.exe into Windows paths: turn that off.
+export MSYS_NO_PATHCONV := 1
 # Compose reads .env for ${VAR} values; ENV_FILE=other.env points it at another file.
 ENV_FILE ?= .env
 COMPOSE ?= docker compose --env-file $(ENV_FILE)

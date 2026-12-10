@@ -1,0 +1,445 @@
+{
+  "id": "handoffNotify001",
+  "name": "handoff_notify",
+  "active": false,
+  "nodes": [
+    {
+      "id": "a1f0c1de-0001-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "5d3f6a1e-8c4b-4f7a-9e2d-0a1b2c3d4e51",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "handoff",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1f0c1de-0001-4000-8000-000000000002",
+      "name": "Validate secret",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "s1",
+              "leftValue": "={{ $env.HANDOFF_WEBHOOK_SECRET }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "id": "s2",
+              "leftValue": "={{ $json.headers['x-webhook-secret'] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $env.HANDOFF_WEBHOOK_SECRET }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {},
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "a1f0c1de-0001-4000-8000-000000000003",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        440,
+        500
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"received\": false,\n  \"error\": \"invalid X-Webhook-Secret\"\n}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "a1f0c1de-0001-4000-8000-000000000004",
+      "name": "Validate payload",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "p1",
+              "leftValue": "={{ $json.body.ticket_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "id": "p2",
+              "leftValue": "={{ $json.body.category }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "id": "p3",
+              "leftValue": "={{ $json.body.summary }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "id": "p4",
+              "leftValue": "={{ ['low', 'medium', 'high'].includes($json.body.urgency) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {},
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "a1f0c1de-0001-4000-8000-000000000005",
+      "name": "Respond 400",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"received\": false,\n  \"error\": \"incomplete payload: ticket_id, category, summary and urgency (low, medium or high) are required\"\n}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "a1f0c1de-0001-4000-8000-000000000006",
+      "name": "Set subject and body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Builds the reception email from the handoff event (docs/spec.md 7.3 and 9.1).\nconst event = $input.first().json.body;\nconst esc = (value) => String(value ?? '')\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\nconst show = (value) => (value === null || value === undefined || value === '' ? '-' : esc(value));\n\nconst categories = {\n  complaint: 'Queja',\n  unanswered_question: 'Pregunta sin respuesta',\n  booking_issue: 'Problema con una reserva',\n  safety: 'Seguridad',\n  other: 'Otro',\n};\nconst urgencies = { high: 'Alta', medium: 'Media', low: 'Baja' };\nconst languages = { es: 'Español', en: 'Inglés', gl: 'Gallego' };\nconst roles = { user: 'Huésped', assistant: 'Asistente' };\n\nconst category = categories[event.category] || String(event.category);\nconst subject = `[${String(event.urgency).toUpperCase()}] ${category} en el chat, ${event.ticket_id}`;\nconst contact = event.guest_contact || {};\n\nconst rows = [\n  ['Ticket', event.ticket_id],\n  ['Categoría', category],\n  ['Urgencia', urgencies[event.urgency] || event.urgency],\n  ['Idioma', languages[event.language] || event.language],\n  ['Motivo', event.reason],\n  ['Resumen', event.summary],\n  ['Nombre', contact.name],\n  ['Email', contact.email],\n  ['Teléfono', contact.phone],\n  ['Habitación', contact.room_number],\n  ['Reserva', event.booking_id],\n  ['Conversación', event.conversation_id],\n  ['Creado', event.created_at],\n];\nconst table = rows\n  .map(([label, value]) => `<tr><th align=\"left\" style=\"padding:4px 12px 4px 0\">${label}</th><td style=\"padding:4px 0\">${show(value)}</td></tr>`)\n  .join('');\n\nconst messages = (Array.isArray(event.last_messages) ? event.last_messages : [])\n  .map((m) => `<li><strong>${esc(roles[m.role] || m.role)}:</strong> ${esc(m.text)}</li>`)\n  .join('');\n\nconst traceUrl = String(event.trace_url || '');\nconst trace = /^https?:\\/\\//.test(traceUrl)\n  ? `<p><a href=\"${esc(traceUrl)}\">Ver la traza de la conversación</a></p>`\n  : '<p>Traza no disponible.</p>';\n\nconst html = `<div style=\"font-family:Arial,sans-serif;font-size:14px\">\n<h2 style=\"margin:0 0 12px\">${esc(category)} en el chat (${esc(event.ticket_id)})</h2>\n<table>${table}</table>\n<h3>Últimos mensajes</h3>\n<ul>${messages || '<li>Sin mensajes.</li>'}</ul>\n${trace}\n</div>`;\n\nreturn [{ json: { subject, html, ticket_id: event.ticket_id, urgency: event.urgency, category } }];\n"
+      }
+    },
+    {
+      "id": "a1f0c1de-0001-4000-8000-000000000007",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        100
+      ],
+      "webhookId": "5d3f6a1e-8c4b-4f7a-9e2d-0a1b2c3d4e52",
+      "parameters": {
+        "fromEmail": "={{ $env.NOTIFY_FROM_EMAIL }}",
+        "toEmail": "={{ $env.RECEPTION_EMAIL }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "smtpMailpit00001",
+          "name": "SMTP Mailpit"
+        }
+      }
+    },
+    {
+      "id": "a1f0c1de-0001-4000-8000-000000000008",
+      "name": "Switch urgency",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1100,
+        100
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "u1",
+                    "leftValue": "={{ $('Set subject and body').first().json.urgency }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "high"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "high"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "medium or low"
+        }
+      }
+    },
+    {
+      "id": "a1f0c1de-0001-4000-8000-000000000009",
+      "name": "Slack?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "k1",
+              "leftValue": "={{ $env.SLACK_WEBHOOK_URL }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {},
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "a1f0c1de-0001-4000-8000-00000000000a",
+      "name": "Send Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: `:rotating_light: ${$('Set subject and body').first().json.subject}\\n${$('Webhook').first().json.body.summary}` }) }}",
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "a1f0c1de-0001-4000-8000-00000000000b",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1760,
+        100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ received: true, ticket_id: $('Webhook').first().json.body.ticket_id, notified: $('Send Slack').isExecuted ? ['email', 'slack'] : ['email'] }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate secret",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate secret": {
+      "main": [
+        [
+          {
+            "node": "Validate payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate payload": {
+      "main": [
+        [
+          {
+            "node": "Set subject and body",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set subject and body": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Switch urgency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch urgency": {
+      "main": [
+        [
+          {
+            "node": "Slack?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack?": {
+      "main": [
+        [
+          {
+            "node": "Send Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Slack": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
