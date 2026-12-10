@@ -76,7 +76,7 @@ RAG_MIN_SCORE=0.52
 `CHROMA_PATH=/data/chroma` es la ruta dentro de Docker; con el agente en el host (Windows) apunta a `C:\data\chroma`. Usa `chroma`, la carpeta del repositorio, ignorada por git.
 4. `make up` y `uv run --env-file .env uvicorn agent.main:app --host 0.0.0.0 --port 8000` (o `make demo`): la web de demo queda en `http://localhost:8000/`.
 
-Evaluación con xAI (cuesta dinero; confirmar antes): `make eval-record` con este `.env` graba las cassettes en `eval/cassettes/` y la caché de vectores en `eval/cassettes/embeddings/<OPENAI_EMBEDDING_MODEL>.json`. Después, `make eval-smoke` las reproduce sin red. El juez usa el mismo proveedor que el agente (`--judge-provider` lo cambia). El precio de `grok-4.7` está en `config/pricing.yaml`.
+Evaluación con xAI (cuesta dinero; confirmar antes): `make eval-record` con este `.env` graba las cassettes en `eval/cassettes/` y la caché de vectores en `eval/cassettes/embeddings/<OPENAI_EMBEDDING_MODEL>.json`. Después, `make eval-smoke` las reproduce sin red y sin `.env`: la grabación guarda en `eval/cassettes/<versión>/retrieval.json` el modelo de embeddings, `RAG_TOP_K` y `RAG_MIN_SCORE`, y el replay los usa, porque cambian los fragmentos recuperados y con ellos el hash de cada petición. El juez usa el mismo proveedor que el agente (`--judge-provider` lo cambia). El precio de `grok-4.7` está en `config/pricing.yaml`.
 
 ## n8n y Mailpit
 

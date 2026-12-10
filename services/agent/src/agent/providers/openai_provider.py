@@ -66,6 +66,9 @@ class ChatCompletionsProvider:
                 f"{self.name} rate limited: {error.message}", provider=self.name
             ) from error
         except openai.APIStatusError as error:
+            refusal = self._refusal(error)
+            if refusal is not None:
+                return self._refusal_response(refusal, started, request)
             raise LLMError(
                 f"{self.name} HTTP {error.status_code}: {error.message}",
                 provider=self.name,
@@ -89,6 +92,27 @@ class ChatCompletionsProvider:
             request.metadata.get("trace_id", "-"),
         )
         return response
+
+    def _refusal(self, error: openai.APIStatusError) -> str | None:
+        """The refusal text when an HTTP error is really a safety refusal; None otherwise."""
+        return None
+
+    def _refusal_response(self, text: str, started: float, request: LLMRequest) -> LLMResponse:
+        latency_ms = round((time.perf_counter() - started) * 1000)
+        logger.info(
+            "llm.generate provider=%s model=%s stop_reason=refusal latency_ms=%d trace_id=%s",
+            self.name,
+            self.model_id,
+            latency_ms,
+            request.metadata.get("trace_id", "-"),
+        )
+        return LLMResponse(
+            content=[TextBlock(text=text)],
+            stop_reason="refusal",
+            usage=Usage(),
+            latency_ms=latency_ms,
+            model_id=self.model_id,
+        )
 
     def _chat_kwargs(self, request: LLMRequest) -> dict[str, Any]:
         messages: list[dict[str, Any]] = []

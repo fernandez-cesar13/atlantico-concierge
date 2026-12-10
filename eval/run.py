@@ -101,13 +101,53 @@ def select_cases(config: RunConfig) -> list[EvalCase]:
     return cases
 
 
+RETRIEVAL_FILE = "retrieval.json"
+
+
+def _retrieval_path(config: RunConfig, prompt_version: str) -> Path:
+    return config.cassette_dir / prompt_version / RETRIEVAL_FILE
+
+
+def _retrieval(config: RunConfig, settings: Settings) -> dict[str, Any]:
+    """What decides the retrieved excerpts, and so the request hashes of the cassettes."""
+    choice = config.embedding_provider or settings.embedding_provider
+    chosen = dataclasses.replace(settings, embedding_provider=choice)  # type: ignore[arg-type]
+    return {
+        "embedding_provider": choice,
+        "embedding_model": embedding_model_id(chosen),
+        "rag_top_k": settings.rag_top_k,
+        "rag_min_score": settings.rag_min_score,
+    }
+
+
+def _replay_settings(
+    config: RunConfig, settings: Settings, prompt_version: str
+) -> tuple[Settings, str | None]:
+    """In replay, the retrieval settings saved by the recording win over the environment.
+
+    Returns the settings and the embedding model of the recording; an explicit
+    ``--embeddings`` keeps its own model. Without a recording file, nothing changes.
+    """
+    path = _retrieval_path(config, prompt_version)
+    if config.mode != "replay" or not path.is_file():
+        return settings, None
+    recorded = json.loads(path.read_text(encoding="utf-8"))
+    settings = dataclasses.replace(
+        settings,
+        rag_top_k=int(recorded["rag_top_k"]),
+        rag_min_score=float(recorded["rag_min_score"]),
+    )
+    model = None if config.embedding_provider else str(recorded["embedding_model"])
+    return settings, model
+
+
 def _embedder(
-    config: RunConfig, settings: Settings
+    config: RunConfig, settings: Settings, recorded_model: str | None = None
 ) -> tuple[EmbeddingProvider, CachedEmbeddings | None]:
     """The embedder of the run and the cache to save afterwards (None in live mode)."""
     choice = config.embedding_provider or settings.embedding_provider
     chosen = dataclasses.replace(settings, embedding_provider=choice)  # type: ignore[arg-type]
-    path = cache_path(config.cassette_dir, embedding_model_id(chosen))
+    path = cache_path(config.cassette_dir, recorded_model or embedding_model_id(chosen))
     if config.mode == "replay":
         return CachedEmbeddings(path), None
 
@@ -184,11 +224,12 @@ def run_eval(
         config.prompt_version
         or PromptManager(settings.prompts_dir, settings.prompt_version).active_version()
     )
+    settings, recorded_model = _replay_settings(config, settings, prompt_version)
     cases = select_cases(config)
     out = config.out or _default_out(prompt_version)
     factory = llm_factory or _llm_factory(config, settings, prompt_version)
     judge_llm = judge_factory or _judge_factory(config, settings, prompt_version)
-    embedder, cache = _embedder(config, settings)
+    embedder, cache = _embedder(config, settings, recorded_model)
     agent_config = AgentConfig.from_settings(settings, prompt_version)
     pricing = PricingTable.load(settings.pricing_path)
     started_at = datetime.now(UTC).replace(microsecond=0).isoformat()
@@ -211,6 +252,10 @@ def run_eval(
             results = list(pool.map(play, cases))
     if cache is not None:
         cache.save()
+    if config.mode == "record":
+        retrieval = _retrieval_path(config, prompt_version)
+        retrieval.parent.mkdir(parents=True, exist_ok=True)
+        retrieval.write_text(json.dumps(_retrieval(config, settings), indent=2) + "\n", "utf-8")
     duration = time.perf_counter() - started
     summary = summarize(results)
     verdicts = [v for r in results for v in (r.get("judge") or {}).values()]

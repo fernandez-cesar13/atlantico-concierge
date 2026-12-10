@@ -290,3 +290,43 @@ def test_the_cli_accepts_openai_embeddings(
         ]
     )
     assert code == 0
+
+
+def test_replay_uses_the_retrieval_settings_of_the_recording(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A replay without .env must retrieve what the recording retrieved (same request hashes)."""
+    cassettes = tmp_path / "cassettes"
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "fake")
+    monkeypatch.setenv("RAG_MIN_SCORE", "0.05")
+    monkeypatch.setenv("RAG_TOP_K", "3")
+    run_eval(
+        RunConfig(
+            ids=["factual_gl_parking_01"],
+            mode="record",
+            provider="oracle",
+            cassette_dir=cassettes,
+            out=tmp_path / "record",
+            judge=False,
+        )
+    )
+    recorded = json.loads((cassettes / "v1" / "retrieval.json").read_text("utf-8"))
+    assert recorded == {
+        "embedding_provider": "fake",
+        "embedding_model": "fake-hashing-v1",
+        "rag_top_k": 3,
+        "rag_min_score": 0.05,
+    }
+
+    for name in ("EMBEDDING_PROVIDER", "RAG_MIN_SCORE", "RAG_TOP_K"):
+        monkeypatch.delenv(name)
+    run = run_eval(
+        RunConfig(
+            ids=["factual_gl_parking_01"],
+            mode="replay",
+            cassette_dir=cassettes,
+            out=tmp_path / "replay",
+            judge=False,
+        )
+    )
+    assert [result.get("error") for result in run.results] == [None]
