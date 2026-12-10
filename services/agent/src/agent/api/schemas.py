@@ -41,10 +41,21 @@ class RetrievalOut(_ApiModel):
     score: float
 
 
+class ToolCallOut(_ApiModel):
+    name: str
+    input: dict[str, Any]
+    is_error: bool
+    error_code: str | None
+    latency_ms: int
+    output: dict[str, Any] | None = None
+
+
 class DebugOut(_ApiModel):
     trace_id: str
     prompt_version: str
     tools_called: list[str]
+    tools: list[ToolCallOut] = Field(default_factory=list)
+    """Each tool call with its arguments, as stored in the trace (demo panel, spec 5.6)."""
     retrieval: list[RetrievalOut]
     context_status: Literal["OK", "INSUFFICIENT"]
     flags: list[str]
@@ -79,6 +90,12 @@ class ConfigResponse(_ApiModel):
     rag_top_k: int
     rag_min_score: float
     debug_trace: bool
+
+
+class TracesResponse(_ApiModel):
+    conversation_id: str
+    traces: list[dict[str, Any]]
+    """One trace per turn, oldest first, already redacted (spec 5.8)."""
 
 
 class ErrorBody(_ApiModel):

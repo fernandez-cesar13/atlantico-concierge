@@ -10,6 +10,7 @@ EmbeddingProviderName = Literal["bedrock", "local", "fake"]
 LLMProviderName = Literal["bedrock", "openai", "azure_openai", "fake"]
 ThinkingMode = Literal["disabled", "adaptive"]
 Effort = Literal["low", "medium", "high"]
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
 # services/agent/src/agent/settings.py -> the repository root is four levels up.
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -27,6 +28,7 @@ DEFAULT_AGENT_DB_PATH = Path("agent.db")
 DEFAULT_BOOKINGS_BASE_URL = "http://localhost:8001"
 DEFAULT_N8N_BASE_URL = "http://localhost:5678"
 DEFAULT_AGENT_BASE_URL = "http://localhost:8000"
+DEFAULT_TRACES_DIR = Path("traces")
 
 
 class ConfigurationError(ValueError):
@@ -74,6 +76,15 @@ class Settings:
     outbox_interval_s: float = 60.0
     fixed_today: date | None = None
     """FIXED_TODAY: the date the agent believes it is (docs/decisions.md D-009)."""
+    rate_limit_per_minute: int = 30
+    """Requests per minute and client IP (RATE_LIMIT_PER_MINUTE); 0 turns the limit off."""
+    cors_origins: tuple[str, ...] = (DEFAULT_AGENT_BASE_URL,)
+    """CORS_ORIGINS, comma separated: the only origins a browser may call the API from."""
+    retention_days: int = 30
+    """RETENTION_DAYS: make purge deletes conversations and handoffs older than this."""
+    traces_dir: Path = field(default=DEFAULT_TRACES_DIR)
+    """TRACES_DIR: where make traces-export writes <conversation_id>.jsonl."""
+    log_level: LogLevel = "INFO"
 
     def today(self) -> date:
         return self.fixed_today or datetime.now(UTC).date()
@@ -123,6 +134,15 @@ class Settings:
             agent_base_url=os.environ.get("AGENT_BASE_URL") or DEFAULT_AGENT_BASE_URL,
             outbox_interval_s=_float_env("OUTBOX_INTERVAL_S", 60.0),
             fixed_today=_date_env("FIXED_TODAY"),
+            rate_limit_per_minute=_int_env("RATE_LIMIT_PER_MINUTE", 30),
+            cors_origins=tuple(
+                origin.strip()
+                for origin in (os.environ.get("CORS_ORIGINS") or DEFAULT_AGENT_BASE_URL).split(",")
+                if origin.strip()
+            ),
+            retention_days=_int_env("RETENTION_DAYS", 30),
+            traces_dir=Path(os.environ.get("TRACES_DIR") or DEFAULT_TRACES_DIR),
+            log_level=_choice_env("LOG_LEVEL", LogLevel, "INFO"),
         )
 
 

@@ -11,7 +11,7 @@ import respx
 from jsonschema import Draft202012Validator
 
 from agent.core.prompts import PromptManager
-from agent.guardrails.pii import redact_contact
+from agent.guardrails.pii import redact
 from agent.providers.base import LLMRequest, LLMResponse, ToolResultBlock
 from agent.providers.fake import scripted_text, scripted_tool_use
 from agent.settings import DEFAULT_PROMPTS_DIR
@@ -174,7 +174,7 @@ def test_contact_the_guest_did_not_give_is_dropped(service: HandoffService) -> N
 
 def test_redaction_keeps_dates_and_booking_codes() -> None:
     text = "Reserva HAV-2026-0007 del 2026-12-20 al 23; llamadme al 600123456 o a a@b.es"
-    assert redact_contact(text) == (
+    assert redact(text) == (
         "Reserva HAV-2026-0007 del 2026-12-20 al 23; llamadme al [PHONE] o a [EMAIL]"
     )
 

@@ -2,7 +2,7 @@
 
 A guest assistant for a fictional hotel, **Hotel Atlántico Vigo**, that answers with RAG and cites its sources, books through tools, alerts the front desk through n8n when it cannot resolve something, and is measured against 50 test cases: we know how often it is right, when it makes things up and how much each conversation costs.
 
-> Status: milestone 5. The agent answers `POST /chat` with RAG, citations and tools, and n8n notifies reception of handoffs, sends the manager a daily summary and alerts on workflow failures (emails land in Mailpit).
+> Status: milestone 6. The agent answers `POST /chat` with RAG, citations and tools behind input and output guardrails, a demo page at `/` shows the conversation and its trace, and n8n notifies reception of handoffs, sends the manager a daily summary and alerts on workflow failures (emails land in Mailpit).
 
 ## Requirements
 
@@ -28,6 +28,8 @@ uv run --env-file .env uvicorn agent.main:app --host 0.0.0.0 --port 8000
 curl -s localhost:8000/chat -H 'content-type: application/json' \
   -d '{"message": "Bos días, ten aparcadoiro o hotel?"}'
 ```
+
+The demo page is at `http://localhost:8000/` (`make demo` starts the stack and the agent; the "Modo demo (traza)" panel needs `DEBUG_TRACE=true`). Logs are JSON lines on stdout. Personal data is redacted in turns, traces and logs, and `make purge` applies the retention (`RETENTION_DAYS`, 30): see `docs/privacy.md`.
 
 The agent still runs on the host (its image comes in milestone 8): point `BOOKINGS_BASE_URL` and `N8N_BASE_URL` at `http://localhost:8001` and `http://localhost:5678`; n8n reaches the agent at `http://host.docker.internal:8000`. Operations of n8n (import, export, failures) are in `docs/runbook.md`. The agent calls the bookings API through its tools (availability, booking requests, lookups, late check-out) and posts handoffs to the webhook; undelivered handoffs wait in an outbox and are retried every minute.
 

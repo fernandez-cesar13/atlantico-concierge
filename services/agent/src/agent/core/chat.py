@@ -10,20 +10,38 @@
 """
 
 import logging
+import re
 import secrets
 import sqlite3
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any, Literal
+
+from structlog.contextvars import bind_contextvars, bound_contextvars
 
 from agent.core.agent_loop import MAX_TOOL_STEPS, LoopResult, run_agent_loop
 from agent.core.citations import Citation, check_citations
 from agent.core.history import build_user_turn, retrieval_query
 from agent.core.language import detect_language
 from agent.core.prompts import PromptManager, PromptSet
-from agent.providers.base import LLMMessage, LLMProvider, TextBlock, Usage
+from agent.guardrails.injection import detect_message_injection
+from agent.guardrails.output import (
+    drop_unverified_amounts,
+    has_content,
+    language_mismatch,
+    redact_foreign_pii,
+)
+from agent.guardrails.pii import PiiKind, redact, redact_tree, scan
+from agent.providers.base import (
+    LLMMessage,
+    LLMProvider,
+    ReasoningBlock,
+    TextBlock,
+    ToolResultBlock,
+    Usage,
+)
 from agent.providers.embeddings import EmbeddingError
 from agent.rag.retriever import RetrievalResult, Retriever
 from agent.storage.db import Conversation, ConversationStore, Turn
@@ -34,6 +52,8 @@ from agent.tools.schemas import CreateHandoffArgs
 logger = logging.getLogger("agent.chat")
 
 MAX_TURNS = 30
+MODEL_HIDDEN_PII: frozenset[PiiKind] = frozenset({"card", "id"})
+"""Kinds of personal data the model never receives; it needs email and phone for the tools."""
 MAX_TOKENS = 700
 
 CostFunction = Callable[[str, Usage], float | None]
@@ -92,6 +112,8 @@ class ChatTurnResult:
     latency_ms: int
     flags: list[str] = field(default_factory=list)
     tools_called: list[str] = field(default_factory=list)
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
+    """Trace of each tool call: name, input, is_error, error_code, latency_ms."""
     handoff_ticket: str | None = None
 
 
@@ -119,6 +141,7 @@ class ChatService:
         max_turns: int = MAX_TURNS,
         max_tokens: int = MAX_TOKENS,
         max_tool_steps: int = MAX_TOOL_STEPS,
+        public_contacts: Iterable[str] = (),
     ) -> None:
         self.retriever = retriever
         self.llm = llm
@@ -132,12 +155,28 @@ class ChatService:
         self.max_turns = max_turns
         self.max_tokens = max_tokens
         self.max_tool_steps = max_tool_steps
+        self.public_contacts = tuple(public_contacts)
+        """The hotel's own emails and phones: replies may give them (output guardrail)."""
 
     def handle(
         self,
         message: str,
         conversation_id: str | None = None,
         client_lang_hint: str | None = None,
+    ) -> ChatTurnResult:
+        """One turn; every log line it writes carries its ``trace_id`` (spec 5.8)."""
+        trace_id = _new_id("t")
+        with bound_contextvars(
+            trace_id=trace_id, conversation_id=conversation_id, turn=None, lang=None
+        ):
+            return self._handle(trace_id, message, conversation_id, client_lang_hint)
+
+    def _handle(
+        self,
+        trace_id: str,
+        message: str,
+        conversation_id: str | None,
+        client_lang_hint: str | None,
     ) -> ChatTurnResult:
         started = time.perf_counter()
         conversation, previous_turns = self._load(conversation_id)
@@ -151,11 +190,19 @@ class ChatService:
         if conversation is None:
             conversation = self._create(guess.language)
         turn_number = len(previous_turns) + 1
-        trace_id = _new_id("t")
+        bind_contextvars(conversation_id=conversation.id, turn=turn_number, lang=guess.language)
 
         flags: list[str] = []
         error: str | None = None
-        query = retrieval_query([turn.user_message for turn in previous_turns], message)
+        # Input guardrails (spec 8.5): personal data and prompt injection in the message.
+        pii = scan(message)
+        model_message = scan(message, only=MODEL_HIDDEN_PII).redacted
+        flags.extend(f"pii.{kind}" for kind in sorted(pii.kinds))
+        injection = detect_message_injection(message)
+        if injection:
+            flags.append("injection_suspected")
+            logger.warning("guardrail.injection_suspected", extra={"pattern": injection})
+        query = retrieval_query([turn.user_message for turn in previous_turns], model_message)
         try:
             retrieval = self.retriever.retrieve(query)
         except EmbeddingError as embedding_error:
@@ -163,12 +210,17 @@ class ChatService:
             retrieval = RetrievalResult(query=query, min_score=self.retriever.min_score)
             error = str(embedding_error)
             flags.append("retrieval_error")
-            logger.error("chat.retrieval_error trace_id=%s error=%s", trace_id, embedding_error)
+            logger.error("chat.retrieval_error", extra={"error": error})
         user_turn = LLMMessage(
             role="user",
             content=[
                 TextBlock(
-                    text=build_user_turn(message, language=guess.language, chunks=retrieval.chunks)
+                    text=build_user_turn(
+                        model_message,
+                        language=guess.language,
+                        chunks=retrieval.chunks,
+                        injection_suspected=injection is not None,
+                    )
                 )
             ],
         )
@@ -182,7 +234,7 @@ class ChatService:
                     {"role": "assistant", "text": turn.reply},
                 )
             ),
-            {"role": "user", "text": message},
+            {"role": "user", "text": model_message},
         ]
         conversation_id = conversation.id
 
@@ -190,11 +242,12 @@ class ChatService:
             return ToolContext(conversation_id, messages, guess.language, transcript, prompts)
 
         loop: LoopResult | None = None
+        history = self.store.messages(conversation.id)
         if error is None:
             loop = run_agent_loop(
                 llm=self.llm,
                 system=conversation.system_prompt,
-                history=self.store.messages(conversation.id),
+                history=history,
                 user_turn=user_turn,
                 tools=self.tools.specs(prompts.tools) if self.tools else [],
                 session=self.tools.session() if self.tools else None,
@@ -210,7 +263,7 @@ class ChatService:
             if loop.outcome == "llm_error":
                 error = loop.error
                 flags.append("llm_error")
-                logger.error("chat.llm_error trace_id=%s error=%s", trace_id, error)
+                logger.error("chat.llm_error", extra={"error": error})
 
         tool_calls = loop.tool_calls if loop else []
         handoff_ticket = next(
@@ -223,23 +276,39 @@ class ChatService:
         )
         invalid: list[str] = []
         citations: list[Citation] = []
+        output: _GuardedOutput | None = None
         if loop is not None and loop.outcome == "answer" and loop.final is not None:
-            checked = check_citations(loop.final.text, retrieval.chunks)
+            output = self._guard_output(
+                loop.final.text, [*history, *loop.messages], guess.language, prompts
+            )
+            flags.extend(output.flags)
+            if output.flags:
+                logger.warning(
+                    "guardrail.output",
+                    extra={
+                        "flags": output.flags,
+                        "foreign_pii": output.foreign_pii,
+                        "unverified_amounts": output.unverified_amounts,
+                        "reply_language": output.reply_language,
+                    },
+                )
+            checked = check_citations(output.text, retrieval.chunks)
             reply_text, citations, invalid = checked.reply, checked.citations, checked.invalid
             if invalid:
                 flags.append("guardrail.invalid_citation")
-                logger.warning(
-                    "guardrail.invalid_citation trace_id=%s ids=%s", trace_id, ",".join(invalid)
-                )
+                logger.warning("guardrail.invalid_citation", extra={"chunk_ids": invalid})
             if loop.final.stop_reason == "max_tokens":
                 flags.append("max_tokens")
             new_messages = loop.messages
+            if output.text != loop.final.text:
+                # The history keeps the guarded answer, never the leaked or invented text.
+                new_messages = [*loop.messages[:-1], _with_text(loop.messages[-1], output.text)]
         else:
             if loop is not None and loop.outcome == "refusal":
                 flags.append("llm_refusal")
             if loop is not None and loop.outcome == "step_limit":
                 flags.append("tool_step_limit")
-                logger.warning("chat.tool_step_limit trace_id=%s", trace_id)
+                logger.warning("chat.tool_step_limit")
                 reply_text, step_ticket = self._step_limit_reply(
                     prompts, tool_context(loop.messages), [call.name for call in tool_calls]
                 )
@@ -254,6 +323,10 @@ class ChatService:
             else:
                 # The failed exchange stays out of the model history (Q-022).
                 new_messages = []
+
+        if "card" in pii.kinds:
+            warning = prompts.template("payment_data_warning", guess.language)
+            reply_text = f"{warning}\n\n{reply_text}"
 
         responses = loop.responses if loop else []
         usage = Usage(
@@ -284,9 +357,10 @@ class ChatService:
             latency_ms=latency_ms,
             flags=flags,
             tools_called=[call.name for call in tool_calls],
+            tool_calls=redact_tree([call.trace() for call in tool_calls]),
             handoff_ticket=handoff_ticket,
         )
-        trace = self._trace(result, message, guess.method, guess.confidence, retrieval, query)
+        trace = self._trace(result, pii.redacted, guess.method, guess.confidence, retrieval, query)
         trace.update(
             {
                 "provider": self.llm.name,
@@ -304,12 +378,16 @@ class ChatService:
                     }
                     for step, r in enumerate(responses, start=1)
                 ],
-                "tools": [call.trace() for call in tool_calls],
+                "tools": result.tool_calls,
                 "handoff": {"ticket_id": handoff_ticket} if handoff_ticket else None,
                 "invalid_citations": invalid,
+                "foreign_pii": output.foreign_pii if output else [],
+                "unverified_amounts": output.unverified_amounts if output else [],
+                "reply_language": output.reply_language if output else None,
                 "error": error,
             }
         )
+        trace = redact_tree(trace)  # nothing personal is stored in clear (spec 8.5)
         try:
             self.store.save_turn(
                 Turn(
@@ -318,8 +396,8 @@ class ChatService:
                     trace_id=trace_id,
                     created_at=trace["created_at"],
                     language=guess.language,
-                    user_message=message,
-                    reply=reply_text,
+                    user_message=pii.redacted,
+                    reply=redact(reply_text),
                 ),
                 new_messages,
                 trace,
@@ -332,23 +410,47 @@ class ChatService:
                 {"turn": turn_number},
             ) from conflict
         logger.info(
-            "chat.turn trace_id=%s conversation_id=%s turn=%d lang=%s context=%s "
-            "prompt_version=%s tokens_in=%d tokens_out=%d cost_usd=%s latency_ms=%d flags=%s",
-            trace_id,
-            conversation.id,
-            turn_number,
-            guess.language,
-            context_status,
-            conversation.prompt_version,
-            result.tokens_in,
-            result.tokens_out,
-            cost_usd,
-            latency_ms,
-            ",".join(flags) or "-",
+            "chat.turn",
+            extra={
+                "prompt_version": conversation.prompt_version,
+                "context_status": context_status,
+                "tokens_in": result.tokens_in,
+                "tokens_out": result.tokens_out,
+                "cost_usd": cost_usd,
+                "latency_ms": latency_ms,
+                "tools": result.tools_called,
+                "flags": flags,
+            },
         )
         return result
 
     # --- Helpers ---------------------------------------------------------------------------
+
+    def _guard_output(
+        self, text: str, messages: list[LLMMessage], language: str, prompts: PromptSet
+    ) -> "_GuardedOutput":
+        """Output layer of spec 8.5 (the citation check runs after it)."""
+        guest, tools, context = _sources(messages)
+        flags: list[str] = []
+        foreign = redact_foreign_pii(text, [*guest, *tools, *self.public_contacts])
+        if foreign.kinds:
+            flags.append("guardrail.foreign_pii")
+            text = foreign.redacted
+        text, amounts = drop_unverified_amounts(text, context, tools)
+        if amounts:
+            flags.append("guardrail.unverified_amount")
+            if not has_content(text):
+                text = prompts.refusal(language)
+        reply_language = language_mismatch(text, language)
+        if reply_language:
+            flags.append("guardrail.language_mismatch")
+        return _GuardedOutput(
+            text=text,
+            flags=flags,
+            foreign_pii=sorted(foreign.kinds),
+            unverified_amounts=amounts,
+            reply_language=reply_language or language,
+        )
 
     def _step_limit_reply(
         self, prompts: PromptSet, context: ToolContext, tools_called: list[str]
@@ -417,7 +519,6 @@ class ChatService:
             "turn": result.turn,
             "created_at": _now(),
             "prompt_version": result.prompt_version,
-            # Stored as written: PII redaction for logs and traces arrives in milestone 6 (Q-022).
             "message": message,
             "language": {
                 "value": result.language,
@@ -445,3 +546,42 @@ class ChatService:
             "cost_usd": result.cost_usd,
             "latency_ms": result.latency_ms,
         }
+
+
+@dataclass(frozen=True)
+class _GuardedOutput:
+    text: str
+    flags: list[str]
+    foreign_pii: list[str]
+    unverified_amounts: list[str]
+    reply_language: str
+
+
+_GUEST_MESSAGE = re.compile(r"<guest_message>\n?(.*?)\n?</guest_message>", flags=re.DOTALL)
+
+
+def _sources(messages: list[LLMMessage]) -> tuple[list[str], list[str], list[str]]:
+    """What the guest wrote, what the tools returned, and the documents of the conversation,
+    for the output guardrails. The assistant's own earlier answers are left out: they prove
+    nothing."""
+    guest: list[str] = []
+    tools: list[str] = []
+    context: list[str] = []
+    for message in messages:
+        if message.role != "user":
+            continue
+        for block in message.content:
+            if isinstance(block, TextBlock):
+                guest.extend(_GUEST_MESSAGE.findall(block.text))
+                # What the guest wrote proves nothing about prices: documents only.
+                context.append(_GUEST_MESSAGE.sub("", block.text))
+            elif isinstance(block, ToolResultBlock):
+                tools.append(block.content)
+    return guest, tools, context
+
+
+def _with_text(message: LLMMessage, text: str) -> LLMMessage:
+    """``message`` with its text blocks replaced by ``text`` (reasoning blocks are kept)."""
+    content: list[Any] = [block for block in message.content if isinstance(block, ReasoningBlock)]
+    content.append(TextBlock(text=text))
+    return LLMMessage(role=message.role, content=content)

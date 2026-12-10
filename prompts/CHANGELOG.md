@@ -2,6 +2,12 @@
 
 Cada versión vive en `prompts/<versión>/`. La versión activa se lee de `prompts/active.yaml`, salvo que `PROMPT_VERSION` tenga valor. Para crear una versión nueva se copia la anterior, se edita y se compara con la evaluación (`make eval-compare A=v1 B=v2`, Hito 7).
 
+## v1, revisión del Hito 6 (2026-12-10)
+
+- `templates.yaml`: `payment_data_warning` (es, en, gl), que va delante de la respuesta cuando el huésped escribe un número de tarjeta (8.5).
+- `<turn_context>` añade la línea `injection_suspected: true` cuando el mensaje del huésped intenta cambiar las instrucciones; solo aparece en esos turnos. El prompt de sistema no cambia.
+- Antes de llegar al modelo, los números de tarjeta y de documento del mensaje se sustituyen por `[CARD]` e `[ID]`.
+
 ## v1, revisión del Hito 5 (2026-12-10)
 
 - `daily_summary.md` (nuevo): prompt de la narrativa del resumen diario para el gerente (9.2). Recibe las estadísticas del día en `<stats>` y escribe un párrafo en español sin inventar cifras.

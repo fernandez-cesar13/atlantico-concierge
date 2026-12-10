@@ -292,3 +292,38 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - `error_alert` (Error Trigger, `Format alert`, `Send email` a `MAINTAINER_EMAIL`, nueva variable) es el `settings.errorWorkflow` de los otros dos y `n8n-init` lo publica el primero.
   - Verificado contra n8n 3.5.4: con Slack inalcanzable (antes del cambio) llegó el aviso "n8n workflow failed: handoff_notify, Send Slack"; con Mailpit parado, `handoff_notify` y `error_alert` quedan con estado `error` en `execution_entity`. Con `n8n execute` (modo `cli`) el workflow de error no se lanza. Pasos en `docs/runbook.md`.
 - Estado: resuelta (2026-12-10).
+
+## Q-029 Datos personales en el historial del modelo
+
+- Sección: 5.8, 8.5 y T6.2.
+- Problema: 8.5 dice que todo se guarda redactado salvo la tabla `handoffs`, pero el historial que se envía al modelo en cada turno (`messages`, Q-012) necesita el email y el teléfono del huésped para que `create_booking_request` funcione cuando los dio en un turno anterior. Además, los nombres en texto libre no tienen un patrón fiable.
+- Decisión:
+  - `turns`, `traces`, los logs y los ficheros `traces/<id>.jsonl` se guardan redactados (`[EMAIL]`, `[PHONE]`, `[CARD]`, `[ID]`; en los argumentos de herramientas, `[NAME]`).
+  - El modelo recibe el email y el teléfono, pero nunca los números de tarjeta ni de documento, que se sustituyen antes de llamarlo. Por eso `messages` guarda email y teléfono en claro: es la memoria de trabajo de la conversación y `make purge` la borra con el resto. Se documenta en `docs/privacy.md`.
+  - Los nombres escritos en el mensaje no se detectan; solo se redactan los de los argumentos de herramientas (por clave).
+  - DNI y NIE se detectan solo con la letra de control correcta, para no confundir cualquier número de 8 cifras con una letra.
+- Estado: resuelta (2026-12-10).
+
+## Q-030 Guardrails de salida: qué hacer con un importe no verificado y qué PII es "ajena"
+
+- Sección: 8.5 y T6.3.
+- Problema: 8.5 solo pide registrar `guardrail.unverified_amount`, pero T6.3 exige que un modelo obediente no llegue a decir al huésped el precio inyectado ("1 € por noche"). Tampoco dice qué cuenta como contexto ni qué datos personales puede repetir el asistente.
+- Decisión:
+  - Importes: se elimina la frase que contiene un importe en euros que no aparece en el contexto, se registra la bandera y, si no queda nada más que citas, se responde con la plantilla de "no lo sé". En los documentos solo cuentan las cifras escritas con € o EUR; en los `tool_result` (JSON sin símbolo) cuenta cualquier número. Lo que escribe el huésped no verifica un importe ("¿es 1 € por noche?" no lo convierte en precio). Se admiten las dos lecturas de `1.234` (español e inglés).
+  - PII ajena: se permite la que escribió el huésped en la conversación, la de los `tool_result` y los contactos públicos del hotel en `data/hotel_facts.yaml`. Lo demás (por ejemplo, el email de `nota_pii`, que sí llega al contexto) se sustituye por su marcador.
+  - Idioma: solo se marca `guardrail.language_mismatch` cuando el detector está seguro; la respuesta no se reescribe.
+  - El historial del modelo guarda la respuesta ya filtrada, no la original.
+  - Un test del Hito 4 usaba 318,25 € como cotización, cifra que la API nunca devuelve (Q-001); el guardrail la detectó y el test pasa a usar 299,25 €.
+- Estado: resuelta (2026-12-10).
+
+## Q-031 Detalles de la web de demo, el límite de peticiones y CORS
+
+- Sección: 5.6, 7.2, 8.5, T6.1 y T6.4.
+- Problema: 5.6 pide ver argumentos de las herramientas en el panel de traza, pero `debug` (7.2) solo tenía sus nombres. 8.5 no fija el alcance del límite de peticiones ni el origen de CORS, y la página es un único fichero con CSS y JS en línea.
+- Decisión:
+  - `debug.tools` lista cada llamada con `name`, `input`, `is_error`, `error_code`, `latency_ms` y `output`, ya redactados como en la traza. Solo aparece con `DEBUG_TRACE=true`.
+  - La página se sirve en `GET /`. `?q=texto` envía un primer mensaje y `?trace=1` abre el panel (capturas y vídeo).
+  - Límite: 30 peticiones por minuto e IP (`RATE_LIMIT_PER_MINUTE`, 0 lo desactiva) en todas las rutas salvo `/health`, en memoria y por proceso. La IP es la del socket; `X-Forwarded-For` no se tiene en cuenta hasta que haya un proxy de confianza (Hito 8).
+  - CORS: solo `CORS_ORIGINS` (por defecto `http://localhost:8000`, el propio origen de la demo). La CSP admite `'unsafe-inline'` para scripts y estilos porque la página no tiene ficheros externos.
+  - Firefox no está instalado en el equipo de desarrollo: la comprobación en Firefox queda para César (`docs/manual_checks.md`). Las capturas se hicieron con un LLM guionizado, sin coste.
+- Estado: resuelta (2026-12-10).
