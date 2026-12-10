@@ -50,4 +50,4 @@ Si el huésped escribe un número de tarjeta, el número no llega al modelo ni s
 - CORS limitado a `CORS_ORIGINS` (por defecto el origen de la propia demo).
 - Límite de 30 peticiones por minuto e IP (`RATE_LIMIT_PER_MINUTE`), que responde 429 con `Retry-After`; `/health` queda fuera.
 - Cabeceras en todas las respuestas: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y una `Content-Security-Policy` que solo permite el propio origen.
-- El log de cada petición guarda método, ruta, estado y latencia, nunca la cadena de consulta ni el cuerpo.
+- El log de cada petición guarda método, ruta, estado, latencia y `trace_id`, nunca la cadena de consulta ni el cuerpo. El log de acceso de uvicorn, que sí imprime la URL completa, queda desactivado, y los valores con codificación URL (`%40`) se decodifican antes de redactarlos.

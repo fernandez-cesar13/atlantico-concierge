@@ -288,3 +288,18 @@ def test_the_request_log_of_a_chat_carries_its_trace_id(
     (request,) = [line for line in log_lines() if line["event"] == "http.request"]
     assert request["trace_id"] == trace_id
     assert request["path"] == "/chat"
+
+
+def test_urls_with_query_strings_never_leak_into_the_logs(
+    log_lines: Callable[[], list[dict[str, Any]]],
+) -> None:
+    # Uvicorn's access log would print the whole URL: http.request replaces it.
+    logging.getLogger("uvicorn.access").info(
+        '%s - "%s %s HTTP/1.1" %d', "127.0.0.1:5000", "GET", "/?q=ana.prueba%40example.com", 200
+    )
+    # Percent-encoded values are decoded before redaction.
+    logging.getLogger("agent.test").info("link", extra={"url": "/?q=ana.prueba%40example.com"})
+    lines = log_lines()
+    assert [line["logger"] for line in lines] == ["agent.test"]
+    assert "example.com" not in json.dumps(lines)
+    assert lines[0]["url"] == "/?q=[EMAIL]"
