@@ -4,6 +4,9 @@ SHELL := bash
 .DEFAULT_GOAL := help
 
 UV ?= uv
+# Compose reads .env for ${VAR} values; ENV_FILE=other.env points it at another file.
+ENV_FILE ?= .env
+COMPOSE ?= docker compose --env-file $(ENV_FILE)
 
 .PHONY: help sync lint format test up down ingest eval-smoke eval eval-record \
 	eval-readme eval-compare n8n-export n8n-import seed-demo-conversations demo openapi
@@ -36,11 +39,11 @@ test: ## Run the test suite
 openapi: ## Export the bookings API OpenAPI to docs/openapi_bookings.json
 	$(UV) run python -m bookings.openapi_export
 
-up: ## Start the Docker Compose stack
-	$(call not_implemented,M8)
+up: ## Start the Docker Compose stack (bookings, n8n, n8n-init, mailpit)
+	$(COMPOSE) up -d --build --wait
 
-down: ## Stop the Docker Compose stack
-	$(call not_implemented,M8)
+down: ## Stop the Docker Compose stack (volumes are kept)
+	$(COMPOSE) down
 
 ingest: ## Rebuild the vector index from data/corpus (EMBEDDING_PROVIDER, CHROMA_PATH)
 	$(UV) run python -m agent.rag.ingest --rebuild
