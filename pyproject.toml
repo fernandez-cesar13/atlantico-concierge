@@ -11,10 +11,13 @@ members = ["services/agent", "services/bookings", "eval"]
 dev = [
     "boto3-stubs[bedrock-runtime]>=1.44.21",
     "httpx2>=2.18.1",
+    "jsonschema>=4.26.0",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "respx>=0.23.1",
     "ruff>=0.17.6",
+    "types-jsonschema>=4.26.0.20261006",
     "types-pyyaml>=6.0.12.20261206",
 ]
 

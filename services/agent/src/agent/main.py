@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -31,24 +32,53 @@ from agent.observability.cost import PricingTable
 from agent.providers.factory import get_embedding_provider, get_llm_provider
 from agent.rag.retriever import Retriever
 from agent.rag.vector_store import ChromaVectorStore
-from agent.settings import Settings
+from agent.settings import ConfigurationError, Settings
 from agent.storage.db import ConversationStore
+from agent.storage.outbox import HandoffStore
+from agent.tools.bookings_client import BookingsClient
+from agent.tools.handoff import HandoffService, HandoffWebhook, OutboxWorker
+from agent.tools.registry import build_registry
 
 
 @dataclass
 class AppState:
     settings: Settings
     service: ChatService
+    outbox: OutboxWorker | None = None
 
 
-def build_service(settings: Settings) -> ChatService:
-    """Wire the real components from settings (index, providers, prompts and database)."""
+def build_service(
+    settings: Settings,
+    *,
+    bookings_http: httpx.Client | None = None,
+    webhook_http: httpx.Client | None = None,
+) -> tuple[ChatService, OutboxWorker]:
+    """Wire the real components from settings (index, providers, prompts, tools, database).
+
+    ``bookings_http`` and ``webhook_http`` replace the HTTP clients of the bookings API and the
+    n8n webhook (``scripts/manual_conversations.py`` serves both in process).
+    """
     store = ChromaVectorStore.open(
         settings.chroma_path,
         get_embedding_provider(settings),
         collection=settings.chroma_collection,
     )
-    return ChatService(
+    if not settings.bookings_api_key:
+        raise ConfigurationError("BOOKINGS_API_KEY is required: the agent tools call the API")
+    if not settings.handoff_webhook_secret:
+        raise ConfigurationError("HANDOFF_WEBHOOK_SECRET is required: handoffs call the webhook")
+    bookings = BookingsClient(
+        settings.bookings_base_url,
+        settings.bookings_api_key,
+        timeout=settings.bookings_timeout_s,
+        http=bookings_http,
+    )
+    handoffs = HandoffService(
+        HandoffStore(settings.agent_db_path),
+        HandoffWebhook(settings.n8n_base_url, settings.handoff_webhook_secret, http=webhook_http),
+        agent_base_url=settings.agent_base_url,
+    )
+    service = ChatService(
         retriever=Retriever.from_settings(store, settings),
         llm=get_llm_provider(settings),
         prompts=PromptManager(settings.prompts_dir, settings.prompt_version),
@@ -56,7 +86,10 @@ def build_service(settings: Settings) -> ChatService:
         hotel_name=hotel_name_from_facts(settings.facts_path),
         today=settings.today,
         cost=PricingTable.load(settings.pricing_path).cost,
+        tools=build_registry(bookings, extra_tools=[handoffs.tool()]),
+        handoffs=handoffs,
     )
+    return service, OutboxWorker(handoffs, settings.outbox_interval_s)
 
 
 def _error(status_code: int, code: str, message: str, details: dict[str, object]) -> JSONResponse:
@@ -70,8 +103,17 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         resolved = settings or Settings.from_env()
-        app.state.agent = AppState(resolved, service or build_service(resolved))
-        yield
+        if service is not None:
+            app.state.agent = AppState(resolved, service)
+        else:
+            built, outbox = build_service(resolved)
+            app.state.agent = AppState(resolved, built, outbox)
+            outbox.start()
+        try:
+            yield
+        finally:
+            if app.state.agent.outbox is not None:
+                app.state.agent.outbox.stop()
 
     app = FastAPI(title="Atlantico Concierge agent", version=agent.__version__, lifespan=lifespan)
 
@@ -101,7 +143,9 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
             reply=result.reply,
             language=result.language,
             citations=[CitationOut(**c.model_dump()) for c in result.citations],
-            handoff=HandoffOut(),
+            handoff=HandoffOut(
+                created=result.handoff_ticket is not None, ticket_id=result.handoff_ticket
+            ),
             needs_clarification=False,
             debug=DebugOut(
                 trace_id=result.trace_id,

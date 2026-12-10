@@ -1,10 +1,11 @@
-"""One chat turn with RAG and no tools yet (docs/spec.md 4.2, 5.2 and T3.4).
+"""One chat turn with RAG and tools (docs/spec.md 4.2, 5.2, 8.4, T3.4 and T4.3).
 
 1. Load the conversation, or create it and render its system prompt once (Q-021).
 2. Detect the language of the message (Q-009).
 3. Retrieve with the contextual query; below ``min_score`` the context is ``INSUFFICIENT``.
-4. Append the new user turn to the history and call the model (history only grows, Q-012).
-5. Check the citations, fall back to the "I don't know" template on a refusal or an error.
+4. Append the new user turn and run the tool loop (history only grows, Q-012).
+5. Check the citations, fall back to the "I don't know" template on a refusal or an error,
+   and to the emergency reply with a handoff when the loop runs out of steps.
 6. Store the turn and its trace.
 """
 
@@ -17,22 +18,18 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any, Literal
 
+from agent.core.agent_loop import MAX_TOOL_STEPS, LoopResult, run_agent_loop
 from agent.core.citations import Citation, check_citations
 from agent.core.history import build_user_turn, retrieval_query
 from agent.core.language import detect_language
-from agent.core.prompts import PromptManager
-from agent.providers.base import (
-    LLMError,
-    LLMMessage,
-    LLMProvider,
-    LLMRequest,
-    LLMResponse,
-    TextBlock,
-    Usage,
-)
+from agent.core.prompts import PromptManager, PromptSet
+from agent.providers.base import LLMMessage, LLMProvider, TextBlock, Usage
 from agent.providers.embeddings import EmbeddingError
 from agent.rag.retriever import RetrievalResult, Retriever
 from agent.storage.db import Conversation, ConversationStore, Turn
+from agent.tools.handoff import Handoffs
+from agent.tools.registry import ToolContext, ToolRegistry
+from agent.tools.schemas import CreateHandoffArgs
 
 logger = logging.getLogger("agent.chat")
 
@@ -95,6 +92,7 @@ class ChatTurnResult:
     latency_ms: int
     flags: list[str] = field(default_factory=list)
     tools_called: list[str] = field(default_factory=list)
+    handoff_ticket: str | None = None
 
 
 def _new_id(prefix: str) -> str:
@@ -116,8 +114,11 @@ class ChatService:
         hotel_name: str,
         today: Callable[[], date],
         cost: CostFunction | None = None,
+        tools: ToolRegistry | None = None,
+        handoffs: Handoffs | None = None,
         max_turns: int = MAX_TURNS,
         max_tokens: int = MAX_TOKENS,
+        max_tool_steps: int = MAX_TOOL_STEPS,
     ) -> None:
         self.retriever = retriever
         self.llm = llm
@@ -126,8 +127,11 @@ class ChatService:
         self.hotel_name = hotel_name
         self.today = today
         self.cost = cost or (lambda model_id, usage: None)
+        self.tools = tools
+        self.handoffs = handoffs
         self.max_turns = max_turns
         self.max_tokens = max_tokens
+        self.max_tool_steps = max_tool_steps
 
     def handle(
         self,
@@ -168,49 +172,98 @@ class ChatService:
                 )
             ],
         )
-        request = LLMRequest(
-            system=conversation.system_prompt,
-            messages=[*self.store.messages(conversation.id), user_turn],
-            max_tokens=self.max_tokens,
-            metadata={
-                "trace_id": trace_id,
-                "conversation_id": conversation.id,
-                "prompt_version": conversation.prompt_version,
-            },
-        )
-
-        response: LLMResponse | None = None
-        if error is None:
-            try:
-                response = self.llm.generate(request)
-            except LLMError as llm_error:
-                error = str(llm_error)
-                flags.append("llm_error")
-                logger.error("chat.llm_error trace_id=%s error=%s", trace_id, llm_error)
-
         prompts = self.prompts.load(conversation.prompt_version)
-        if response is None or response.stop_reason == "refusal":
-            if response is not None:
-                flags.append("llm_refusal")
-            reply_text, citations, invalid = prompts.refusal(guess.language), [], []
-            # The failed exchange stays out of the model history: it remains user/assistant.
-            new_messages: list[LLMMessage] = []
-        else:
-            checked = check_citations(response.text, retrieval.chunks)
+        transcript = [
+            *(
+                entry
+                for turn in previous_turns
+                for entry in (
+                    {"role": "user", "text": turn.user_message},
+                    {"role": "assistant", "text": turn.reply},
+                )
+            ),
+            {"role": "user", "text": message},
+        ]
+        conversation_id = conversation.id
+
+        def tool_context(messages: list[LLMMessage]) -> ToolContext:
+            return ToolContext(conversation_id, messages, guess.language, transcript, prompts)
+
+        loop: LoopResult | None = None
+        if error is None:
+            loop = run_agent_loop(
+                llm=self.llm,
+                system=conversation.system_prompt,
+                history=self.store.messages(conversation.id),
+                user_turn=user_turn,
+                tools=self.tools.specs(prompts.tools) if self.tools else [],
+                session=self.tools.session() if self.tools else None,
+                context=tool_context,
+                max_tokens=self.max_tokens,
+                metadata={
+                    "trace_id": trace_id,
+                    "conversation_id": conversation.id,
+                    "prompt_version": conversation.prompt_version,
+                },
+                max_steps=self.max_tool_steps,
+            )
+            if loop.outcome == "llm_error":
+                error = loop.error
+                flags.append("llm_error")
+                logger.error("chat.llm_error trace_id=%s error=%s", trace_id, error)
+
+        tool_calls = loop.tool_calls if loop else []
+        handoff_ticket = next(
+            (
+                str(call.output["ticket_id"])
+                for call in tool_calls
+                if call.name == "create_handoff" and call.output and "ticket_id" in call.output
+            ),
+            None,
+        )
+        invalid: list[str] = []
+        citations: list[Citation] = []
+        if loop is not None and loop.outcome == "answer" and loop.final is not None:
+            checked = check_citations(loop.final.text, retrieval.chunks)
             reply_text, citations, invalid = checked.reply, checked.citations, checked.invalid
             if invalid:
                 flags.append("guardrail.invalid_citation")
                 logger.warning(
                     "guardrail.invalid_citation trace_id=%s ids=%s", trace_id, ",".join(invalid)
                 )
-            if response.stop_reason == "max_tokens":
+            if loop.final.stop_reason == "max_tokens":
                 flags.append("max_tokens")
-            # The assistant turn is stored exactly as returned (reasoning and all), not cleaned.
-            new_messages = [user_turn, LLMMessage(role="assistant", content=response.content)]
+            new_messages = loop.messages
+        else:
+            if loop is not None and loop.outcome == "refusal":
+                flags.append("llm_refusal")
+            if loop is not None and loop.outcome == "step_limit":
+                flags.append("tool_step_limit")
+                logger.warning("chat.tool_step_limit trace_id=%s", trace_id)
+                reply_text, step_ticket = self._step_limit_reply(
+                    prompts, tool_context(loop.messages), [call.name for call in tool_calls]
+                )
+                handoff_ticket = handoff_ticket or step_ticket
+            else:
+                reply_text = prompts.refusal(guess.language)
+            if loop is not None and loop.used_tools:
+                # Tools already ran (and may have changed something): keep the exchange and
+                # close it with the reply the guest got, so the history stays valid.
+                closing = LLMMessage(role="assistant", content=[TextBlock(text=reply_text)])
+                new_messages = [*loop.messages, closing]
+            else:
+                # The failed exchange stays out of the model history (Q-022).
+                new_messages = []
 
-        usage = response.usage if response else Usage()
-        model_id = response.model_id if response else self.llm.model_id
-        cost_usd = self.cost(model_id, usage) if response else None
+        responses = loop.responses if loop else []
+        usage = Usage(
+            input_tokens=sum(r.usage.input_tokens for r in responses),
+            output_tokens=sum(r.usage.output_tokens for r in responses),
+        )
+        model_id = responses[-1].model_id if responses else self.llm.model_id
+        costs = [self.cost(r.model_id, r.usage) for r in responses]
+        known_costs = [c for c in costs if c is not None]
+        cost_usd = round(sum(known_costs), 8) if known_costs else None
         latency_ms = round((time.perf_counter() - started) * 1000)
         context_status: ContextStatus = "INSUFFICIENT" if retrieval.insufficient else "OK"
         result = ChatTurnResult(
@@ -230,14 +283,29 @@ class ChatService:
             cost_usd=cost_usd,
             latency_ms=latency_ms,
             flags=flags,
+            tools_called=[call.name for call in tool_calls],
+            handoff_ticket=handoff_ticket,
         )
         trace = self._trace(result, message, guess.method, guess.confidence, retrieval, query)
         trace.update(
             {
                 "provider": self.llm.name,
                 "model_id": model_id,
-                "stop_reason": response.stop_reason if response else None,
-                "llm_latency_ms": response.latency_ms if response else None,
+                "outcome": loop.outcome if loop else "retrieval_error",
+                "stop_reason": responses[-1].stop_reason if responses else None,
+                "llm_latency_ms": sum(r.latency_ms for r in responses) if responses else None,
+                "llm_calls": [
+                    {
+                        "step": step,
+                        "stop_reason": r.stop_reason,
+                        "latency_ms": r.latency_ms,
+                        "tokens_in": r.usage.input_tokens,
+                        "tokens_out": r.usage.output_tokens,
+                    }
+                    for step, r in enumerate(responses, start=1)
+                ],
+                "tools": [call.trace() for call in tool_calls],
+                "handoff": {"ticket_id": handoff_ticket} if handoff_ticket else None,
                 "invalid_citations": invalid,
                 "error": error,
             }
@@ -281,6 +349,35 @@ class ChatService:
         return result
 
     # --- Helpers ---------------------------------------------------------------------------
+
+    def _step_limit_reply(
+        self, prompts: PromptSet, context: ToolContext, tools_called: list[str]
+    ) -> tuple[str, str | None]:
+        """Emergency reply when the loop runs out of steps: pass the case to reception."""
+        if self.handoffs is None:
+            return prompts.refusal(context.language), None
+        args = CreateHandoffArgs(
+            category="other",
+            urgency="medium",
+            reason="The assistant could not complete the guest's request (tool step limit).",
+            summary="The assistant stopped after too many tool calls in one turn "
+            f"({', '.join(tools_called) or 'none'}). See the last messages.",
+        )
+        try:
+            handoff = self.handoffs.create(args, context)
+        except Exception:  # the guest must still get an answer
+            logger.exception(
+                "chat.step_limit_handoff_failed conversation_id=%s", context.conversation_id
+            )
+            return prompts.refusal(context.language), None
+        follow_up = "handoff_notified" if handoff.notified else "handoff_saved"
+        reply = " ".join(
+            [
+                prompts.template("step_limit", context.language),
+                prompts.template(follow_up, context.language, ticket_id=handoff.ticket_id),
+            ]
+        )
+        return reply, handoff.ticket_id
 
     def _load(self, conversation_id: str | None) -> tuple[Conversation | None, list[Turn]]:
         if conversation_id is None:
@@ -340,7 +437,6 @@ class ChatService:
                     for scored in retrieval.candidates
                 ],
             },
-            "tools": [],
             "flags": result.flags,
             "reply": result.reply,
             "citations": [citation.chunk_id for citation in result.citations],

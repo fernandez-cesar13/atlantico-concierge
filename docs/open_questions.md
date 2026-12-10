@@ -216,3 +216,29 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Decisión: en el Hito 3 la traza guarda el mensaje tal cual y los logs usan `logging` de la biblioteca estándar con pares `clave=valor`; la redacción de PII, `structlog`, el endpoint interno y la exportación a `traces/<conversation_id>.jsonl` llegan con el Hito 6. Si el proveedor falla o el modelo rechaza, `/chat` responde 200 con la plantilla de "no lo sé" del idioma del huésped (ofrece recepción) y la bandera `llm_error`, `llm_refusal` o `retrieval_error` (fallo de los embeddings; entonces no se llama al modelo) en la traza. Ese intercambio no entra en el historial del modelo, que sigue alternando usuario y asistente. Un `conversation_id` desconocido da 404; el turno 31 y dos turnos simultáneos de la misma conversación dan 409 (`turn_limit_reached` y `concurrent_turn`), con el formato de error común.
 - Estado: resuelta (2026-12-10).
 
+
+## Q-023 Límite de pasos del bucle: herramientas de la última llamada e historial
+
+- Sección: 8.4 y T4.3.
+- Problema: el pseudocódigo de 8.4 ejecuta las herramientas de la cuarta llamada y luego responde con la plantilla de emergencia, de modo que el modelo nunca ve esos resultados (una reserva podría quedar creada sin que nadie lo diga). Además, si el turno acaba sin respuesta del modelo después de usar herramientas, el historial termina en un mensaje de usuario con `tool_result` y el siguiente turno rompería la alternancia que exige Converse.
+- Decisión: las herramientas que pide la última llamada permitida no se ejecutan; cada una recibe un `tool_result` de error `step_limit_reached`, para que todo `tool_use` tenga su resultado. Cuando un turno que ya usó herramientas acaba en límite de pasos, error del proveedor o rechazo, el intercambio se guarda y se cierra con un mensaje de asistente que contiene la respuesta que recibió el huésped. Si no se usó ninguna herramienta, el intercambio fallido sigue fuera del historial (Q-022). La derivación de emergencia usa la categoría `other` y urgencia `medium`.
+- Estado: resuelta (2026-12-10).
+
+## Q-024 Regla de confirmación antes de `create_booking_request`
+
+- Sección: 8.3 (validaciones del lado servidor) y T4.4.
+- Problema: 8.3 pide "un mensaje de usuario posterior a la última cotización que contenga una confirmación afirmativa", sin decir qué cuenta como cotización ni qué pasa si después del "sí" el huésped se echa atrás.
+- Decisión: cuenta como cotización un `check_availability` sin error para las mismas fechas, adultos y niños que la reserva (si el huésped cambió de fechas, hace falta cotizar de nuevo). Decide el último mensaje del huésped posterior a esa cotización: debe contener una palabra o frase afirmativa (es, en, gl: "sí", "vale", "confirmo", "de acuerdo", "yes", "go ahead", "de acordo"...) y ninguna negación ("no", "non", "not", "espera", "cancela"...). Un "sí" escrito antes de la cotización no vale. Los errores son `cancellation_policy_not_accepted`, `quote_required` y `confirmation_required`. La regla es conservadora: un "sí, no hay problema" se rechaza y el modelo vuelve a pedir la confirmación.
+- Estado: resuelta (2026-12-10).
+
+## Q-025 Reintentos del webhook de derivación, outbox y contacto del huésped
+
+- Sección: 7.3, 8.4 y T4.5.
+- Problema: 7.3 dice "3 intentos con backoff exponencial (1 s, 3 s, 9 s)", tres esperas para tres intentos, y no define cómo se guarda el `outbox`. Tampoco dice cómo garantizar que `guest_contact` "solo incluye lo que el huésped dio voluntariamente".
+- Decisión:
+  - 3 intentos en total dentro del turno, con esperas de 1 s y 3 s entre ellos (la de 9 s solo se usaría con un cuarto intento). Así el huésped espera como mucho unos 4 s más los tiempos límite (5 s por intento) si n8n está caído.
+  - Outbox transaccional: el caso (`handoffs`) y su evento (`outbox`) se guardan en la misma transacción antes de enviarlo. Si los 3 intentos fallan, `n8n_status = failed` y `next_attempt_at` = ahora + 60 s; un hilo del servicio (`OUTBOX_INTERVAL_S`, 60 s) hace un intento por evento pendiente en cada pasada hasta que el webhook responde 2xx. Un 4xx (por ejemplo, secreto incorrecto) también queda pendiente.
+  - Los tickets son correlativos (`HO-000001`). Si la conversación ya tiene una derivación de esa categoría, se devuelve el mismo ticket con `duplicate: true` y no se envía otro evento.
+  - `guest_contact`: el email, el teléfono (por sus dígitos), la habitación y cada palabra del nombre deben aparecer en los mensajes del huésped; si no, ese campo va a `null`. `last_messages` son los 6 últimos textos con emails y teléfonos (9 dígitos o más) sustituidos por `[EMAIL]` y `[PHONE]`.
+  - Hasta el Hito 5, el webhook es un mock: `respx` en los tests y `scripts/mock_n8n.py` en las pruebas manuales.
+- Estado: resuelta (2026-12-10).

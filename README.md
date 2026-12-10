@@ -23,14 +23,20 @@ Run `make help` to list every target. Targets that belong to later milestones ex
 
 ```bash
 make ingest                                              # index data/corpus (EMBEDDING_PROVIDER)
+uv run --env-file .env uvicorn bookings.main:app --port 8001   # bookings API used by the tools
+uv run --env-file .env python scripts/mock_n8n.py              # handoff webhook mock until n8n
 uv run --env-file .env uvicorn agent.main:app --port 8000
 curl -s localhost:8000/chat -H 'content-type: application/json' \
   -d '{"message": "Bos días, ten aparcadoiro o hotel?"}'
 ```
 
+Outside Docker, point `BOOKINGS_BASE_URL` and `N8N_BASE_URL` at `http://localhost:8001` and `http://localhost:5678`. The agent calls the bookings API through its tools (availability, booking requests, lookups, late check-out) and posts handoffs to the webhook; undelivered handoffs wait in an outbox and are retried every minute.
+
 Useful scripts (they read the same environment):
 
 - `scripts/ask_agent.py`: asks the manual check questions (es, en, gl and one outside the corpus) and prints reply, citations, tokens and cost.
+- `scripts/manual_conversations.py`: the 4 end-to-end conversations of milestone 4 (query, booking, late check-out, complaint) with the bookings API and the webhook mock in process; `--scripted` rehearses them without a model (see `docs/manual_checks.md`).
+- `scripts/mock_n8n.py`: stand-in for the n8n handoff webhook; checks the secret and `docs/schemas/handoff_event.schema.json`, `--fail` simulates an outage.
 - `scripts/calibrate_min_score.py`: prints the retrieval scores of 15 answerable and 10 unanswerable questions and suggests `RAG_MIN_SCORE`.
 
 ## LLM providers

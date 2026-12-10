@@ -1,0 +1,20 @@
+# Replies the system writes itself, without the model (spec 7.3 and 8.4).
+# {{ticket_id}} is the handoff case number. One text per language: es, en, gl.
+
+# The handoff webhook accepted the case: reception sees it now.
+handoff_notified:
+  es: "He registrado tu caso ({{ticket_id}}); recepción lo verá en breve."
+  en: "I have registered your case ({{ticket_id}}); reception will see it shortly."
+  gl: "Rexistrei o teu caso ({{ticket_id}}); a recepción verao en breve."
+
+# The webhook failed: the case is stored and retried, so no immediate notice is promised.
+handoff_saved:
+  es: "He registrado tu caso ({{ticket_id}}): lo he guardado y recepción lo revisará."
+  en: "I have registered your case ({{ticket_id}}): I have saved it and reception will review it."
+  gl: "Rexistrei o teu caso ({{ticket_id}}): gardeino e a recepción revisarao."
+
+# Too many tool steps in one turn: emergency reply, followed by one of the handoff texts.
+step_limit:
+  es: "Lo siento, no he podido completar tu petición y la paso a recepción."
+  en: "Sorry, I could not complete your request, so I am passing it to reception."
+  gl: "Sentímolo, non puiden completar a túa petición e pásoa á recepción."

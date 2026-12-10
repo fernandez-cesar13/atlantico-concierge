@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fernandez-cesar13/atlantico-concierge/blob/main/docs/schemas/handoff_event.schema.json",
+  "title": "handoff.created",
+  "description": "Event the agent posts to the n8n webhook when it passes a case to reception (docs/spec.md 7.3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event",
+    "schema_version",
+    "ticket_id",
+    "created_at",
+    "conversation_id",
+    "category",
+    "urgency",
+    "language",
+    "reason",
+    "summary",
+    "guest_contact",
+    "booking_id",
+    "last_messages",
+    "trace_url"
+  ],
+  "properties": {
+    "event": { "const": "handoff.created" },
+    "schema_version": { "const": 1 },
+    "ticket_id": { "type": "string", "pattern": "^HO-\\d{6}$" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "conversation_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "category": {
+      "enum": ["complaint", "unanswered_question", "booking_issue", "safety", "other"]
+    },
+    "urgency": { "enum": ["low", "medium", "high"] },
+    "language": { "enum": ["es", "en", "gl"] },
+    "reason": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "guest_contact": {
+      "description": "Only what the guest gave in the conversation; null when not given.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "email", "phone", "room_number"],
+      "properties": {
+        "name": { "type": ["string", "null"], "maxLength": 120 },
+        "email": { "type": ["string", "null"], "maxLength": 254 },
+        "phone": { "type": ["string", "null"], "maxLength": 30 },
+        "room_number": { "type": ["string", "null"], "maxLength": 10 }
+      }
+    },
+    "booking_id": {
+      "anyOf": [{ "type": "string", "pattern": "^HAV-\\d{4}-\\d{4}$" }, { "type": "null" }]
+    },
+    "last_messages": {
+      "description": "Latest guest and assistant texts, oldest first, with emails and phones redacted.",
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "text"],
+        "properties": {
+          "role": { "enum": ["user", "assistant"] },
+          "text": { "type": "string", "maxLength": 1000 }
+        }
+      }
+    },
+    "trace_url": { "type": "string", "format": "uri" }
+  }
+}

@@ -24,6 +24,9 @@ DEFAULT_CHROMA_PATH = Path("chroma")
 DEFAULT_COLLECTION = "hotel_corpus"
 DEFAULT_CASSETTE_DIR = REPO_ROOT / "eval" / "cassettes"
 DEFAULT_AGENT_DB_PATH = Path("agent.db")
+DEFAULT_BOOKINGS_BASE_URL = "http://localhost:8001"
+DEFAULT_N8N_BASE_URL = "http://localhost:5678"
+DEFAULT_AGENT_BASE_URL = "http://localhost:8000"
 
 
 class ConfigurationError(ValueError):
@@ -59,6 +62,14 @@ class Settings:
     agent_db_path: Path = field(default=DEFAULT_AGENT_DB_PATH)
     pricing_path: Path = field(default=DEFAULT_PRICING_PATH)
     debug_trace: bool = False
+    bookings_base_url: str = DEFAULT_BOOKINGS_BASE_URL
+    bookings_api_key: str | None = field(default=None, repr=False)
+    bookings_timeout_s: float = 5.0
+    n8n_base_url: str = DEFAULT_N8N_BASE_URL
+    handoff_webhook_secret: str | None = field(default=None, repr=False)
+    agent_base_url: str = DEFAULT_AGENT_BASE_URL
+    """Base of the ``trace_url`` sent in handoff events."""
+    outbox_interval_s: float = 60.0
     fixed_today: date | None = None
     """FIXED_TODAY: the date the agent believes it is (docs/decisions.md D-009)."""
 
@@ -101,6 +112,13 @@ class Settings:
             agent_db_path=Path(os.environ.get("AGENT_DB_PATH") or DEFAULT_AGENT_DB_PATH),
             pricing_path=Path(os.environ.get("PRICING_PATH") or DEFAULT_PRICING_PATH),
             debug_trace=_bool_env("DEBUG_TRACE", False),
+            bookings_base_url=os.environ.get("BOOKINGS_BASE_URL") or DEFAULT_BOOKINGS_BASE_URL,
+            bookings_api_key=os.environ.get("BOOKINGS_API_KEY") or None,
+            bookings_timeout_s=_float_env("BOOKINGS_TIMEOUT_S", 5.0),
+            n8n_base_url=os.environ.get("N8N_BASE_URL") or DEFAULT_N8N_BASE_URL,
+            handoff_webhook_secret=os.environ.get("HANDOFF_WEBHOOK_SECRET") or None,
+            agent_base_url=os.environ.get("AGENT_BASE_URL") or DEFAULT_AGENT_BASE_URL,
+            outbox_interval_s=_float_env("OUTBOX_INTERVAL_S", 60.0),
             fixed_today=_date_env("FIXED_TODAY"),
         )
 
