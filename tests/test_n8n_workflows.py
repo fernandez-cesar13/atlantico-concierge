@@ -39,7 +39,9 @@ EXPECTED_NODES = {
         "Send email",
         "Send no activity email",
     },
+    "error_alert": {"Error Trigger", "Format alert", "Send email"},
 }
+ERROR_WORKFLOW = "error_alert"
 
 # Patterns of real credentials that must never reach a versioned JSON.
 SECRET_PATTERNS = [
@@ -200,6 +202,16 @@ def test_handoff_slack_only_when_configured(workflows: dict[str, dict[str, Any]]
     assert nodes["Send Slack"]["parameters"]["url"] == "={{ $env.SLACK_WEBHOOK_URL }}"
 
 
+def test_slack_failure_does_not_fail_the_handoff(workflows: dict[str, dict[str, Any]]) -> None:
+    """The email already went out: a 500 would make the agent resend it (Q-028)."""
+    nodes = _nodes(workflows["handoff_notify"])
+    assert nodes["Send Slack"]["onError"] == "continueRegularOutput"
+    assert (
+        "$('Send Slack').first().json.error"
+        in nodes["Respond to Webhook"]["parameters"]["responseBody"]
+    )
+
+
 # --- daily_manager_summary (9.2) -----------------------------------------------------------
 
 
@@ -247,6 +259,29 @@ def test_daily_summary_email_has_every_section(workflows: dict[str, dict[str, An
         "avg_latency_ms",
     ):
         assert field in code, f"the email leaves out {field}"
+
+
+# --- error_alert (9.4) -----------------------------------------------------------------------
+
+
+def test_error_alert_is_the_error_workflow_of_the_others(
+    workflows: dict[str, dict[str, Any]],
+) -> None:
+    error_id = workflows[ERROR_WORKFLOW]["id"]
+    for name, workflow in workflows.items():
+        if name != ERROR_WORKFLOW:
+            assert workflow["settings"].get("errorWorkflow") == error_id, name
+
+
+def test_error_alert_tells_the_maintainer_what_failed(
+    workflows: dict[str, dict[str, Any]],
+) -> None:
+    nodes = _nodes(workflows[ERROR_WORKFLOW])
+    assert nodes["Error Trigger"]["type"] == "n8n-nodes-base.errorTrigger"
+    assert nodes["Send email"]["parameters"]["toEmail"] == "={{ $env.MAINTAINER_EMAIL }}"
+    code = nodes["Format alert"]["parameters"]["jsCode"]
+    for field in ("n8n workflow failed", "workflow.name", "lastNodeExecuted", "error"):
+        assert field in code
 
 
 # --- Credential templates --------------------------------------------------------------------

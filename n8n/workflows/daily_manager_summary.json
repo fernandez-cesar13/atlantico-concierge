@@ -270,7 +270,8 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "timezone": "Europe/Madrid"
+    "timezone": "Europe/Madrid",
+    "errorWorkflow": "errorAlert000001"
   },
   "pinData": {},
   "tags": []

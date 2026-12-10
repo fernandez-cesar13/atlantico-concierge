@@ -270,3 +270,13 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - Sin `INTERNAL_API_KEY`, los endpoints internos responden 503; con una clave incorrecta o sin cabecera, 401.
   - `make seed-demo-conversations` escribe directamente en `agent.db` (sin LLM, sin coste) el día anterior según el reloj local, o `DATE=AAAA-MM-DD`. Sus derivaciones se guardan como enviadas y sin evento en el outbox, para que el agente no las mande a n8n.
 - Estado: resuelta (2026-12-10).
+
+## Q-028 `error_alert`: fallos de Slack y ejecuciones manuales
+
+- Sección: 9.1, 9.4 y T5.4.
+- Problema: al probar T5.4, un fallo de `Send Slack` hacía fallar todo `handoff_notify` y el webhook respondía 500 aunque el correo a recepción ya había salido. El agente reintenta los 5xx (3 intentos y el outbox cada minuto, Q-025), así que recepción recibiría el mismo caso repetido mientras Slack esté caído. Además, 9.4 no dice que n8n no lanza el workflow de error en ejecuciones manuales.
+- Decisión:
+  - `Send Slack` continúa ante error (`onError: continueRegularOutput`) y `notified` solo incluye `slack` si el envío salió bien. Un fallo de Slack ya no dispara `error_alert`; se ve en el historial de la ejecución.
+  - `error_alert` (Error Trigger, `Format alert`, `Send email` a `MAINTAINER_EMAIL`, nueva variable) es el `settings.errorWorkflow` de los otros dos y `n8n-init` lo publica el primero.
+  - Verificado contra n8n 3.5.4: con Slack inalcanzable (antes del cambio) llegó el aviso "n8n workflow failed: handoff_notify, Send Slack"; con Mailpit parado, `handoff_notify` y `error_alert` quedan con estado `error` en `execution_entity`. Con `n8n execute` (modo `cli`) el workflow de error no se lanza. Pasos en `docs/runbook.md`.
+- Estado: resuelta (2026-12-10).

@@ -1,0 +1,86 @@
+{
+  "id": "errorAlert000001",
+  "name": "error_alert",
+  "active": false,
+  "nodes": [
+    {
+      "id": "c3f0e2b0-0003-4000-8000-000000000001",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "c3f0e2b0-0003-4000-8000-000000000002",
+      "name": "Format alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Alert for the maintainer when a workflow fails (docs/spec.md 9.4).\nconst data = $input.first().json;\nconst execution = data.execution || {};\nconst trigger = data.trigger || {};\nconst workflow = data.workflow || {};\nconst error = execution.error || trigger.error || {};\nconst esc = (value) => String(value ?? '')\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n\nconst node = execution.lastNodeExecuted || error.node?.name || '-';\nconst message = error.message || 'unknown error';\nconst subject = `n8n workflow failed: ${workflow.name || workflow.id || 'unknown'}, ${node}`;\nconst rows = [\n  ['Workflow', `${workflow.name || '-'} (${workflow.id || '-'})`],\n  ['Node', node],\n  ['Message', message],\n  ['Description', error.description || '-'],\n  ['Mode', execution.mode || '-'],\n  ['Execution', execution.id || '-'],\n  ['Time', new Date().toISOString()],\n];\nconst table = rows\n  .map(([label, value]) => `<tr><th align=\"left\" style=\"padding:4px 12px 4px 0\">${label}</th><td>${esc(value)}</td></tr>`)\n  .join('');\nconst link = /^https?:\\/\\//.test(String(execution.url || ''))\n  ? `<p><a href=\"${esc(execution.url)}\">Open the execution in n8n</a></p>`\n  : '';\nconst html = `<div style=\"font-family:Arial,sans-serif;font-size:14px\">\n<h2 style=\"margin:0 0 12px\">n8n workflow failed</h2>\n<table>${table}</table>\n${link}\n</div>`;\nreturn [{ json: { subject, html } }];\n"
+      }
+    },
+    {
+      "id": "c3f0e2b0-0003-4000-8000-000000000003",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "webhookId": "7f5b8c3a-0e6d-4b9c-9a4f-2c3d4e5f6a71",
+      "parameters": {
+        "fromEmail": "={{ $env.NOTIFY_FROM_EMAIL }}",
+        "toEmail": "={{ $env.MAINTAINER_EMAIL }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "smtpMailpit00001",
+          "name": "SMTP Mailpit"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format alert": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

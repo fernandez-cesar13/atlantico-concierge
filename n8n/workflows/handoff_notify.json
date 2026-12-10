@@ -299,7 +299,8 @@
         "options": {
           "timeout": 5000
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "id": "a1f0c1de-0001-4000-8000-00000000000b",
@@ -312,7 +313,7 @@
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ received: true, ticket_id: $('Webhook').first().json.body.ticket_id, notified: $('Send Slack').isExecuted ? ['email', 'slack'] : ['email'] }) }}",
+        "responseBody": "={{ JSON.stringify({ received: true, ticket_id: $('Webhook').first().json.body.ticket_id, notified: $('Send Slack').isExecuted && !$('Send Slack').first().json.error ? ['email', 'slack'] : ['email'] }) }}",
         "options": {
           "responseCode": 200
         }
@@ -438,7 +439,8 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "errorWorkflow": "errorAlert000001"
   },
   "pinData": {},
   "tags": []

@@ -35,3 +35,6 @@ eval/results/*
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local copy of the n8n database (docs/runbook.md)
+.n8n-db/
