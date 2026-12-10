@@ -31,8 +31,10 @@ from agent.observability.cost import PricingTable
 from agent.providers.factory import get_embedding_provider, get_llm_provider
 from agent.rag.retriever import Retriever
 from agent.rag.vector_store import ChromaVectorStore
-from agent.settings import Settings
+from agent.settings import ConfigurationError, Settings
 from agent.storage.db import ConversationStore
+from agent.tools.bookings_client import BookingsClient
+from agent.tools.registry import build_registry
 
 
 @dataclass
@@ -48,6 +50,13 @@ def build_service(settings: Settings) -> ChatService:
         get_embedding_provider(settings),
         collection=settings.chroma_collection,
     )
+    if not settings.bookings_api_key:
+        raise ConfigurationError("BOOKINGS_API_KEY is required: the agent tools call the API")
+    bookings = BookingsClient(
+        settings.bookings_base_url,
+        settings.bookings_api_key,
+        timeout=settings.bookings_timeout_s,
+    )
     return ChatService(
         retriever=Retriever.from_settings(store, settings),
         llm=get_llm_provider(settings),
@@ -56,6 +65,7 @@ def build_service(settings: Settings) -> ChatService:
         hotel_name=hotel_name_from_facts(settings.facts_path),
         today=settings.today,
         cost=PricingTable.load(settings.pricing_path).cost,
+        tools=build_registry(bookings),
     )
 
 
@@ -101,7 +111,9 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
             reply=result.reply,
             language=result.language,
             citations=[CitationOut(**c.model_dump()) for c in result.citations],
-            handoff=HandoffOut(),
+            handoff=HandoffOut(
+                created=result.handoff_ticket is not None, ticket_id=result.handoff_ticket
+            ),
             needs_clarification=False,
             debug=DebugOut(
                 trace_id=result.trace_id,

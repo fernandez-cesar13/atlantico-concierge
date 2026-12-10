@@ -72,6 +72,9 @@ class ToolContext:
     messages: list[LLMMessage]
     """The model history so far, including the current turn (for server-side checks)."""
     language: str
+    transcript: list[dict[str, str]] = field(default_factory=list)
+    """Plain guest and assistant texts of the conversation, oldest first, ending with the
+    current guest message (``{"role": ..., "text": ...}``): the handoff's ``last_messages``."""
 
 
 Handler = Callable[[Any, ToolContext], dict[str, Any]]

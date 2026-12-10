@@ -19,6 +19,7 @@ import yaml
 SYSTEM_FILE = "system.md"
 REFUSALS_FILE = "refusal_templates.md"
 TOOLS_FILE = "tools.md"
+TEMPLATES_FILE = "templates.yaml"
 ACTIVE_FILE = "active.yaml"
 FALLBACK_LANGUAGE = "en"
 
@@ -58,6 +59,8 @@ class PromptSet:
     refusals: dict[str, str]
     tools: dict[str, str] = field(default_factory=dict)
     """Tool descriptions from ``tools.md`` (``## tool_name`` sections), spec 8.1."""
+    templates: dict[str, dict[str, str]] = field(default_factory=dict)
+    """Replies the system writes without the model, by key and language (``templates.yaml``)."""
 
     def render_system(self, *, hotel_name: str, today: date, language: str) -> str:
         return render(
@@ -72,6 +75,14 @@ class PromptSet:
     def refusal(self, language: str) -> str:
         """Fixed "I don't know" reply; English when the language has no template."""
         return self.refusals.get(language) or self.refusals[FALLBACK_LANGUAGE]
+
+    def template(self, key: str, language: str, **values: str) -> str:
+        """A system reply from ``templates.yaml``; English when the language is missing."""
+        texts = self.templates.get(key)
+        if not texts:
+            raise PromptError(f"prompt version {self.version!r} has no template {key!r}")
+        text = texts.get(language) or texts[FALLBACK_LANGUAGE]
+        return render(text, values).strip()
 
 
 class PromptManager:
@@ -112,7 +123,25 @@ class PromptManager:
             system_template=(folder / SYSTEM_FILE).read_text(encoding="utf-8"),
             refusals=refusals,
             tools=tools,
+            templates=_load_templates(folder / TEMPLATES_FILE),
         )
+
+
+def _load_templates(path: Path) -> dict[str, dict[str, str]]:
+    if not path.is_file():
+        return {}
+    data: Any = yaml.safe_load(path.read_text(encoding="utf-8"))
+    valid = isinstance(data, dict) and all(
+        isinstance(texts, dict)
+        and FALLBACK_LANGUAGE in texts
+        and all(isinstance(text, str) for text in texts.values())
+        for texts in data.values()
+    )
+    if not valid:
+        raise PromptError(f"{path}: every template needs a text per language, at least 'en'")
+    return {
+        str(key): {str(lang): text for lang, text in texts.items()} for key, texts in data.items()
+    }
 
 
 def hotel_name_from_facts(facts_path: Path) -> str:

@@ -61,18 +61,16 @@ class BookingsClient:
         get_attempts: int = GET_ATTEMPTS,
         backoff_base: float = BACKOFF_BASE_S,
         sleep: Callable[[float], None] = time.sleep,
-        transport: httpx.BaseTransport | None = None,
+        http: httpx.Client | None = None,
     ) -> None:
+        """``http`` replaces the default client (tests pass the bookings app's TestClient);
+        it then brings its own timeout."""
         self.timeout = timeout
         self.get_attempts = get_attempts
         self.backoff_base = backoff_base
         self._sleep = sleep
-        self._http = httpx.Client(
-            base_url=base_url.rstrip("/"),
-            headers={"X-API-Key": api_key},
-            timeout=timeout,
-            transport=transport,
-        )
+        self._api_key = api_key
+        self._http = http or httpx.Client(base_url=base_url.rstrip("/"), timeout=timeout)
 
     def close(self) -> None:
         self._http.close()
@@ -141,9 +139,21 @@ class BookingsClient:
                 self._sleep(wait)
         raise AssertionError("unreachable")  # pragma: no cover
 
-    def _send(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
+    def _send(
+        self,
+        method: str,
+        path: str,
+        *,
+        headers: dict[str, str] | None = None,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
         try:
-            response = self._http.request(method, path, **kwargs)
+            response = self._http.request(
+                method,
+                path,
+                headers={"X-API-Key": self._api_key, **(headers or {})},
+                **kwargs,
+            )
         except httpx.TimeoutException as error:
             raise BookingsUnavailableError(
                 "bookings_timeout", f"the bookings API did not answer in {self.timeout} s"

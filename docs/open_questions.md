@@ -216,3 +216,10 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Decisión: en el Hito 3 la traza guarda el mensaje tal cual y los logs usan `logging` de la biblioteca estándar con pares `clave=valor`; la redacción de PII, `structlog`, el endpoint interno y la exportación a `traces/<conversation_id>.jsonl` llegan con el Hito 6. Si el proveedor falla o el modelo rechaza, `/chat` responde 200 con la plantilla de "no lo sé" del idioma del huésped (ofrece recepción) y la bandera `llm_error`, `llm_refusal` o `retrieval_error` (fallo de los embeddings; entonces no se llama al modelo) en la traza. Ese intercambio no entra en el historial del modelo, que sigue alternando usuario y asistente. Un `conversation_id` desconocido da 404; el turno 31 y dos turnos simultáneos de la misma conversación dan 409 (`turn_limit_reached` y `concurrent_turn`), con el formato de error común.
 - Estado: resuelta (2026-12-10).
 
+
+## Q-023 Límite de pasos del bucle: herramientas de la última llamada e historial
+
+- Sección: 8.4 y T4.3.
+- Problema: el pseudocódigo de 8.4 ejecuta las herramientas de la cuarta llamada y luego responde con la plantilla de emergencia, de modo que el modelo nunca ve esos resultados (una reserva podría quedar creada sin que nadie lo diga). Además, si el turno acaba sin respuesta del modelo después de usar herramientas, el historial termina en un mensaje de usuario con `tool_result` y el siguiente turno rompería la alternancia que exige Converse.
+- Decisión: las herramientas que pide la última llamada permitida no se ejecutan; cada una recibe un `tool_result` de error `step_limit_reached`, para que todo `tool_use` tenga su resultado. Cuando un turno que ya usó herramientas acaba en límite de pasos, error del proveedor o rechazo, el intercambio se guarda y se cierra con un mensaje de asistente que contiene la respuesta que recibió el huésped. Si no se usó ninguna herramienta, el intercambio fallido sigue fuera del historial (Q-022). La derivación de emergencia usa la categoría `other` y urgencia `medium`.
+- Estado: resuelta (2026-12-10).
