@@ -208,3 +208,13 @@ def test_the_oracle_dry_run_hits_the_real_bookings_api_without_tool_errors(
         }
         expected = expected_errors.get(str(result["case_id"]))
         assert errors == ({expected} if expected else set()), result["case_id"]
+
+
+def test_the_run_scores_each_case_and_writes_summary_json(recorded: Path, tmp_path: Path) -> None:
+    results = _replay(recorded, tmp_path)
+    assert all("checks" in result and "passed" in result for result in results)
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert summary["overall"]["cases"] == 10
+    assert summary["run"]["mode"] == "replay"
+    assert summary["run"]["prompt_version"] == "v1"
+    assert set(summary["by_category"]) == {str(result["category"]) for result in results}

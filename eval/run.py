@@ -40,6 +40,7 @@ from agent.settings import DEFAULT_CASSETTE_DIR, REPO_ROOT, Settings
 from eval.dataset.schema import DEFAULT_DATASET, EvalCase, load_cases
 from eval.embeddings import CachedEmbeddings, cache_path
 from eval.harness import AgentConfig, Indexes, run_case
+from eval.metrics import score_case, summarize
 from eval.oracle import OracleProvider
 
 Mode = Literal["live", "record", "replay"]
@@ -73,6 +74,7 @@ class RunResult:
     out_dir: Path
     prompt_version: str
     results: list[dict[str, Any]]
+    summary: dict[str, Any]
     duration_s: float
 
 
@@ -154,6 +156,7 @@ def run_eval(
     embedder, cache = _embedder(config, settings)
     agent_config = AgentConfig.from_settings(settings, prompt_version)
     pricing = PricingTable.load(settings.pricing_path)
+    started_at = datetime.now(UTC).replace(microsecond=0).isoformat()
     started = time.perf_counter()
     with tempfile.TemporaryDirectory(prefix="eval_index_", ignore_cleanup_errors=True) as tmp:
         indexes = Indexes(embedder, Path(tmp))
@@ -164,18 +167,30 @@ def run_eval(
             )
             result["prompt_version"] = prompt_version
             result["mode"] = config.mode
-            return result
+            return score_case(case, result)
 
         with ThreadPoolExecutor(max_workers=max(1, config.concurrency)) as pool:
             results = list(pool.map(play, cases))
     if cache is not None:
         cache.save()
     duration = time.perf_counter() - started
-    _write(out, results)
-    return RunResult(out, prompt_version, results, duration)
+    summary = summarize(results)
+    summary["run"] = {
+        "prompt_version": prompt_version,
+        "mode": config.mode,
+        "provider": "fake" if config.mode == "replay" else (config.provider or "env"),
+        "model_ids": sorted({str(r["model_id"]) for r in results}),
+        "dataset": str(config.dataset.name),
+        "tags": config.tags,
+        "cases": len(results),
+        "started_at": started_at,
+        "duration_s": round(duration, 1),
+    }
+    _write(out, results, summary)
+    return RunResult(out, prompt_version, results, summary, duration)
 
 
-def _write(out: Path, results: list[dict[str, Any]]) -> None:
+def _write(out: Path, results: list[dict[str, Any]], summary: dict[str, Any]) -> None:
     traces_dir = out / "traces"
     traces_dir.mkdir(parents=True, exist_ok=True)
     lines = []
@@ -186,6 +201,9 @@ def _write(out: Path, results: list[dict[str, Any]]) -> None:
         )
         lines.append(json.dumps(result, ensure_ascii=False))
     (out / "results.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (out / "summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
