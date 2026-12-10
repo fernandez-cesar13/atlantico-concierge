@@ -10,12 +10,17 @@ LLMProviderName = Literal["bedrock", "openai", "azure_openai", "fake"]
 ThinkingMode = Literal["disabled", "adaptive"]
 Effort = Literal["low", "medium", "high"]
 
+# services/agent/src/agent/settings.py -> the repository root is four levels up.
+REPO_ROOT = Path(__file__).resolve().parents[4]
+DEFAULT_PROMPTS_DIR = REPO_ROOT / "prompts"
+DEFAULT_FACTS_PATH = REPO_ROOT / "data" / "hotel_facts.yaml"
+
 DEFAULT_EMBEDDING_MODEL_ID = "amazon.titan-embed-text-v2:0"
 DEFAULT_MODEL_ID = "eu.anthropic.claude-haiku-5-5"
 EU_PROFILE_PREFIX = "eu."
 DEFAULT_CHROMA_PATH = Path("chroma")
 DEFAULT_COLLECTION = "hotel_corpus"
-DEFAULT_CASSETTE_DIR = Path("eval/cassettes")
+DEFAULT_CASSETTE_DIR = REPO_ROOT / "eval" / "cassettes"
 
 
 class ConfigurationError(ValueError):
@@ -44,6 +49,10 @@ class Settings:
     azure_openai_deployment: str | None = None
     azure_openai_api_version: str | None = None
     azure_openai_api_key: str | None = field(default=None, repr=False)
+    prompts_dir: Path = field(default=DEFAULT_PROMPTS_DIR)
+    prompt_version: str | None = None
+    """Overrides prompts/active.yaml when set (PROMPT_VERSION)."""
+    facts_path: Path = field(default=DEFAULT_FACTS_PATH)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -74,6 +83,9 @@ class Settings:
             azure_openai_deployment=os.environ.get("AZURE_OPENAI_DEPLOYMENT") or None,
             azure_openai_api_version=os.environ.get("AZURE_OPENAI_API_VERSION") or None,
             azure_openai_api_key=os.environ.get("AZURE_OPENAI_API_KEY") or None,
+            prompts_dir=Path(os.environ.get("PROMPTS_DIR") or DEFAULT_PROMPTS_DIR),
+            prompt_version=os.environ.get("PROMPT_VERSION") or None,
+            facts_path=Path(os.environ.get("HOTEL_FACTS_PATH") or DEFAULT_FACTS_PATH),
         )
 
 

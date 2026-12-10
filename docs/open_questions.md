@@ -202,3 +202,10 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Decisión: los contract tests de OpenAI y Azure usan `httpx2.MockTransport`, que viene con `httpx2` (ya es dependencia de desarrollo), pasado al SDK con `openai.DefaultHttpx2Client(transport=...)`. Cubre lo mismo que `respx` (rutas, cuerpos y respuestas simuladas) sin dependencias nuevas.
 - Estado: resuelta (2026-12-10). Si `respx` publica soporte para `httpx2`, se puede cambiar sin tocar los proveedores.
 
+## Q-021 `{{language}}` en el prompt de sistema frente a un historial que solo se amplía
+
+- Sección: 8.1, 8.2 (punto 2), 8.4 y T3.3.
+- Problema: 8.1 pone `{{language}}` y `{{today}}` en `system.md` y 8.4 renderiza el prompt en cada llamada, pero Q-012 exige renderizar `system` una sola vez por conversación y no reescribir el historial. El idioma puede cambiar de un turno a otro.
+- Decisión: `system.md` se renderiza una vez, al crear la conversación, con el idioma del primer mensaje y la fecha de ese día, y se guarda con la conversación junto a su `prompt_version`. Los turnos siguientes reutilizan ese texto exacto aunque cambie `active.yaml`. Lo que varía en cada turno va en el mensaje del usuario: `<turn_context>` (idioma del mensaje y `context_status` `OK` o `INSUFFICIENT`), `<documents>` (fragmentos recuperados) y `<guest_message>`. El prompt indica que manda el idioma de `<turn_context>`.
+- Estado: resuelta (2026-12-10).
+
