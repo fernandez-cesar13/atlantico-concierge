@@ -276,3 +276,15 @@ def test_make_purge_deletes_old_conversations(aged_db: tuple[Path, Path], tmp_pa
     assert completed.returncode == 0, completed.stderr
     assert store.get_conversation("c_2020") is None
     assert "purged" in completed.stdout
+
+
+def test_the_request_log_of_a_chat_carries_its_trace_id(
+    make_service: MakeService, log_lines: Callable[[], list[dict[str, Any]]]
+) -> None:
+    service, _ = make_service([scripted_text("Hola.")])
+    with TestClient(create_app(Settings(), service)) as client:
+        response = client.post("/chat", json={"message": "Hola"})
+    trace_id = response.headers["x-trace-id"]
+    (request,) = [line for line in log_lines() if line["event"] == "http.request"]
+    assert request["trace_id"] == trace_id
+    assert request["path"] == "/chat"

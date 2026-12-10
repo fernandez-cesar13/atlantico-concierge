@@ -23,7 +23,7 @@ from typing import Any, Protocol
 
 import httpx
 
-from agent.guardrails.pii import digits, redact_contact
+from agent.guardrails.pii import digits, redact
 from agent.storage.outbox import DuplicateHandoffError, HandoffStore, NewHandoff
 from agent.tools.registry import Tool, ToolContext
 from agent.tools.schemas import CreateHandoffArgs, GuestContact
@@ -138,7 +138,7 @@ def voluntary_contact(
 
 def last_messages(transcript: list[dict[str, str]]) -> list[dict[str, str]]:
     return [
-        {"role": entry["role"], "text": redact_contact(entry["text"])[:MESSAGE_CHARS]}
+        {"role": entry["role"], "text": redact(entry["text"])[:MESSAGE_CHARS]}
         for entry in transcript[-LAST_MESSAGES:]
     ]
 

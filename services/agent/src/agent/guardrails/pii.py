@@ -38,6 +38,7 @@ _PASSPORT_CONTEXT = re.compile(
     r"([A-Za-z0-9]{6,9})(?![\w-])",
     flags=re.IGNORECASE,
 )
+_DATE = re.compile(r"\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}")
 _PHONE_CANDIDATE = re.compile(r"(?<![\w-])\(?\+?\d[\d\s().-]{6,}\d(?![\w-])")
 
 _NAME_KEYS = frozenset({"first_name", "last_name"})
@@ -76,6 +77,11 @@ def _nie_valid(prefix: str, number: str, letter: str) -> bool:
     return _dni_valid(_NIE_PREFIX[prefix.upper()] + number, letter)
 
 
+def _phone_like(match: re.Match[str]) -> bool:
+    """Nine digits or more, and not dates written next to each other."""
+    return len(digits(match[0])) >= MIN_PHONE_DIGITS and not _DATE.search(match[0])
+
+
 def pii_key(kind: PiiKind, value: str) -> str:
     """Comparable form of a value: emails in lower case, phones by their last 9 digits."""
     if kind == "email":
@@ -106,7 +112,9 @@ def scan(text: str, only: frozenset[PiiKind] = ALL_KINDS, allow: Allow | None = 
         values.append((kind, value))
         return marker
 
-    def replace(kind: PiiKind, marker: str, valid: Callable[[re.Match[str]], bool]) -> Callable:
+    def replace(
+        kind: PiiKind, marker: str, valid: Callable[[re.Match[str]], bool]
+    ) -> Callable[[re.Match[str]], str]:
         def substitute(match: re.Match[str]) -> str:
             if not valid(match):
                 return match[0]
@@ -129,20 +137,13 @@ def scan(text: str, only: frozenset[PiiKind] = ALL_KINDS, allow: Allow | None = 
         text = _PASSPORT_ES.sub(replace("id", ID_MARKER, lambda m: True), text)
         text = _PASSPORT_CONTEXT.sub(passport, text)
     if "phone" in only:
-        text = _PHONE_CANDIDATE.sub(
-            replace("phone", PHONE_MARKER, lambda m: len(digits(m[0])) >= MIN_PHONE_DIGITS), text
-        )
+        text = _PHONE_CANDIDATE.sub(replace("phone", PHONE_MARKER, _phone_like), text)
     return PiiScan(text, kinds, values)
 
 
 def redact(text: str) -> str:
     """``text`` with every email, card, ID document and phone number replaced by a marker."""
     return scan(text).redacted
-
-
-def redact_contact(text: str) -> str:
-    """Kept for the callers of milestone 4: same as ``redact``."""
-    return redact(text)
 
 
 def redact_tree[T](value: T, *, _key: str | None = None, _parent: str | None = None) -> T:

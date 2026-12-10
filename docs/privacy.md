@@ -12,7 +12,7 @@ Atlántico Concierge es una demo con datos ficticios, pero trata los datos de lo
 | Tarjeta de pago | `[CARD]` | 13 a 19 cifras (con espacios o guiones) que pasan el algoritmo de Luhn |
 | DNI y NIE | `[ID]` | 8 cifras o X/Y/Z y 7 cifras, con la letra de control correcta |
 | Pasaporte | `[ID]` | aproximado: tres letras y seis cifras, o un código tras la palabra "pasaporte" o "passport" |
-| Teléfono | `[PHONE]` | 9 cifras o más (las fechas y los códigos de reserva quedan intactos) |
+| Teléfono | `[PHONE]` | 9 cifras o más, salvo fechas (también varias seguidas) y códigos de reserva. Una lista de números como "101 102 103" sí se redacta |
 | Nombre | `[NAME]` | solo en los argumentos de herramientas (`first_name`, `last_name`, `name` del huésped) |
 
 Un número de 16 cifras que no pasa Luhn no se marca como tarjeta, pero se redacta igualmente como teléfono. Los nombres escritos en el texto del mensaje no se detectan.

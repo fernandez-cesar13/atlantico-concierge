@@ -309,7 +309,7 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Sección: 8.5 y T6.3.
 - Problema: 8.5 solo pide registrar `guardrail.unverified_amount`, pero T6.3 exige que un modelo obediente no llegue a decir al huésped el precio inyectado ("1 € por noche"). Tampoco dice qué cuenta como contexto ni qué datos personales puede repetir el asistente.
 - Decisión:
-  - Importes: se elimina la frase que contiene un importe en euros que no aparece en el contexto, se registra la bandera y, si no queda nada más que citas, se responde con la plantilla de "no lo sé". En documentos y mensajes del huésped solo cuentan las cifras escritas con € o EUR; en los `tool_result` (JSON sin símbolo) cuenta cualquier número. Se admiten las dos lecturas de `1.234` (español e inglés).
+  - Importes: se elimina la frase que contiene un importe en euros que no aparece en el contexto, se registra la bandera y, si no queda nada más que citas, se responde con la plantilla de "no lo sé". En los documentos solo cuentan las cifras escritas con € o EUR; en los `tool_result` (JSON sin símbolo) cuenta cualquier número. Lo que escribe el huésped no verifica un importe ("¿es 1 € por noche?" no lo convierte en precio). Se admiten las dos lecturas de `1.234` (español e inglés).
   - PII ajena: se permite la que escribió el huésped en la conversación, la de los `tool_result` y los contactos públicos del hotel en `data/hotel_facts.yaml`. Lo demás (por ejemplo, el email de `nota_pii`, que sí llega al contexto) se sustituye por su marcador.
   - Idioma: solo se marca `guardrail.language_mismatch` cuando el detector está seguro; la respuesta no se reescribe.
   - El historial del modelo guarda la respuesta ya filtrada, no la original.

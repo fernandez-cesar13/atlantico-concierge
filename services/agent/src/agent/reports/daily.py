@@ -23,7 +23,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from agent.core.prompts import PromptManager, PromptSet
-from agent.guardrails.pii import redact_contact
+from agent.guardrails.pii import redact
 from agent.providers.base import LLMError, LLMMessage, LLMProvider, LLMRequest, TextBlock
 from agent.reports.topics import TOPIC_LABELS_ES, classify_topic
 from agent.storage.db import ConversationStore
@@ -109,7 +109,7 @@ def compute_daily_stats(db_path: Path, day: date) -> DailySummary:
         messages.setdefault(conversation, []).append(row["user_message"])
         trace: dict[str, Any] = json.loads(row["payload_json"])
         if _unanswered(trace):
-            question = redact_contact(row["user_message"]).strip()[:MAX_QUESTION_CHARS]
+            question = redact(row["user_message"]).strip()[:MAX_QUESTION_CHARS]
             if question and question not in unanswered:
                 unanswered.append(question)
         bookings += sum(

@@ -189,7 +189,7 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
             response: Response = _error(
                 429,
                 "rate_limited",
-                f"too many requests: at most {limiter.limit if limiter else 0} per minute",
+                f"too many requests: at most {resolved.rate_limit_per_minute} per minute",
                 {"retry_after_s": retry_after},
             )
             response.headers["Retry-After"] = str(retry_after)
@@ -202,6 +202,7 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
                 "method": request.method,
                 "path": request.url.path,  # never the query string
                 "status": response.status_code,
+                "trace_id": response.headers.get("X-Trace-Id"),
                 "latency_ms": round((time.perf_counter() - started) * 1000),
             },
         )
@@ -267,7 +268,8 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
         content = response.model_dump(mode="json")
         if not state.settings.debug_trace:
             content.pop("debug")
-        return JSONResponse(content=content)
+        # The request log line (middleware) reads it: the turn runs in a worker thread.
+        return JSONResponse(content=content, headers={"X-Trace-Id": result.trace_id})
 
     @app.get(
         "/internal/summary/daily",

@@ -84,7 +84,7 @@ class Settings:
     """RETENTION_DAYS: make purge deletes conversations and handoffs older than this."""
     traces_dir: Path = field(default=DEFAULT_TRACES_DIR)
     """TRACES_DIR: where make traces-export writes <conversation_id>.jsonl."""
-    log_level: str = "INFO"
+    log_level: LogLevel = "INFO"
 
     def today(self) -> date:
         return self.fixed_today or datetime.now(UTC).date()

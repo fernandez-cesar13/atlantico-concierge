@@ -5,7 +5,7 @@ The citation check lives in ``agent.core.citations``. Here:
 - ``redact_foreign_pii``: personal data in the reply that does not come from the guest, a
   tool result or the hotel's public contacts becomes a marker (``guardrail.foreign_pii``).
 - ``drop_unverified_amounts``: a sentence with a euro amount that appears nowhere in the
-  context (documents, guest messages, tool results) is removed
+  context (documents and tool results) is removed
   (``guardrail.unverified_amount``); docs/open_questions.md Q-030.
 - ``language_mismatch``: the reply is in another language than the expected one
   (``guardrail.language_mismatch``); flagged only, never rewritten.
@@ -43,13 +43,11 @@ def _readings(number: str) -> set[Decimal]:
     """Every value a written number can mean: ``1.234`` is 1234 in Spanish and 1.234 in English."""
     separators = [char for char in number if char in ".,"]
     texts = {number}
-    if not separators:
-        texts = {number}
-    elif len(set(separators)) == 2:  # both: the last one is the decimal mark
+    if len(set(separators)) == 2:  # both: the last one is the decimal mark
         decimal = separators[-1]
         thousands = "," if decimal == "." else "."
         texts = {number.replace(thousands, "").replace(decimal, ".")}
-    else:
+    elif separators:
         mark = separators[0]
         groups = number.split(mark)
         texts = set()
@@ -67,8 +65,8 @@ def _readings(number: str) -> set[Decimal]:
 
 
 def known_amounts(documents: Iterable[str], tool_results: Iterable[str] = ()) -> set[Decimal]:
-    """Values the reply may state as euros: euro amounts written in the documents and guest
-    messages, and any number of a tool result (JSON prices carry no currency symbol)."""
+    """Values the reply may state as euros: euro amounts written in the documents, and any
+    number of a tool result (JSON prices carry no currency symbol)."""
     known = {
         value
         for text in documents

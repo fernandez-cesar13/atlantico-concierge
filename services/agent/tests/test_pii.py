@@ -172,3 +172,14 @@ def test_redact_tree_redacts_every_string_and_names_by_key() -> None:
         ],
         "flags": None,
     }
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Fechas posibles: 2026-12-20 2026-12-23",
+        "Del 20-12-2026 al 23-12-2026 o 27-12-2026 28-12-2026",
+    ],
+)
+def test_dates_next_to_each_other_are_not_phones(text: str) -> None:
+    assert scan(text).redacted == text

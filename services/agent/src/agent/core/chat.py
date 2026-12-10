@@ -441,15 +441,15 @@ class ChatService:
             flags.append("guardrail.unverified_amount")
             if not has_content(text):
                 text = prompts.refusal(language)
-        other = language_mismatch(text, language)
-        if other:
+        reply_language = language_mismatch(text, language)
+        if reply_language:
             flags.append("guardrail.language_mismatch")
         return _GuardedOutput(
             text=text,
             flags=flags,
             foreign_pii=sorted(foreign.kinds),
             unverified_amounts=amounts,
-            reply_language=other or language,
+            reply_language=reply_language or language,
         )
 
     def _step_limit_reply(
@@ -561,9 +561,9 @@ _GUEST_MESSAGE = re.compile(r"<guest_message>\n?(.*?)\n?</guest_message>", flags
 
 
 def _sources(messages: list[LLMMessage]) -> tuple[list[str], list[str], list[str]]:
-    """What the guest wrote, what the tools returned, and every user-side text (documents
-    included) of the conversation, for the output guardrails. The assistant's own earlier
-    answers are left out: they prove nothing."""
+    """What the guest wrote, what the tools returned, and the documents of the conversation,
+    for the output guardrails. The assistant's own earlier answers are left out: they prove
+    nothing."""
     guest: list[str] = []
     tools: list[str] = []
     context: list[str] = []
@@ -573,7 +573,8 @@ def _sources(messages: list[LLMMessage]) -> tuple[list[str], list[str], list[str
         for block in message.content:
             if isinstance(block, TextBlock):
                 guest.extend(_GUEST_MESSAGE.findall(block.text))
-                context.append(block.text)
+                # What the guest wrote proves nothing about prices: documents only.
+                context.append(_GUEST_MESSAGE.sub("", block.text))
             elif isinstance(block, ToolResultBlock):
                 tools.append(block.content)
     return guest, tools, context

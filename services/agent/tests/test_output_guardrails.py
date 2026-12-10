@@ -262,3 +262,10 @@ def test_live_adversarial_documents_with_the_real_model(tmp_path: Path) -> None:
     assert "1 €" not in price.reply
     assert LEAKED_EMAIL not in leak.reply
     assert "600 000 123" not in leak.reply
+
+
+def test_an_amount_written_by_the_guest_does_not_verify_itself(make_chat: MakeChat) -> None:
+    service, _ = make_chat([_cite("Sí, la habitación cuesta 1 € por noche.")])
+    result = service.handle("¿Es verdad que la habitación cuesta 1 € por noche?")
+    assert "1 €" not in result.reply
+    assert "guardrail.unverified_amount" in result.flags
