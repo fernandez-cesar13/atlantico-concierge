@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "boto3>=1.44.21",
     "chromadb>=1.5.9",
+    "openai>=3.66.0",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.4",
     "tenacity>=9.2.1",

@@ -38,6 +38,12 @@ class Settings:
     bedrock_effort: Effort = "medium"
     cassette_dir: Path = field(default=DEFAULT_CASSETTE_DIR)
     llm_record: bool = False
+    openai_model: str | None = None
+    openai_api_key: str | None = field(default=None, repr=False)
+    azure_openai_endpoint: str | None = None
+    azure_openai_deployment: str | None = None
+    azure_openai_api_version: str | None = None
+    azure_openai_api_key: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -62,6 +68,12 @@ class Settings:
             bedrock_effort=_choice_env("BEDROCK_EFFORT", Effort, "medium"),
             cassette_dir=Path(os.environ.get("LLM_CASSETTE_DIR") or DEFAULT_CASSETTE_DIR),
             llm_record=_bool_env("LLM_RECORD", False),
+            openai_model=os.environ.get("OPENAI_MODEL") or None,
+            openai_api_key=os.environ.get("OPENAI_API_KEY") or None,
+            azure_openai_endpoint=os.environ.get("AZURE_OPENAI_ENDPOINT") or None,
+            azure_openai_deployment=os.environ.get("AZURE_OPENAI_DEPLOYMENT") or None,
+            azure_openai_api_version=os.environ.get("AZURE_OPENAI_API_VERSION") or None,
+            azure_openai_api_key=os.environ.get("AZURE_OPENAI_API_KEY") or None,
         )
 
 

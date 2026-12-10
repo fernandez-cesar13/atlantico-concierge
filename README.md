@@ -19,6 +19,23 @@ make lint test
 
 Run `make help` to list every target. Targets that belong to later milestones exit with an explicit "not implemented yet" message.
 
+## LLM providers
+
+`LLM_PROVIDER` selects the model behind the agent:
+
+| Provider | How it is tested |
+|---|---|
+| `bedrock` (default): Claude Haiku 5.5 through the Converse API, EU inference profile `eu.anthropic.claude-haiku-5-5` | Unit tests with botocore stubs; live check with `scripts/check_env.py --check-bedrock` |
+| `openai`: Chat Completions with tools | **Simulated HTTP only** (shared contract tests), never called live |
+| `azure_openai`: same adapter with an Azure OpenAI deployment | **Simulated HTTP only** (shared contract tests), never called live |
+| `fake`: replays recorded responses from `eval/cassettes` | Used by the tests and CI |
+
+Check the environment, and optionally make one tiny Bedrock call:
+
+```bash
+uv run --env-file .env python scripts/check_env.py --check-bedrock
+```
+
 ## Repository layout
 
 | Path | Contents |

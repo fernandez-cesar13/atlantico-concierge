@@ -98,3 +98,11 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 - Consecuencias (positivas y negativas): una sola política de reintentos, visible en los logs (`llm.retry`), y CI sin red. A cambio, cualquier cambio en el prompt, el historial o los fragmentos cambia el hash y obliga a regrabar los cassettes afectados.
 - Cómo se revisaría: si regrabar resulta costoso en el Hito 7, se normaliza la petición antes del hash (por ejemplo, sin la fecha) o se pasa a cassettes por caso de evaluación.
 
+## D-013 SDK oficial `openai` para los adaptadores de OpenAI y Azure OpenAI
+- Fecha: 2026-12-10.
+- Contexto: T3.2 pide adaptadores `OpenAIProvider` y `AzureOpenAIProvider` (sección 5.1: "mismo SDK con `AzureOpenAI`"), probados con simulación y no en vivo.
+- Opciones consideradas: SDK `openai` frente a peticiones HTTP hechas a mano con `httpx2`.
+- Decisión: `openai` (3.66) en `services/agent`. Una clase base común traduce el contrato neutro a Chat Completions (`tools`, `tool_calls`, mensajes `tool`) y cada adaptador solo construye su cliente (`OpenAI` o `AzureOpenAI`). El SDK reintenta 429 y 5xx con `max_retries=2`, el mismo límite de 3 intentos que Bedrock. Los tests usan `httpx2.MockTransport` (Q-020).
+- Consecuencias (positivas y negativas): menos código propio y mismo cliente para OpenAI y Azure; a cambio, una dependencia más (con `httpx2`, `jiter`, `distro`) que solo se usa si se cambia de proveedor.
+- Cómo se revisaría: si la imagen Docker del Hito 8 crece demasiado, el SDK pasa a ser un extra opcional del paquete.
+

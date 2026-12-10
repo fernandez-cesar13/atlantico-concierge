@@ -1,5 +1,6 @@
 """Build providers from settings (LLM_PROVIDER and EMBEDDING_PROVIDER, docs/spec.md 5.1)."""
 
+from agent.providers.azure_openai import AzureOpenAIProvider
 from agent.providers.base import LLMProvider
 from agent.providers.bedrock import BedrockProvider
 from agent.providers.embeddings import (
@@ -8,6 +9,7 @@ from agent.providers.embeddings import (
     FakeEmbeddingProvider,
 )
 from agent.providers.fake import FakeProvider
+from agent.providers.openai_provider import OpenAIProvider
 from agent.providers.recording import RecordingProvider
 from agent.settings import ConfigurationError, Settings
 
@@ -47,4 +49,27 @@ def _live_llm_provider(settings: Settings) -> LLMProvider:
             thinking=settings.bedrock_thinking,
             effort=settings.bedrock_effort,
         )
-    raise ConfigurationError(f"LLM_PROVIDER={settings.llm_provider} is not available yet")
+    if settings.llm_provider == "openai":
+        model, api_key = _required(settings, "openai_model", "openai_api_key")
+        return OpenAIProvider(model, api_key)
+    endpoint, deployment, api_version, api_key = _required(
+        settings,
+        "azure_openai_endpoint",
+        "azure_openai_deployment",
+        "azure_openai_api_version",
+        "azure_openai_api_key",
+    )
+    return AzureOpenAIProvider(
+        deployment, endpoint=endpoint, api_key=api_key, api_version=api_version
+    )
+
+
+def _required(settings: Settings, *names: str) -> list[str]:
+    """The values of the named settings, or a ConfigurationError naming the missing ones."""
+    values = {name: getattr(settings, name) for name in names}
+    missing = [name.upper() for name, value in values.items() if not value]
+    if missing:
+        raise ConfigurationError(
+            f"LLM_PROVIDER={settings.llm_provider} needs {', '.join(missing)} (see .env.example)"
+        )
+    return [str(value) for value in values.values()]

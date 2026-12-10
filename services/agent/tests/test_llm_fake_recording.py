@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from agent.providers.azure_openai import AzureOpenAIProvider
 from agent.providers.base import (
     LLMError,
     LLMMessage,
@@ -16,6 +17,7 @@ from agent.providers.base import (
 from agent.providers.bedrock import BedrockProvider
 from agent.providers.factory import get_llm_provider
 from agent.providers.fake import CassetteNotFoundError, FakeProvider, request_hash
+from agent.providers.openai_provider import OpenAIProvider
 from agent.providers.recording import RecordingProvider
 from agent.settings import ConfigurationError, Settings
 
@@ -103,6 +105,42 @@ def test_factory_builds_each_provider(tmp_path: Path) -> None:
         Settings(llm_provider="bedrock", aws_region="eu-west-1", llm_record=True)
     )
     assert isinstance(recording, RecordingProvider)
+
+
+def test_factory_builds_openai_and_azure() -> None:
+    openai_provider = get_llm_provider(
+        Settings(llm_provider="openai", openai_model="gpt-test", openai_api_key="k")
+    )
+    assert isinstance(openai_provider, OpenAIProvider)
+    assert openai_provider.model_id == "gpt-test"
+    azure = get_llm_provider(
+        Settings(
+            llm_provider="azure_openai",
+            azure_openai_endpoint="https://hotel.openai.azure.example",
+            azure_openai_deployment="hotel-deployment",
+            azure_openai_api_version="2026-10-01",
+            azure_openai_api_key="k",
+        )
+    )
+    assert isinstance(azure, AzureOpenAIProvider)
+    assert azure.model_id == "hotel-deployment"
+
+
+@pytest.mark.parametrize(
+    ("settings", "missing"),
+    [
+        (Settings(llm_provider="openai", openai_api_key="k"), "OPENAI_MODEL"),
+        (Settings(llm_provider="azure_openai"), "AZURE_OPENAI_ENDPOINT"),
+    ],
+)
+def test_factory_names_missing_variables(settings: Settings, missing: str) -> None:
+    with pytest.raises(ConfigurationError, match=missing):
+        get_llm_provider(settings)
+
+
+def test_api_keys_are_not_in_the_settings_repr() -> None:
+    settings = Settings(openai_api_key="sk-secret", azure_openai_api_key="az-secret")
+    assert "secret" not in repr(settings)
 
 
 def test_settings_read_llm_variables(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

@@ -194,3 +194,11 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Problema: 5.2 fija un tamaño objetivo de 250 a 400 tokens con solape de 40, pero 6.2 pide 12 documentos de 300 a 900 palabras y T2.3 exige entre 80 y 120 fragmentos. Con fragmentos de 250 a 400 tokens el corpus daría unos 30, no 80. Tampoco se dice cómo se cuentan los tokens.
 - Decisión: manda el troceado por secciones `##`: cada sección es un fragmento y las secciones no se fusionan; 400 tokens es el máximo a partir del cual una sección se parte por palabras con solape de 40. Los tokens se aproximan como caracteres / 4. Cada fragmento lleva la cabecera "Título > Sección". Resultado actual: 113 fragmentos, mediana de 71 tokens y máximo de 226.
 - Estado: resuelta (2026-12-09).
+
+## Q-020 `respx` no intercepta el cliente HTTP de `openai` 3.x
+
+- Sección: T3.2.
+- Problema: T3.2 pide probar OpenAI y Azure con `respx`, pero `openai` 3.66 usa `httpx2` y `respx` 0.23 solo intercepta `httpx`: con `respx.mock` activo, la llamada sale a la red y falla con `APIConnectionError`. Hay un paquete `respx2` en PyPI, publicado el 2026-12-06 sin autor ni repositorio declarados, que no conviene añadir sin verificar.
+- Decisión: los contract tests de OpenAI y Azure usan `httpx2.MockTransport`, que viene con `httpx2` (ya es dependencia de desarrollo), pasado al SDK con `openai.DefaultHttpx2Client(transport=...)`. Cubre lo mismo que `respx` (rutas, cuerpos y respuestas simuladas) sin dependencias nuevas.
+- Estado: resuelta (2026-12-10). Si `respx` publica soporte para `httpx2`, se puede cambiar sin tocar los proveedores.
+
