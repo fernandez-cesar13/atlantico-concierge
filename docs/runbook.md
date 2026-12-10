@@ -64,6 +64,13 @@ make down               # para el stack; los volúmenes se conservan
 - Mailpit: http://localhost:8025. Recibe todos los correos de n8n (SMTP `mailpit:1025`, sin usuario).
 - El agente sigue en el host hasta el Hito 8 (`uv run --env-file .env uvicorn agent.main:app --host 0.0.0.0 --port 8000`) y n8n lo llama en `N8N_AGENT_BASE_URL` (por defecto `http://host.docker.internal:8000`). Para que el agente llegue a n8n desde el host, `N8N_BASE_URL=http://localhost:5678`.
 
+### Importar y exportar workflows
+
+- Al arrancar, `n8n-init` (script `n8n/init.sh`) importa `n8n/credentials/*.json` y `n8n/workflows/*.json` y publica cada workflow por id, `error_alert` el primero. En un volumen nuevo arranca n8n una vez para que cree sus claves de cifrado (Q-011): el primer `make up` tarda algo más de un minuto.
+- `make n8n-import`: vuelve a importar y publicar lo que hay en `n8n/workflows` (para n8n mientras tanto).
+- `make n8n-export`: tras editar un workflow en el editor, lo exporta a `n8n/workflows/<nombre>.json` sin datos de la instancia. Se niega a escribir si encuentra algo parecido a un secreto; los valores secretos van siempre en expresiones `{{ $env.VARIABLE }}`. Después, `make test` comprueba los JSON (`tests/test_n8n_workflows.py`).
+- Para empezar de cero: `docker compose down -v` y `make up`.
+
 ### Ejecutar un workflow a mano
 
 El disparador manual del resumen diario se puede lanzar desde el editor (botón "Execute workflow") o con la CLI dentro del contenedor. La CLI arranca su propio "task broker", que necesita un puerto distinto del que usa n8n:

@@ -109,9 +109,9 @@ def test_secrets_come_from_the_environment_only(services: dict[str, Any]) -> Non
                 )
 
 
-def test_make_up_and_down_use_compose() -> None:
+def test_stack_make_targets_use_compose() -> None:
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-    for target in ("up", "down"):
+    for target in ("up", "down", "n8n-export", "n8n-import"):
         recipe = re.search(rf"^{target}:.*\n((?:\t.*\n)+)", makefile, flags=re.MULTILINE)
         assert recipe, f"missing target {target}"
         assert "not_implemented" not in recipe.group(1)

@@ -166,6 +166,8 @@ n8n import:credentials --input=/credentials/smtp.json
 
 ## 7. No verificado
 
+Actualización (2026-12-10): todo lo de esta lista se comprobó en el Hito 5 contra el contenedor real, salvo `$env` dentro de nodos Code. Resultados y diferencias en `docs/open_questions.md` Q-011.
+
 - Nada se ha ejecutado: todo lo anterior sale de documentación y código fuente de `n8n@3.5.4`.
 - Nombre de fichero que genera `export:workflow --separate`.
 - Que `import:workflow` funcione en una base de datos que n8n nunca arrancó (inferido del código).

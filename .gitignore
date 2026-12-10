@@ -36,5 +36,6 @@ eval/results/*
 .DS_Store
 Thumbs.db
 
-# Local copy of the n8n database (docs/runbook.md)
+# Local copy of the n8n database (docs/runbook.md) and staging of make n8n-export
 .n8n-db/
+.n8n-export/

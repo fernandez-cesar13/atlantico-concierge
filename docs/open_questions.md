@@ -110,8 +110,20 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - `error_alert` también se publica y cada workflow lo referencia en `settings.errorWorkflow`.
   - Exportar con `--pretty` (o `--backup`); si los nombres de archivo no coinciden con los de 9.3, `make n8n-export` los renombra.
 
-  Pendiente de confirmar contra un contenedor real en el Hito 5. Detalle en el ticket [Versión de n8n y comandos de importación verificados](https://github.com/fernandez-cesar13/atlantico-concierge/issues/7) y en `docs/research/n8n-version-y-cli.md`.
-- Estado: resuelta (2026-12-09).
+  Detalle en el ticket [Versión de n8n y comandos de importación verificados](https://github.com/fernandez-cesar13/atlantico-concierge/issues/7) y en `docs/research/n8n-version-y-cli.md`.
+- Verificado contra el contenedor real (Hito 5, 2026-12-10):
+  - La imagen `n8nio/n8n:3.5.4` tiene el digest `sha256:711ef4ab...325da2` de la investigación y el entrypoint `tini -- /docker-entrypoint.sh` (que antepone `n8n`).
+  - `import:credentials --separate`, `import:workflow --separate` y `publish:workflow --id=<ID>` funcionan en ese orden. `publish:workflow` responde "A running n8n applies this change shortly"; el webhook de producción responde en cuanto n8n arranca. `n8n list:workflow --active=true` lista los publicados.
+  - Los IDs fijos de 16 caracteres alfanuméricos (`handoffNotify001`, `smtpMailpit00001`) se aceptan y reimportar con el mismo ID sobrescribe: la importación es idempotente.
+  - `settings.errorWorkflow` con el ID de `error_alert` es el campo correcto: el aviso llega al fallar `handoff_notify`.
+  - `$env` funciona en expresiones de IF, Set, HTTP Request y Send Email con `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`. Los nodos Code no leen `$env` (no se ha probado ahí).
+  - `export:workflow --backup` nombra cada fichero `<ID>.json` y añade datos de la instancia (`shared` con el id del proyecto, `versionId`, `activeVersionId`, `versionCounter`, `triggerCount`, fechas y `active: true` si está publicado). `make n8n-export` los quita y renombra a `<nombre>.json` (`scripts/n8n_export.py`).
+- Resultó distinto:
+  - En una base de datos nueva, `import:credentials` falla con "No active encryption key found": en 3.5.4 solo `start`, `webhook` y `worker` crean las claves de cifrado en la tabla `deployment_key`, y `/healthz` responde antes de que existan. `n8n-init` arranca n8n una vez en un puerto interno, espera a "Editor is now accessible", lo para y deja una marca en el volumen (`.atlantico-seeded`) para no repetirlo. Con eso, `down -v` y `make up` dejan los tres workflows publicados sin pasos manuales (unos 75 s la primera vez).
+  - El comando de 9.3 `docker compose run --rm n8n-init n8n import:workflow ...` no aplica: `n8n-init` tiene su propio script como entrypoint. Para reimportar se usa `make n8n-import`, que para `n8n`, ejecuta `n8n-init` y lo vuelve a arrancar (evita el problema conocido de los cron).
+  - `n8n execute --id=<ID>` dentro del contenedor en marcha falla con "Task Broker's port 5679 is already in use": necesita `N8N_RUNNERS_BROKER_PORT` con otro puerto. Las ejecuciones por CLI (modo `cli`) y manuales no lanzan el workflow de error.
+  - En Git Bash, las rutas del contenedor que se pasan a `docker` (`/home/node/...`) se convierten en rutas de Windows; el Makefile exporta `MSYS_NO_PATHCONV=1`.
+- Estado: resuelta (2026-12-09); verificada en el Hito 5 (2026-12-10).
 
 ## Q-012 Haiku 5.5: thinking, temperatura e historial
 
