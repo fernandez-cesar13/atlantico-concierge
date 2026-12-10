@@ -30,8 +30,9 @@ from agent.api.schemas import (
     HealthResponse,
     RetrievalOut,
     ToolCallOut,
+    TracesResponse,
 )
-from agent.core.chat import ChatError, ChatService
+from agent.core.chat import ChatError, ChatService, ConversationNotFoundError
 from agent.core.prompts import PromptManager, hotel_name_from_facts
 from agent.observability.cost import PricingTable
 from agent.providers.factory import get_embedding_provider, get_llm_provider
@@ -216,6 +217,23 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
             state.service.store.path, state.service.llm, state.service.prompts
         )
         return summaries.summarize(day)
+
+    @app.get(
+        "/internal/traces/{conversation_id}",
+        response_model=TracesResponse,
+        dependencies=[Depends(require_internal_key)],
+        responses={
+            401: {"model": ErrorResponse},
+            404: {"model": ErrorResponse},
+            503: {"model": ErrorResponse},
+        },
+    )
+    def traces(conversation_id: str, request: Request) -> TracesResponse:
+        """The stored traces of one conversation, one per turn (spec 5.8)."""
+        store = request.app.state.agent.service.store
+        if store.get_conversation(conversation_id) is None:
+            raise ConversationNotFoundError(f"conversation {conversation_id} does not exist")
+        return TracesResponse(conversation_id=conversation_id, traces=store.traces(conversation_id))
 
     @app.get("/", include_in_schema=False)
     def demo_page() -> FileResponse:

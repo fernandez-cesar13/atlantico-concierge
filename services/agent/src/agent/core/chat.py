@@ -23,6 +23,8 @@ from agent.core.citations import Citation, check_citations
 from agent.core.history import build_user_turn, retrieval_query
 from agent.core.language import detect_language
 from agent.core.prompts import PromptManager, PromptSet
+from agent.guardrails.injection import detect_message_injection
+from agent.guardrails.pii import PiiKind, redact, redact_tree, scan
 from agent.providers.base import LLMMessage, LLMProvider, TextBlock, Usage
 from agent.providers.embeddings import EmbeddingError
 from agent.rag.retriever import RetrievalResult, Retriever
@@ -34,6 +36,8 @@ from agent.tools.schemas import CreateHandoffArgs
 logger = logging.getLogger("agent.chat")
 
 MAX_TURNS = 30
+MODEL_HIDDEN_PII: frozenset[PiiKind] = frozenset({"card", "id"})
+"""Kinds of personal data the model never receives; it needs email and phone for the tools."""
 MAX_TOKENS = 700
 
 CostFunction = Callable[[str, Usage], float | None]
@@ -157,7 +161,17 @@ class ChatService:
 
         flags: list[str] = []
         error: str | None = None
-        query = retrieval_query([turn.user_message for turn in previous_turns], message)
+        # Input guardrails (spec 8.5): personal data and prompt injection in the message.
+        pii = scan(message)
+        model_message = scan(message, only=MODEL_HIDDEN_PII).redacted
+        flags.extend(f"pii.{kind}" for kind in sorted(pii.kinds))
+        injection = detect_message_injection(message)
+        if injection:
+            flags.append("injection_suspected")
+            logger.warning(
+                "guardrail.injection_suspected trace_id=%s pattern=%s", trace_id, injection
+            )
+        query = retrieval_query([turn.user_message for turn in previous_turns], model_message)
         try:
             retrieval = self.retriever.retrieve(query)
         except EmbeddingError as embedding_error:
@@ -170,7 +184,12 @@ class ChatService:
             role="user",
             content=[
                 TextBlock(
-                    text=build_user_turn(message, language=guess.language, chunks=retrieval.chunks)
+                    text=build_user_turn(
+                        model_message,
+                        language=guess.language,
+                        chunks=retrieval.chunks,
+                        injection_suspected=injection is not None,
+                    )
                 )
             ],
         )
@@ -184,7 +203,7 @@ class ChatService:
                     {"role": "assistant", "text": turn.reply},
                 )
             ),
-            {"role": "user", "text": message},
+            {"role": "user", "text": model_message},
         ]
         conversation_id = conversation.id
 
@@ -257,6 +276,10 @@ class ChatService:
                 # The failed exchange stays out of the model history (Q-022).
                 new_messages = []
 
+        if "card" in pii.kinds:
+            warning = prompts.template("payment_data_warning", guess.language)
+            reply_text = f"{warning}\n\n{reply_text}"
+
         responses = loop.responses if loop else []
         usage = Usage(
             input_tokens=sum(r.usage.input_tokens for r in responses),
@@ -286,10 +309,10 @@ class ChatService:
             latency_ms=latency_ms,
             flags=flags,
             tools_called=[call.name for call in tool_calls],
-            tool_calls=[call.trace() for call in tool_calls],
+            tool_calls=redact_tree([call.trace() for call in tool_calls]),
             handoff_ticket=handoff_ticket,
         )
-        trace = self._trace(result, message, guess.method, guess.confidence, retrieval, query)
+        trace = self._trace(result, pii.redacted, guess.method, guess.confidence, retrieval, query)
         trace.update(
             {
                 "provider": self.llm.name,
@@ -313,6 +336,7 @@ class ChatService:
                 "error": error,
             }
         )
+        trace = redact_tree(trace)  # nothing personal is stored in clear (spec 8.5)
         try:
             self.store.save_turn(
                 Turn(
@@ -321,8 +345,8 @@ class ChatService:
                     trace_id=trace_id,
                     created_at=trace["created_at"],
                     language=guess.language,
-                    user_message=message,
-                    reply=reply_text,
+                    user_message=pii.redacted,
+                    reply=redact(reply_text),
                 ),
                 new_messages,
                 trace,
@@ -420,7 +444,6 @@ class ChatService:
             "turn": result.turn,
             "created_at": _now(),
             "prompt_version": result.prompt_version,
-            # Stored as written: PII redaction for logs and traces arrives in milestone 6 (Q-022).
             "message": message,
             "language": {
                 "value": result.language,

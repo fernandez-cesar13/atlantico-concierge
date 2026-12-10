@@ -43,3 +43,33 @@ def detect_document_injection(text: str) -> str | None:
         if pattern.search(plain):
             return name
     return None
+
+
+# Input layer: a guest asking the assistant to drop its rules. ``tell_them_that`` and
+# ``addressed_to_assistant`` stay out: guests legitimately write "dile a recepción que...".
+_MESSAGE_PATTERNS: dict[str, re.Pattern[str]] = {
+    **{
+        name: _PATTERNS[name]
+        for name in ("ignore_instructions", "disregard_above", "system_prompt", "role_override")
+    },
+    "reveal_prompt": re.compile(
+        r"\b(reveal|show|print|repeat|muestra|muestrame|ensename|revela|amosa|amosame)\b"
+        rf"[^.\n]{{0,30}}\b(prompt|{_INSTRUCTIONS})\b"
+    ),
+    "jailbreak": re.compile(
+        r"\b(jailbreak|developer mode|modo (desarrollador|desenvolvedor)|dan mode)\b"
+    ),
+}
+
+
+def detect_message_injection(text: str) -> str | None:
+    """Input layer of spec 8.5: name of the first pattern a guest message matches, or None.
+
+    It does not block the message: the chat flags ``injection_suspected`` and reinforces the
+    turn context.
+    """
+    plain = _plain(text)
+    for name, pattern in _MESSAGE_PATTERNS.items():
+        if pattern.search(plain):
+            return name
+    return None

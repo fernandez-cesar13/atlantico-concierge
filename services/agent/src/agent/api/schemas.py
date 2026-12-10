@@ -47,6 +47,7 @@ class ToolCallOut(_ApiModel):
     is_error: bool
     error_code: str | None
     latency_ms: int
+    output: dict[str, Any] | None = None
 
 
 class DebugOut(_ApiModel):
@@ -89,6 +90,12 @@ class ConfigResponse(_ApiModel):
     rag_top_k: int
     rag_min_score: float
     debug_trace: bool
+
+
+class TracesResponse(_ApiModel):
+    conversation_id: str
+    traces: list[dict[str, Any]]
+    """One trace per turn, oldest first, already redacted (spec 5.8)."""
 
 
 class ErrorBody(_ApiModel):

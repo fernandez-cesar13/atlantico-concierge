@@ -100,6 +100,7 @@ class ToolCallRecord:
             "is_error": self.result.is_error,
             "error_code": self.error_code,
             "latency_ms": self.latency_ms,
+            "output": self.output,
         }
 
 

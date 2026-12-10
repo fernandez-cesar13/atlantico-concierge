@@ -27,3 +27,10 @@ daily_summary_fallback:
 daily_summary_empty:
   es: "El {{date}} no hubo conversaciones con el asistente."
   en: "There were no conversations with the assistant on {{date}}."
+
+# The guest wrote a payment card number (spec 8.5): goes before the model's reply. The number
+# is redacted before the model and the storage see it.
+payment_data_warning:
+  es: "No compartas datos de pago por el chat: he ocultado el número de tarjeta y no lo he guardado. Recepción te indicará cómo pagar de forma segura."
+  en: "Please do not share payment details in the chat: I have hidden the card number and not stored it. Reception will tell you how to pay safely."
+  gl: "Non compartas datos de pago polo chat: ocultei o número da tarxeta e non o gardei. A recepción indicarache como pagar de forma segura."
