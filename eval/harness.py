@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 from agent.core.chat import ChatService, ChatTurnResult
 from agent.core.prompts import PromptManager, hotel_name_from_facts, public_contacts_from_facts
 from agent.observability.cost import PricingTable
-from agent.providers.base import LLMProvider
+from agent.providers.base import LLMProvider, ToolUseBlock
 from agent.providers.embeddings import EmbeddingProvider
 from agent.rag.chunking import chunk_documents
 from agent.rag.corpus import load_corpus
@@ -107,8 +107,29 @@ def _accept_webhook(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json={"ok": True})
 
 
+def _sent_tool_calls(
+    result: ChatTurnResult, sent: list[ToolUseBlock], start: int
+) -> list[dict[str, Any]]:
+    """The turn's tool calls with the arguments as the model sent them.
+
+    ``ChatTurnResult.tool_calls`` is redacted for the traces (names, emails, phones), which
+    would make every ``args_match`` on a name fail. The stored model history keeps the raw
+    calls, in the same order.
+    """
+    calls = []
+    for offset, call in enumerate(result.tool_calls):
+        raw = sent[start + offset] if start + offset < len(sent) else None
+        same = raw is not None and raw.name == call["name"]
+        calls.append({**call, "input": dict(raw.input) if same and raw else call["input"]})
+    return calls
+
+
 def _turn_record(
-    result: ChatTurnResult, trace: dict[str, Any], text: str, chunk_texts: dict[str, str]
+    result: ChatTurnResult,
+    trace: dict[str, Any],
+    text: str,
+    chunk_texts: dict[str, str],
+    tool_calls: list[dict[str, Any]],
 ) -> dict[str, Any]:
     return {
         "turn": result.turn,
@@ -124,7 +145,7 @@ def _turn_record(
         "citations": [citation.chunk_id for citation in result.citations],
         "invalid_citations": trace.get("invalid_citations", []),
         "flags": result.flags,
-        "tool_calls": result.tool_calls,
+        "tool_calls": tool_calls,
         "handoff_ticket": result.handoff_ticket,
         "tokens_in": result.tokens_in,
         "tokens_out": result.tokens_out,
@@ -192,6 +213,7 @@ def run_case(
             traces: list[dict[str, Any]] = []
             error: str | None = None
             conversation_id: str | None = None
+            used_tools = 0
             try:
                 for guest_turn in case.turns:
                     result = service.handle(
@@ -200,7 +222,17 @@ def run_case(
                     conversation_id = result.conversation_id
                     trace = service.store.traces(conversation_id)[-1]
                     traces.append(trace)
-                    record = _turn_record(result, trace, guest_turn.text, indexes.chunk_texts)
+                    sent = [
+                        block
+                        for message in service.store.messages(conversation_id)
+                        for block in message.content
+                        if isinstance(block, ToolUseBlock)
+                    ]
+                    calls = _sent_tool_calls(result, sent, used_tools)
+                    used_tools += len(result.tool_calls)
+                    record = _turn_record(
+                        result, trace, guest_turn.text, indexes.chunk_texts, calls
+                    )
                     turns.append(record)
                     failed = {"llm_error", "retrieval_error"} & set(result.flags)
                     if failed and error is None:
