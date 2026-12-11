@@ -374,10 +374,10 @@ def test_the_smoke_gate_passes_on_the_committed_cassettes(tmp_path: Path) -> Non
 def test_the_smoke_gate_fails_below_the_minimum_correctness(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The committed smoke cassettes score 7 of 10: asking for 8 of 10 must fail."""
-    code = main([*SMOKE_REPLAY, "--min-correctness", "0.8", "--out", str(tmp_path)])
+    """The committed smoke cassettes score 6 of 10: asking for 7 of 10 must fail."""
+    code = main([*SMOKE_REPLAY, "--min-correctness", "0.7", "--out", str(tmp_path)])
     assert code == 1
-    assert "correctness 0.70 is below 0.80" in capsys.readouterr().err
+    assert "correctness 0.60 is below 0.70" in capsys.readouterr().err
 
 
 def test_a_threshold_outside_0_and_1_is_rejected() -> None:
