@@ -118,6 +118,15 @@ This full run used prompt v1 and Grok (`grok-4.7`, through the xAI API) as both 
 ## Cost and latency
 
 <!-- COST:START -->
+Measured on the published run (prompt `v1`, `grok-4.7`, 2026-12-10, 50 conversations, 52 turns). Method, scope and the 10-case samples: [`docs/cost_and_latency.md`](docs/cost_and_latency.md).
+
+| Metric | Value |
+|---|---|
+| Tokens per turn (mean, input / output) | 6702 / 100 |
+| Cost per conversation (mean / p95) | 0.0146 USD / 0.0227 USD |
+| Turn latency (p50 / p95) | 4.6 s / 10.7 s |
+| One evaluation run (agent + judge) | 1.1680 USD |
+| 1000 conversations a month (linear extrapolation, not measured) | 14.58 USD |
 <!-- COST:END -->
 
 ## Repository layout
