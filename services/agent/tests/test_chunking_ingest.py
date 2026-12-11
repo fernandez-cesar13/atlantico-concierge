@@ -143,3 +143,37 @@ def test_cli_refuses_a_provider_change_without_rebuild(
     monkeypatch.setenv("CHROMA_PATH", str(path))
     assert main(["--corpus", str(CORPUS_DIR)]) == 2
     assert "--rebuild" in capsys.readouterr().err
+
+
+# Neighbourhood guide headings ---------------------------------------------------------------
+# Guests ask "restaurants nearby" or "barrios cerca" in any language; a heading such as
+# "Dónde comer" alone left the chunk below RAG_MIN_SCORE (manual test, 2026-12-10).
+
+GUIDE_HEADINGS = {
+    "guia_barrio_vigo#1": ("Barrios cerca del hotel", "Neighbourhoods near the hotel"),
+    "guia_barrio_vigo#2": ("Barrios cerca del hotel", "Neighbourhoods near the hotel"),
+    "guia_barrio_vigo#6": ("Restaurantes cerca del hotel", "Restaurants near the hotel"),
+    "guia_barrio_vigo#7": ("Bares y cafés cerca del hotel", "Bars and cafés near the hotel"),
+    "guia_barrio_vigo#8": ("Transporte", "Getting around"),
+}
+
+
+def _guide_chunks() -> list[Chunk]:
+    documents = [d for d in load_corpus(CORPUS_DIR) if d.doc_id == "guia_barrio_vigo"]
+    return chunk_documents(documents)
+
+
+def test_every_section_of_the_neighbourhood_guide_has_a_bilingual_heading() -> None:
+    for chunk in _guide_chunks():
+        spanish, _, english = chunk.section.partition(" / ")
+        assert spanish and english, f"{chunk.chunk_id} heading is not 'es / en': {chunk.section}"
+
+
+@pytest.mark.parametrize(("chunk_id", "phrases"), GUIDE_HEADINGS.items())
+def test_neighbourhood_guide_headings_name_what_guests_ask_for(
+    chunk_id: str, phrases: tuple[str, str]
+) -> None:
+    chunk = next(c for c in _guide_chunks() if c.chunk_id == chunk_id)
+    first_line = chunk.text.splitlines()[0]
+    for phrase in phrases:
+        assert phrase.lower() in first_line.lower(), f"{chunk_id}: {first_line!r} lacks {phrase!r}"

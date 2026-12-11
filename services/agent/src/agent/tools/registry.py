@@ -99,9 +99,18 @@ class ToolCallRecord:
             "input": self.input,
             "is_error": self.result.is_error,
             "error_code": self.error_code,
+            "error": self._error() if self.result.is_error else None,
             "latency_ms": self.latency_ms,
             "output": self.output,
         }
+
+    def _error(self) -> Any:
+        """The error body the model saw (code, message, details), for traces and the judge."""
+        try:
+            body = json.loads(self.result.content)
+        except ValueError:
+            return {"message": self.result.content}
+        return body.get("error", body) if isinstance(body, dict) else body
 
 
 def idempotency_key(conversation_id: str, args: BaseModel) -> str:

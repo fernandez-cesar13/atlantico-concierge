@@ -181,3 +181,44 @@ def test_agreement_without_reviews_is_none(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert agreement(sheet)["correctness"] == {"agree": 0, "reviewed": 0, "rate": None}
+
+
+def test_the_judge_sees_the_error_the_model_saw() -> None:
+    """A denied late check-out says why; with only the code the judge marked the reason as
+    unsupported (tool_late_checkout_denied_01, live run of 2026-12-11)."""
+    from eval.judge import _tool_lines
+
+    record = {
+        "tool_calls": [
+            {
+                "name": "request_late_checkout",
+                "input": {"booking_id": "HAV-2026-0005"},
+                "is_error": True,
+                "error_code": "late_checkout_denied",
+                "error": {
+                    "code": "late_checkout_denied",
+                    "message": "late check-out is only available for confirmed bookings",
+                    "details": {"reason": "booking_not_confirmed"},
+                },
+                "output": None,
+            }
+        ]
+    }
+    line = _tool_lines(record)
+    assert "only available for confirmed bookings" in line
+    assert "booking_not_confirmed" in line
+
+
+def test_the_trace_of_a_failed_call_keeps_the_error_the_model_saw() -> None:
+    from agent.providers.base import ToolResultBlock
+    from agent.tools.registry import ToolCallRecord
+
+    error = {"error": {"code": "x", "message": "why", "details": {"reason": "r"}}}
+    record = ToolCallRecord(
+        name="t",
+        input={},
+        result=ToolResultBlock(tool_use_id="c", content=json.dumps(error), is_error=True),
+        error_code="x",
+        latency_ms=1,
+    )
+    assert record.trace()["error"] == error["error"]

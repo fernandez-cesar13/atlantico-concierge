@@ -375,6 +375,32 @@ def test_openai_wire_format(factory: Callable[[], Harness]) -> None:
         assert body["model"] == "gpt-test"
 
 
+def _openai_with_effort(effort: str | None) -> tuple[OpenAIProvider, list[Any]]:
+    sent: list[Any] = []
+    request = LLMRequest(system=SYSTEM, messages=[_user("Hola")], tools=[TOOL])
+    client = openai.OpenAI(
+        api_key="test-key",
+        base_url="https://api.openai.example/v1",
+        max_retries=0,
+        http_client=openai.DefaultHttpx2Client(transport=_transport([(request, Text("ok"))], sent)),
+    )
+    provider = OpenAIProvider("gpt-test", client=client, reasoning_effort=effort)
+    provider.generate(request)
+    return provider, sent
+
+
+def test_openai_sends_the_configured_reasoning_effort() -> None:
+    # gpt-6-luna accepts function tools in Chat Completions only with reasoning_effort "none".
+    _, sent = _openai_with_effort("none")
+    assert sent[0]["body"]["reasoning_effort"] == "none"
+
+
+def test_openai_omits_reasoning_effort_when_not_configured() -> None:
+    # Models without reasoning (gpt-4o and older) reject the parameter.
+    _, sent = _openai_with_effort(None)
+    assert "reasoning_effort" not in sent[0]["body"]
+
+
 # --- xAI safety refusals ------------------------------------------------------------------
 
 

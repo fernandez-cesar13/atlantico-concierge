@@ -15,8 +15,9 @@ import pytest
 
 from agent.providers.base import LLMRequest, LLMResponse
 from agent.providers.fake import scripted_text
+from agent.settings import Settings
 from eval.dataset.schema import DEFAULT_DATASET, EvalCase, load_cases
-from eval.run import RunConfig, main, run_eval
+from eval.run import RunConfig, _replay_settings, main, run_eval
 
 
 @pytest.fixture(scope="module")
@@ -316,6 +317,7 @@ def test_replay_uses_the_retrieval_settings_of_the_recording(
         "embedding_model": "fake-hashing-v1",
         "rag_top_k": 3,
         "rag_min_score": 0.05,
+        "rag_query_translation": False,
     }
 
     for name in ("EMBEDDING_PROVIDER", "RAG_MIN_SCORE", "RAG_TOP_K"):
@@ -330,3 +332,24 @@ def test_replay_uses_the_retrieval_settings_of_the_recording(
         )
     )
     assert [result.get("error") for result in run.results] == [None]
+
+
+def test_replay_takes_query_translation_from_the_recording(tmp_path: Path) -> None:
+    """Translation adds a model call per turn: replay must do what the recording did (D-024)."""
+    folder = tmp_path / "v1"
+    folder.mkdir()
+    retrieval = {
+        "embedding_provider": "fake",
+        "embedding_model": "fake-hashing-v1",
+        "rag_top_k": 5,
+        "rag_min_score": 0.5,
+    }
+    (folder / "retrieval.json").write_text(json.dumps(retrieval), encoding="utf-8")
+    config = RunConfig(mode="replay", cassette_dir=tmp_path, judge=False)
+    on = Settings(rag_query_translation=True)
+    # Recordings made before D-024 have no key: they were made without translation.
+    assert _replay_settings(config, on, "v1")[0].rag_query_translation is False
+
+    retrieval["rag_query_translation"] = True
+    (folder / "retrieval.json").write_text(json.dumps(retrieval), encoding="utf-8")
+    assert _replay_settings(config, Settings(), "v1")[0].rag_query_translation is True

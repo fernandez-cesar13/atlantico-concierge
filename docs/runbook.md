@@ -63,8 +63,8 @@ OPENAI_API_KEY=...
 OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 EMBEDDING_DIMENSION=1024
 CHROMA_PATH=chroma
-# Calibrado para text-embedding-3-small a 1024 dimensiones (D-021)
-RAG_MIN_SCORE=0.52
+# Calibrado para text-embedding-3-small a 1024 dimensiones (D-021 y D-023)
+RAG_MIN_SCORE=0.50
 ```
 
 `AWS_*` y `BEDROCK_*` se pueden dejar como están: con estos proveedores no se usan.

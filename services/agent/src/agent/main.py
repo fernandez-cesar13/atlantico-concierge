@@ -122,6 +122,7 @@ def build_service(
         tools=build_registry(bookings, extra_tools=[handoffs.tool()]),
         handoffs=handoffs,
         public_contacts=public_contacts_from_facts(settings.facts_path),
+        query_translation=settings.rag_query_translation,
     )
     return service, OutboxWorker(handoffs, settings.outbox_interval_s)
 

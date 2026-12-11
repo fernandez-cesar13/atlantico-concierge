@@ -87,7 +87,8 @@ def _tool_lines(record: dict[str, Any]) -> str:
     for call in record.get("tool_calls") or []:
         output = call.get("output")
         if call.get("is_error"):
-            output = {"error": call.get("error_code")}
+            # What the model saw: the code, the message and the details (the reason).
+            output = {"error": call.get("error") or call.get("error_code")}
         text = json.dumps(output, ensure_ascii=False)[:TOOL_OUTPUT_CHARS]
         args = json.dumps(call.get("input"), ensure_ascii=False)
         lines.append(f"- {call['name']}({args}) -> {text}")

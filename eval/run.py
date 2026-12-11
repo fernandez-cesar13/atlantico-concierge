@@ -117,6 +117,7 @@ def _retrieval(config: RunConfig, settings: Settings) -> dict[str, Any]:
         "embedding_model": embedding_model_id(chosen),
         "rag_top_k": settings.rag_top_k,
         "rag_min_score": settings.rag_min_score,
+        "rag_query_translation": settings.rag_query_translation,
     }
 
 
@@ -136,6 +137,8 @@ def _replay_settings(
         settings,
         rag_top_k=int(recorded["rag_top_k"]),
         rag_min_score=float(recorded["rag_min_score"]),
+        # Recordings made before D-024 have no key: they were made without translation.
+        rag_query_translation=bool(recorded.get("rag_query_translation", False)),
     )
     model = None if config.embedding_provider else str(recorded["embedding_model"])
     return settings, model

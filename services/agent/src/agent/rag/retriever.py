@@ -5,6 +5,7 @@ the prompt must take the "I don't know" path. Suspicious chunks (spec 8.5) are e
 ``include_suspicious`` is set.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from agent.rag.models import Filters, ScoredChunk
@@ -44,6 +45,7 @@ class Retriever:
         self,
         query: str,
         *,
+        also: Sequence[str] = (),
         k: int | None = None,
         filters: Filters | None = None,
         include_suspicious: bool = False,
@@ -52,11 +54,15 @@ class Retriever:
         where: Filters = dict(filters or {})
         if not include_suspicious:
             where["suspicious"] = False
-        candidates = sorted(
-            self.store.query(query, k or self.top_k, where),
-            key=lambda scored: scored.score,
-            reverse=True,
-        )
+        limit = k or self.top_k
+        # With extra queries (a translation, D-024) each chunk keeps its best score.
+        best: dict[str, ScoredChunk] = {}
+        for text in [query, *also]:
+            for scored in self.store.query(text, limit, where):
+                kept = best.get(scored.chunk.chunk_id)
+                if kept is None or scored.score > kept.score:
+                    best[scored.chunk.chunk_id] = scored
+        candidates = sorted(best.values(), key=lambda scored: scored.score, reverse=True)[:limit]
         threshold = self.min_score if apply_threshold else float("-inf")
         return RetrievalResult(
             query=query,

@@ -216,8 +216,7 @@ def test_follow_up_appends_to_the_history_and_reuses_the_system_prompt(
     client, llm, service = make_client(prompts=PromptManager(prompts_dir))
 
     first = client.post("/chat", json={"message": "¿Admitís perros en el hotel?"}).json()
-    # A new prompt version is published between the two turns.
-    shutil.copytree(prompts_dir / "v1", prompts_dir / "v2")
+    # A new prompt version (v2, with another system prompt) is activated between the turns.
     (prompts_dir / "active.yaml").write_text("prompt_version: v2\n", encoding="utf-8")
     second = client.post(
         "/chat", json={"conversation_id": first["conversation_id"], "message": "¿y con gato?"}

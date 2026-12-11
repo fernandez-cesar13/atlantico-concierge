@@ -80,7 +80,7 @@ def _live_llm_provider(settings: Settings) -> LLMProvider:
         )
     if settings.llm_provider == "openai":
         model, api_key = _required(settings, "openai_model", "openai_api_key")
-        return OpenAIProvider(model, api_key)
+        return OpenAIProvider(model, api_key, reasoning_effort=settings.openai_reasoning_effort)
     if settings.llm_provider == "xai":
         model, api_key = _required(settings, "xai_model", "xai_api_key")
         return XAIProvider(model, api_key)

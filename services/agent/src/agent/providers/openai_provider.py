@@ -8,6 +8,8 @@ Mapping to the provider-neutral contract:
 - ``system`` becomes the first ``system`` message.
 - ``tool_use`` blocks become ``tool_calls``; ``tool_result`` blocks become ``tool`` messages.
 - ``reasoning`` blocks belong to Bedrock and are left out; so is xAI's ``reasoning_content``.
+- ``reasoning_effort`` goes only to OpenAI and only when configured (OPENAI_REASONING_EFFORT):
+  gpt-6-luna accepts function tools in Chat Completions only with ``none``.
 - A message with ``tool_calls`` is ``tool_use`` whatever its ``finish_reason``: xAI documents
   only ``stop``, ``length`` and ``end_turn`` and may finish a tool call with ``stop``.
 """
@@ -211,8 +213,16 @@ class OpenAIProvider(ChatCompletionsProvider):
         *,
         base_url: str | None = None,
         client: openai.OpenAI | None = None,
+        reasoning_effort: str | None = None,
     ) -> None:
         super().__init__(
             model_id,
             client or openai.OpenAI(api_key=api_key, base_url=base_url, max_retries=MAX_RETRIES),
         )
+        self.reasoning_effort = reasoning_effort
+
+    def _chat_kwargs(self, request: LLMRequest) -> dict[str, Any]:
+        kwargs = super()._chat_kwargs(request)
+        if self.reasoning_effort is not None:
+            kwargs["reasoning_effort"] = self.reasoning_effort
+        return kwargs

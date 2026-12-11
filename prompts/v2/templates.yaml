@@ -1,0 +1,36 @@
+# Replies the system writes itself, without the model (spec 7.3 and 8.4).
+# {{ticket_id}} is the handoff case number. One text per language: es, en, gl.
+
+# The handoff webhook accepted the case: reception sees it now.
+handoff_notified:
+  es: "He registrado tu caso ({{ticket_id}}); recepción lo verá en breve."
+  en: "I have registered your case ({{ticket_id}}); reception will see it shortly."
+  gl: "Rexistrei o teu caso ({{ticket_id}}); a recepción verao en breve."
+
+# The webhook failed: the case is stored and retried, so no immediate notice is promised.
+handoff_saved:
+  es: "He registrado tu caso ({{ticket_id}}): lo he guardado y recepción lo revisará."
+  en: "I have registered your case ({{ticket_id}}): I have saved it and reception will review it."
+  gl: "Rexistrei o teu caso ({{ticket_id}}): gardeino e a recepción revisarao."
+
+# Too many tool steps in one turn: emergency reply, followed by one of the handoff texts.
+step_limit:
+  es: "Lo siento, no he podido completar tu petición y la paso a recepción."
+  en: "Sorry, I could not complete your request, so I am passing it to reception."
+  gl: "Sentímolo, non puiden completar a túa petición e pásoa á recepción."
+
+# Daily summary for the manager (spec 9.2): narrative used when the LLM call fails, and the
+# one for a day without conversations. {{topics}} lists the topics by name, in Spanish.
+daily_summary_fallback:
+  es: "El {{date}} el asistente atendió {{conversations}} conversaciones ({{turns}} mensajes). Temas principales: {{topics}}. Casos derivados a recepción: {{handoffs}}, de ellos {{unresolved}} sin resolver. Preguntas sin respuesta: {{unanswered}}. (Resumen automático sin IA: la narrativa no estaba disponible.)"
+  en: "On {{date}} the assistant handled {{conversations}} conversations ({{turns}} messages). Main topics: {{topics}}. Cases passed to reception: {{handoffs}}, {{unresolved}} of them unresolved. Unanswered questions: {{unanswered}}. (Automatic summary without AI: the narrative was not available.)"
+daily_summary_empty:
+  es: "El {{date}} no hubo conversaciones con el asistente."
+  en: "There were no conversations with the assistant on {{date}}."
+
+# The guest wrote a payment card number (spec 8.5): goes before the model's reply. The number
+# is redacted before the model and the storage see it.
+payment_data_warning:
+  es: "No compartas datos de pago por el chat: he ocultado el número de tarjeta y no lo he guardado. Recepción te indicará cómo pagar de forma segura."
+  en: "Please do not share payment details in the chat: I have hidden the card number and not stored it. Reception will tell you how to pay safely."
+  gl: "Non compartas datos de pago polo chat: ocultei o número da tarxeta e non o gardei. A recepción indicarache como pagar de forma segura."

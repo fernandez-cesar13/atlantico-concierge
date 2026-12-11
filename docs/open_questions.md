@@ -357,3 +357,9 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Decisión: `EMBEDDING_PROVIDER=xai` llama a `POST /v1/embeddings` como la API de OpenAI, con `dimensions=EMBEDDING_DIMENSION` (1024) y sin prefijos. `XAI_EMBEDDING_MODEL` es obligatorio y sin valor por defecto. `scripts/check_env.py --check-xai` lista los modelos de la cuenta y comprueba la dimensión real. Si el modelo rechaza `dimensions` o devuelve otro tamaño, se pone `EMBEDDING_DIMENSION` al tamaño nativo y se ejecuta `make ingest`; si la cuenta no tiene modelos de embeddings, la alternativa sin AWS más simple es `EMBEDDING_PROVIDER=fake` (léxico, solo para demo).
 - Comprobación (2026-12-10, `--check-xai` con la clave de César): `GET /v1/embedding-models` responde `{"models": []}` y `GET /v1/models` solo lista modelos de chat, imagen y vídeo. La cuenta no tiene modelos de embeddings, así que `EMBEDDING_PROVIDER=xai` no se puede usar. `grok-4.7` responde bien por Chat Completions.
 - Estado: resuelta (2026-12-10). César elige las embeddings de OpenAI para trabajar sin AWS (D-021). `EMBEDDING_PROVIDER=xai` queda implementado por si xAI ofrece modelos.
+
+## Q-035 Casos de evaluación nuevos fuera de los 50
+- Sección: 10.1 y D-023.
+- Problema: la prueba manual del 2026-12-10 pide añadir al eval preguntas sobre restaurantes y barrios cercanos, en inglés y en español. La sección 10.1 fija 50 casos con un número cerrado por categoría, y `eval/tests/test_dataset.py` lo comprueba.
+- Decisión: los casos nuevos van en `eval/dataset/pending_cases.jsonl`, con el mismo esquema y las mismas reglas de datos (`validate_extra_cases`), pero sin contar en los 50. Llevan la etiqueta `pending_review`. Se ejecutan con `python -m eval.run --dataset eval/dataset/pending_cases.jsonl`.
+- Estado: abierta hasta que César los revise y decida si sustituyen a casos de los 50 o se quedan aparte.
