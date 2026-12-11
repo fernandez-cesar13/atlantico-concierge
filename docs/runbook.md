@@ -147,3 +147,70 @@ Con coste (Bedrock, `.env` con `LLM_PROVIDER=bedrock` y `EMBEDDING_PROVIDER=bedr
 4. `make eval-readme` publica la última ejecución completa en el README.
 
 Calibración del juez (T7.7): en el `calibration_sheet.csv` de la ejecución, César rellena `cesar_correctness` y `cesar_groundedness` (0, 1 o 2) sin mirar antes las columnas del juez. Después, `uv run python -m eval.calibration <hoja>` calcula el acuerdo, que se anota en D-019 de `docs/decisions.md`.
+
+## Evaluación en GitHub Actions (`eval-live`)
+
+El workflow `.github/workflows/eval-live.yml` ejecuta `make eval` contra Bedrock y sube `report.md` y `summary.json` como artefacto (`eval-live-report`). Solo se lanza a mano (Actions, "eval-live", "Run workflow") desde `main`, con dos entradas opcionales: etiquetas (`smoke`, vacío para los 50 casos) y versión del prompt. Cuesta lo mismo que `make eval` en local (unos 0,09 USD con juez) y tiene un límite de 30 minutos.
+
+No hay claves de AWS en el repositorio ni en los secretos de GitHub: el workflow pide un token OIDC a GitHub y asume un rol de IAM de corta duración (1 hora). César crea el rol en AWS; el repositorio solo guarda su ARN en una variable.
+
+### Pasos en AWS (los hace César)
+
+1. En IAM, "Identity providers", añade el proveedor OpenID Connect `https://token.actions.githubusercontent.com` con audiencia `sts.amazonaws.com` (una vez por cuenta).
+2. Crea el rol `atlantico-eval-live` con la política de confianza siguiente. Solo admite ejecuciones de este repositorio lanzadas desde `main`: ni otras ramas, ni forks, ni otros repositorios.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::<account-id>:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:fernandez-cesar13/atlantico-concierge:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}
+```
+
+3. Adjunta al rol esta política en línea, de permisos mínimos: solo invocar Claude Haiku 5.5 (agente y juez) a través del perfil de inferencia de la UE y Titan para las embeddings.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeClaudeAndTitan",
+      "Effect": "Allow",
+      "Action": ["bedrock:InvokeModel"],
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5",
+        "arn:aws:bedrock:eu-west-1::foundation-model/amazon.titan-embed-text-v2:0",
+        "arn:aws:bedrock:eu-west-1:<account-id>:inference-profile/eu.anthropic.claude-haiku-5-5"
+      ]
+    }
+  ]
+}
+```
+
+4. Deja la duración máxima de sesión del rol en 1 hora.
+
+Diferencias con la política del agente (arriba): no lleva los permisos de AWS Marketplace, porque el modelo ya quedó habilitado en la primera llamada desde el perfil local, ni `InvokeModelWithResponseStream`, porque la evaluación no usa streaming.
+
+### Pasos en GitHub
+
+En Settings, "Secrets and variables", "Actions", pestaña "Variables" (no "Secrets": un ARN no es secreto):
+
+- `AWS_EVAL_ROLE_ARN`: `arn:aws:iam::<account-id>:role/atlantico-eval-live` (obligatoria; sin ella el workflow falla en el primer paso).
+- `AWS_REGION` (opcional, por defecto `eu-west-1`) y `BEDROCK_MODEL_ID` (opcional, por defecto `eu.anthropic.claude-haiku-5-5`). Si cambias la región o el modelo, cambia también los ARN de la política.
+
+### Sin GitHub Actions
+
+La misma evaluación se ejecuta en local con el perfil de AWS: `make eval` (o `make eval TAGS=smoke`) con `.env` en `LLM_PROVIDER=bedrock` y `EMBEDDING_PROVIDER=bedrock`. El informe queda en `eval/results/<fecha>_<versión>/report.md`.

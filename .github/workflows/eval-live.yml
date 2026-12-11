@@ -1,0 +1,74 @@
+# Live evaluation against Amazon Bedrock, by hand only (docs/spec.md 10.4, T8.2). It costs money:
+# about 0.09 USD for the 50 cases with the judge (docs/runbook.md).
+# AWS access: GitHub OIDC assumes the role named by the repository variable AWS_EVAL_ROLE_ARN.
+# No AWS key is stored anywhere; the role, its trust policy and its permissions are in
+# docs/runbook.md ("Evaluación en GitHub Actions"), and César creates them in AWS.
+name: eval-live
+
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: "Case tags, comma separated (empty: the 50 cases)"
+        required: false
+        default: ""
+        type: string
+      prompt_version:
+        description: "Prompt version, e.g. v2 (empty: prompts/active.yaml)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: eval-live
+  cancel-in-progress: false
+
+jobs:
+  eval-live:
+    name: eval (Bedrock)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LLM_PROVIDER: bedrock
+      EMBEDDING_PROVIDER: bedrock
+      AWS_REGION: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      BEDROCK_MODEL_ID: ${{ vars.BEDROCK_MODEL_ID || 'eu.anthropic.claude-haiku-5-5' }}
+      BEDROCK_JUDGE_MODEL_ID: ${{ vars.BEDROCK_MODEL_ID || 'eu.anthropic.claude-haiku-5-5' }}
+      TAGS: ${{ inputs.tags }}
+      PROMPT_VERSION: ${{ inputs.prompt_version }}
+      ROLE_ARN: ${{ vars.AWS_EVAL_ROLE_ARN }}
+    steps:
+      - name: Check the inputs and the role variable
+        run: |
+          [[ -n "$ROLE_ARN" ]] || { echo "::error::set the repository variable AWS_EVAL_ROLE_ARN (docs/runbook.md)"; exit 1; }
+          [[ "$TAGS" =~ ^[a-z0-9_,-]*$ ]] || { echo "::error::invalid tags: $TAGS"; exit 1; }
+          [[ "$PROMPT_VERSION" =~ ^(v[0-9]+)?$ ]] || { echo "::error::invalid prompt version"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_EVAL_ROLE_ARN }}
+          role-session-name: atlantico-eval-live
+          role-duration-seconds: 3600
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install workspace
+        run: make sync
+      - name: Run the evaluation (Bedrock, with the judge)
+        run: make eval TAGS="$TAGS" PROMPT_VERSION="$PROMPT_VERSION"
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-live-report
+          path: |
+            eval/results/*/report.md
+            eval/results/*/summary.json
+          if-no-files-found: warn
+          retention-days: 30
