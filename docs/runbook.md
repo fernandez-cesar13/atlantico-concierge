@@ -220,3 +220,10 @@ En Settings, "Secrets and variables", "Actions", pestaña "Variables" (no "Secre
 ### Sin GitHub Actions
 
 La misma evaluación se ejecuta en local con el perfil de AWS: `make eval` (o `make eval TAGS=smoke`) con `.env` en `LLM_PROVIDER=bedrock` y `EMBEDDING_PROVIDER=bedrock`. El informe queda en `eval/results/<fecha>_<versión>/report.md`.
+
+## Revisión de seguridad (Hito 8)
+
+- Secretos en el historial: `make secrets-scan` ejecuta gitleaks (imagen fijada por digest) sobre todos los commits, nunca sobre el árbol de trabajo, así que no lee `.env`, y oculta lo que encuentra (`--redact`). CI repite la búsqueda en cada pull request (trabajo `secrets`, historial completo, binario de la release con su sha256 comprobado). Resultado el 2026-12-11: 70 commits sin fusión revisados (todos), sin fugas.
+- `.env`: lo ignora `.gitignore` (también `.env.*` salvo `.env.example`) y ningún commit lo ha incluido nunca; `tests/test_security.py` lo comprueba con `git`. `.dockerignore` es una lista de permitidos, así que tampoco entra en las imágenes.
+- Dependencias fijadas: `docs/dependencies.md` (`make deps`) lista las versiones exactas de `uv.lock`, las imágenes de Docker y las acciones de GitHub fijadas por SHA. CI falla si el fichero no está al día.
+- Si gitleaks encuentra algo: rota la clave primero (borrarla del historial no basta, el repositorio es público) y después decide si reescribir el historial.

@@ -224,3 +224,12 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
   - Sin dependencias nuevas.
 - Consecuencias (positivas y negativas): `make demo` deja el stack sano sin pasos manuales. Cambiar de proveedor de embeddings exige `docker compose run --rm ingest --rebuild`. Un `.env` con valores pensados para el host (por ejemplo `CHROMA_PATH`) no afecta al contenedor, porque Compose los sustituye.
 - Cómo se revisaría: si el índice tuviera que seguir los cambios del corpus sin reconstruirlo, `ingest` podría ejecutarse siempre sin `--if-empty` (paga las embeddings en cada arranque).
+
+## D-026 gitleaks para buscar secretos en el historial
+- Fecha: 2026-12-11.
+- Contexto: T8.4 pide buscar secretos en el historial (`gitleaks` o similar). El repositorio es público.
+- Opciones consideradas: gitleaks; trufflehog (más pesado, verifica claves contra los servicios, lo que supone llamadas externas); la acción `gitleaks/gitleaks-action` (otra acción de terceros con permisos sobre el workflow).
+- Decisión: gitleaks 8.30.1, sin dependencia de Python. En local con `make secrets-scan` (imagen de Docker fijada por digest) y en CI con el binario de la release y su sha256 comprobado, en modo `git` y con `--redact`. Configuración por defecto, sin lista de excepciones.
+- Consecuencias (positivas y negativas): cada pull request revisa el historial completo (unos 20 s). Un falso positivo bloquearía CI hasta añadir una excepción en `.gitleaks.toml`.
+- Cómo se revisaría: al cambiar de versión, se actualizan a la vez el digest del Makefile y el binario y sha256 de `ci.yml`.
+

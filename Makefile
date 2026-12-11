@@ -14,7 +14,7 @@ COMPOSE ?= docker compose --env-file $(ENV_FILE)
 
 .PHONY: help sync lint format test up down ingest eval-smoke eval eval-record \
 	eval-readme eval-compare n8n-export n8n-import seed-demo-conversations demo openapi \
-	purge traces-export coverage check-openapi check-n8n
+	purge traces-export coverage check-openapi check-n8n deps secrets-scan
 
 # Prints a clear message for targets that a later milestone implements.
 define not_implemented
@@ -51,6 +51,17 @@ check-openapi: ## Fail if docs/openapi_bookings.json is not what make openapi wr
 
 check-n8n: ## Validate n8n/workflows and n8n/credentials (JSON, nodes, no secrets)
 	$(UV) run pytest -q tests/test_n8n_workflows.py
+
+deps: ## Write docs/dependencies.md (pinned versions of packages, images and actions)
+	$(UV) run python scripts/list_dependencies.py
+
+# T8.4: secrets in the Git history (commits only: never the working tree, so never .env).
+GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+# Docker on Windows needs C:/... rather than the /c/... of Git Bash.
+REPO_DIR := $(shell pwd -W 2>/dev/null || pwd)
+
+secrets-scan: ## Search the whole Git history for secrets with gitleaks (Docker; findings redacted)
+	docker run --rm -v "$(REPO_DIR):/repo:ro" $(GITLEAKS_IMAGE) git /repo --redact --no-banner
 
 openapi: ## Export the bookings API OpenAPI to docs/openapi_bookings.json
 	$(UV) run python -m bookings.openapi_export
