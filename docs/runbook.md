@@ -1,6 +1,6 @@
 # Runbook
 
-Operaciones manuales del proyecto. Se amplía en el Hito 8.
+Operaciones manuales del proyecto.
 
 ## Acceso a Amazon Bedrock
 
@@ -83,14 +83,20 @@ Evaluación con xAI (cuesta dinero; confirmar antes): `make eval-record` con est
 ### Arrancar el stack
 
 ```bash
-cp .env.example .env    # y rellena los secretos (BOOKINGS_API_KEY, INTERNAL_API_KEY, HANDOFF_WEBHOOK_SECRET)
-make up                 # bookings, mailpit, n8n-init y n8n
+cp .env.example .env    # y rellena el modelo y los secretos (BOOKINGS_API_KEY, INTERNAL_API_KEY, HANDOFF_WEBHOOK_SECRET)
+make demo               # construye las imágenes y espera a que todo esté sano
 make down               # para el stack; los volúmenes se conservan
 ```
 
+- Orden de arranque: `mailpit`, después `n8n-init` y `n8n`; `bookings` e `ingest`, después `agent`. Cada servicio que se queda en marcha tiene healthcheck y `make up` (o `make demo`) no termina hasta que todos están sanos.
+- Desde cero (sin imágenes, volúmenes ni caché de construcción) tarda unos 4 minutos y 15 segundos en Windows con Docker Desktop, más la descarga de la imagen de n8n (unos 370 MB comprimidos) si no está. Unos 2 minutos son de construir las imágenes y otros 2 del primer arranque de `n8n-init` (claves de cifrado, importación y publicación). Los arranques siguientes tardan segundos.
+- `ingest` es un trabajo de una sola ejecución con la imagen del agente: indexa `data/corpus` en el volumen `agent_data` solo si el índice está vacío (`--if-empty`). Tras cambiar `EMBEDDING_PROVIDER`, el modelo o la dimensión: `docker compose run --rm ingest --rebuild` y `docker compose restart agent`.
+- El agente lee todo `.env` (`env_file`), pero en el contenedor usa siempre `http://bookings:8001`, `http://n8n:5678` y `/data` para Chroma, la base de datos y las trazas. Con `AWS_PROFILE`, `~/.aws` se monta en solo lectura (`AWS_CONFIG_DIR` para otra carpeta). Si el perfil es de SSO, renueva la sesión en el host con `aws sso login` antes de arrancar.
+- Con otro fichero de entorno: `make demo ENV_FILE=otro.env`.
+
 - n8n: http://localhost:5678 (o `N8N_PORT` si el puerto 5678 está ocupado). La primera vez que se abre el editor pide crear la cuenta del propietario; no hace falta para que los workflows funcionen.
 - Mailpit: http://localhost:8025. Recibe todos los correos de n8n (SMTP `mailpit:1025`, sin usuario).
-- El agente sigue en el host hasta el Hito 8 (`uv run --env-file .env uvicorn agent.main:app --host 0.0.0.0 --port 8000`) y n8n lo llama en `N8N_AGENT_BASE_URL` (por defecto `http://host.docker.internal:8000`). Para que el agente llegue a n8n desde el host, `N8N_BASE_URL=http://localhost:5678`.
+- n8n llama al agente en `N8N_AGENT_BASE_URL` (por defecto `http://agent:8000`, el contenedor). Para depurar el agente en el host: `docker compose stop agent`, `N8N_AGENT_BASE_URL=http://host.docker.internal:8000`, `N8N_BASE_URL=http://localhost:5678` y `BOOKINGS_BASE_URL=http://localhost:8001`, y `uv run --env-file .env uvicorn agent.main:app --port 8000`.
 
 ### Importar y exportar workflows
 
@@ -147,3 +153,77 @@ Con coste (Bedrock, `.env` con `LLM_PROVIDER=bedrock` y `EMBEDDING_PROVIDER=bedr
 4. `make eval-readme` publica la última ejecución completa en el README.
 
 Calibración del juez (T7.7): en el `calibration_sheet.csv` de la ejecución, César rellena `cesar_correctness` y `cesar_groundedness` (0, 1 o 2) sin mirar antes las columnas del juez. Después, `uv run python -m eval.calibration <hoja>` calcula el acuerdo, que se anota en D-019 de `docs/decisions.md`.
+
+## Evaluación en GitHub Actions (`eval-live`)
+
+El workflow `.github/workflows/eval-live.yml` ejecuta `make eval` contra Bedrock y sube `report.md` y `summary.json` como artefacto (`eval-live-report`). Solo se lanza a mano (Actions, "eval-live", "Run workflow") desde `main`, con dos entradas opcionales: etiquetas (`smoke`, vacío para los 50 casos) y versión del prompt. Cuesta lo mismo que `make eval` en local (unos 0,09 USD con juez) y tiene un límite de 30 minutos.
+
+No hay claves de AWS en el repositorio ni en los secretos de GitHub: el workflow pide un token OIDC a GitHub y asume un rol de IAM de corta duración (1 hora). César crea el rol en AWS; el repositorio solo guarda su ARN en una variable.
+
+### Pasos en AWS (los hace César)
+
+1. En IAM, "Identity providers", añade el proveedor OpenID Connect `https://token.actions.githubusercontent.com` con audiencia `sts.amazonaws.com` (una vez por cuenta).
+2. Crea el rol `atlantico-eval-live` con la política de confianza siguiente. Solo admite ejecuciones de este repositorio lanzadas desde `main`: ni otras ramas, ni forks, ni otros repositorios.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::<account-id>:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:fernandez-cesar13/atlantico-concierge:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}
+```
+
+3. Adjunta al rol esta política en línea, de permisos mínimos: solo invocar Claude Haiku 5.5 (agente y juez) a través del perfil de inferencia de la UE y Titan para las embeddings.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeClaudeAndTitan",
+      "Effect": "Allow",
+      "Action": ["bedrock:InvokeModel"],
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5",
+        "arn:aws:bedrock:eu-west-1::foundation-model/amazon.titan-embed-text-v2:0",
+        "arn:aws:bedrock:eu-west-1:<account-id>:inference-profile/eu.anthropic.claude-haiku-5-5"
+      ]
+    }
+  ]
+}
+```
+
+4. Deja la duración máxima de sesión del rol en 1 hora.
+
+Diferencias con la política del agente (arriba): no lleva los permisos de AWS Marketplace, porque el modelo ya quedó habilitado en la primera llamada desde el perfil local, ni `InvokeModelWithResponseStream`, porque la evaluación no usa streaming.
+
+### Pasos en GitHub
+
+En Settings, "Secrets and variables", "Actions", pestaña "Variables" (no "Secrets": un ARN no es secreto):
+
+- `AWS_EVAL_ROLE_ARN`: `arn:aws:iam::<account-id>:role/atlantico-eval-live` (obligatoria; sin ella el workflow falla en el primer paso).
+- `AWS_REGION` (opcional, por defecto `eu-west-1`) y `BEDROCK_MODEL_ID` (opcional, por defecto `eu.anthropic.claude-haiku-5-5`). Si cambias la región o el modelo, cambia también los ARN de la política.
+
+### Sin GitHub Actions
+
+La misma evaluación se ejecuta en local con el perfil de AWS: `make eval` (o `make eval TAGS=smoke`) con `.env` en `LLM_PROVIDER=bedrock` y `EMBEDDING_PROVIDER=bedrock`. El informe queda en `eval/results/<fecha>_<versión>/report.md`.
+
+## Revisión de seguridad (Hito 8)
+
+- Secretos en el historial: `make secrets-scan` ejecuta gitleaks (imagen fijada por digest) sobre todos los commits, nunca sobre el árbol de trabajo, así que no lee `.env`, y oculta lo que encuentra (`--redact`). CI repite la búsqueda en cada pull request (trabajo `secrets`, historial completo, binario de la release con su sha256 comprobado). Resultado el 2026-12-11: 70 commits sin fusión revisados (todos), sin fugas.
+- `.env`: lo ignora `.gitignore` (también `.env.*` salvo `.env.example`) y ningún commit lo ha incluido nunca; `tests/test_security.py` lo comprueba con `git`. `.dockerignore` es una lista de permitidos, así que tampoco entra en las imágenes.
+- Dependencias fijadas: `docs/dependencies.md` (`make deps`) lista las versiones exactas de `uv.lock`, las imágenes de Docker y las acciones de GitHub fijadas por SHA. CI falla si el fichero no está al día.
+- Si gitleaks encuentra algo: rota la clave primero (borrarla del historial no basta, el repositorio es público) y después decide si reescribir el historial.

@@ -1,13 +1,35 @@
-# Local stack (docs/spec.md 4.3). Values come from .env (copy .env.example): `make up`.
-# The agent still runs on the host in milestone 5 (`uv run uvicorn agent.main:app`), so n8n
-# reaches it through host.docker.internal; its image arrives in milestone 8 (T8.3).
+# Local stack (docs/spec.md 4.3 and T8.3). Values come from .env (copy .env.example), or from
+# the file ENV_FILE names: `make demo` builds the images and waits until every service is healthy.
+# Start order: mailpit -> n8n-init -> n8n; bookings and ingest -> agent.
 name: atlantico
+
+# Shared by the agent and its one-off ingest job: same image, settings and /data volume.
+x-agent: &agent
+  build:
+    context: .
+    dockerfile: services/agent/Dockerfile
+  image: atlantico-agent:local
+  # The whole .env: provider, models and keys of the agent (docs/runbook.md).
+  env_file: ${ENV_FILE:-.env}
+  environment: &agent-environment
+    # Container addresses and paths win over the host values of .env.
+    BOOKINGS_BASE_URL: http://bookings:8001
+    N8N_BASE_URL: http://n8n:5678
+    CHROMA_PATH: /data/chroma
+    AGENT_DB_PATH: /data/agent.db
+    TRACES_DIR: /data/traces
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  volumes:
+    - agent_data:/data
+    # AWS_PROFILE of .env reads ~/.aws, mounted read-only (AWS_CONFIG_DIR to use another folder).
+    - ${AWS_CONFIG_DIR:-~/.aws}:/home/agent/.aws:ro
 
 services:
   bookings:
     build:
       context: .
       dockerfile: services/bookings/Dockerfile
+    image: atlantico-bookings:local
     environment:
       ENV: ${ENV:-dev}
       FIXED_TODAY: ${FIXED_TODAY:-}
@@ -16,6 +38,49 @@ services:
       - "8001:8001"
     volumes:
       - bookings_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  # One-off job: builds the vector index the first time (it is empty) and exits; later starts
+  # leave it alone. Rebuild it with: docker compose run --rm ingest --rebuild
+  ingest:
+    <<: *agent
+    entrypoint: ["python", "-m", "agent.rag.ingest"]
+    command: ["--if-empty"]
+    restart: "no"
+
+  agent:
+    <<: *agent
+    depends_on:
+      ingest:
+        condition: service_completed_successfully
+      bookings:
+        condition: service_healthy
+    ports:
+      - "${AGENT_PORT:-8000}:8000"
+    environment:
+      <<: *agent-environment
+      BOOKINGS_API_KEY: ${BOOKINGS_API_KEY:?set BOOKINGS_API_KEY in .env}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+      HANDOFF_WEBHOOK_SECRET: ${HANDOFF_WEBHOOK_SECRET:?set HANDOFF_WEBHOOK_SECRET in .env}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
 
   mailpit:
     image: axllent/mailpit:v1.34.1
@@ -65,7 +130,8 @@ services:
       WEBHOOK_URL: http://localhost:${N8N_PORT:-5678}/
       HANDOFF_WEBHOOK_SECRET: ${HANDOFF_WEBHOOK_SECRET:?set HANDOFF_WEBHOOK_SECRET in .env}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
-      AGENT_BASE_URL: ${N8N_AGENT_BASE_URL:-http://host.docker.internal:8000}
+      # The agent container; http://host.docker.internal:8000 if the agent runs on the host.
+      AGENT_BASE_URL: ${N8N_AGENT_BASE_URL:-http://agent:8000}
       NOTIFY_FROM_EMAIL: ${NOTIFY_FROM_EMAIL:-concierge@atlantico-vigo.example}
       RECEPTION_EMAIL: ${RECEPTION_EMAIL:-recepcion@atlantico-vigo.example}
       MANAGER_EMAIL: ${MANAGER_EMAIL:-gerencia@atlantico-vigo.example}
@@ -81,5 +147,6 @@ services:
       start_period: 20s
 
 volumes:
+  agent_data:
   bookings_data:
   n8n_data:

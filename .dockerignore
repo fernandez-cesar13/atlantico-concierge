@@ -1,11 +1,16 @@
 # Build context is the repository root (docs/open_questions.md Q-007).
-# Allow-list: only what the service images need is sent to Docker.
+# Allow-list: only what the service images need is sent to Docker (never .env).
 *
 !pyproject.toml
 !uv.lock
 !services/*/pyproject.toml
 !eval/pyproject.toml
 !services/bookings/src/
+!services/agent/src/
+!services/agent/static/
+!prompts/
+!config/
 !data/hotel_facts.yaml
+!data/corpus/
 **/__pycache__
 **/*.py[cod]

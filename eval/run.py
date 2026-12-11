@@ -327,7 +327,27 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out", type=Path, help="default: eval/results/<timestamp>_<version>")
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
+    # Gate of eval-smoke in CI (docs/spec.md 10.4): exit 1 when a metric falls below its minimum.
+    parser.add_argument("--min-correctness", type=_fraction, metavar="0..1")
+    parser.add_argument("--min-tool-accuracy", type=_fraction, metavar="0..1")
     return parser
+
+
+def _fraction(raw: str) -> float:
+    value = float(raw)
+    if not 0.0 <= value <= 1.0:
+        raise argparse.ArgumentTypeError(f"must be between 0 and 1: {raw}")
+    return value
+
+
+def gate_failures(summary: dict[str, Any], minimums: dict[str, float | None]) -> list[str]:
+    """Metrics of ``summary["overall"]`` below their minimum; a metric with no cases passes."""
+    failures = []
+    for metric, minimum in minimums.items():
+        value = summary["overall"][metric]["value"]
+        if minimum is not None and value is not None and value < minimum:
+            failures.append(f"{metric.replace('_', ' ')} {value:.2f} is below {minimum:.2f}")
+    return failures
 
 
 def config_from_args(args: argparse.Namespace) -> RunConfig:
@@ -363,7 +383,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     for result in errors:
         print(f"  error {result['case_id']}: {result['error']}", file=sys.stderr)
-    return 1 if errors else 0
+    failures = gate_failures(
+        run.summary,
+        {"correctness": args.min_correctness, "tool_accuracy": args.min_tool_accuracy},
+    )
+    for failure in failures:
+        print(f"  gate: {failure}", file=sys.stderr)
+    return 1 if errors or failures else 0
 
 
 if __name__ == "__main__":

@@ -134,6 +134,30 @@ def test_cli_rebuild_with_the_fake_provider(
     assert 80 <= store.count() <= 120
 
 
+def test_cli_if_empty_indexes_a_new_index_and_leaves_a_full_one_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """T8.3: the Compose ingest job runs on every start but only embeds the first time."""
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "fake")
+    monkeypatch.setenv("CHROMA_PATH", str(tmp_path / "chroma"))
+    assert main(["--if-empty", "--corpus", str(CORPUS_DIR)]) == 0
+    assert "indexed" in capsys.readouterr().out
+    store = ChromaVectorStore.open(tmp_path / "chroma", FakeEmbeddingProvider())
+    chunks = store.count()
+    assert chunks > 0
+
+    empty_corpus = tmp_path / "empty"
+    empty_corpus.mkdir()
+    assert main(["--if-empty", "--corpus", str(empty_corpus)]) == 0
+    assert f"already has {chunks} chunks" in capsys.readouterr().out
+    assert store.count() == chunks
+
+
+def test_cli_if_empty_and_rebuild_exclude_each_other() -> None:
+    with pytest.raises(SystemExit):
+        main(["--if-empty", "--rebuild"])
+
+
 def test_cli_refuses_a_provider_change_without_rebuild(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

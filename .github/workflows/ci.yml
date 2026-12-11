@@ -1,3 +1,5 @@
+# Final CI (docs/spec.md T8.1 and 10.4). Jobs run in parallel; each one stays under 8 minutes.
+# Actions are pinned to a commit SHA (the comment says which release it is).
 name: ci
 
 on:
@@ -13,22 +15,107 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint-and-test:
+  lint:
+    name: lint (ruff, mypy)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
           enable-cache: true
-
       - name: Install workspace
         run: make sync
-
-      - name: Lint (ruff and mypy)
+      - name: Ruff and mypy
         run: make lint
 
-      - name: Test (pytest)
-        run: make test
+  test:
+    name: tests and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install workspace
+        run: make sync
+      - name: Pytest with coverage (at least 80 % on bookings and agent.core)
+        run: make coverage
+
+  eval-smoke:
+    name: eval-smoke (replay, no cost)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install workspace
+        run: make sync
+      - name: Replay the 10 smoke cases from eval/cassettes
+        run: make eval-smoke
+
+  contracts:
+    name: OpenAPI and n8n JSON
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install workspace
+        run: make sync
+      - name: docs/openapi_bookings.json matches the bookings API
+        run: make check-openapi
+      - name: n8n workflows and credential templates are valid JSON without secrets
+        run: make check-n8n
+
+  secrets:
+    name: secrets in the Git history (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # Same version as GITLEAKS_IMAGE in the Makefile; the sha256 comes from the release's
+      # gitleaks_8.30.1_checksums.txt.
+      - name: Install gitleaks (pinned release, checksum verified)
+        run: |
+          curl -sSfL -o gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum --check
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan every commit (findings redacted)
+        run: ./gitleaks git --redact --no-banner --verbose .
+
+  docker:
+    name: docker image (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [agent, bookings]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate docker-compose.yml with the example environment
+        run: docker compose --env-file .env.example config --quiet
+        env:
+          ENV_FILE: .env.example
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: services/${{ matrix.service }}/Dockerfile
+          push: false
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}

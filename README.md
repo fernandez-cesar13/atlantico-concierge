@@ -1,8 +1,10 @@
 # Atlantico Concierge
 
+[![ci](https://github.com/fernandez-cesar13/atlantico-concierge/actions/workflows/ci.yml/badge.svg)](https://github.com/fernandez-cesar13/atlantico-concierge/actions/workflows/ci.yml)
+
 A guest assistant for a fictional hotel, **Hotel Atlántico Vigo**, that answers with RAG and cites its sources, books through tools, alerts the front desk through n8n when it cannot resolve something, and is measured against 50 test cases: we know how often it is right, when it makes things up and how much each conversation costs.
 
-> Status: milestone 6. The agent answers `POST /chat` with RAG, citations and tools behind input and output guardrails, a demo page at `/` shows the conversation and its trace, and n8n notifies reception of handoffs, sends the manager a daily summary and alerts on workflow failures (emails land in Mailpit).
+> Status: milestone 8. The agent answers `POST /chat` with RAG, citations and tools behind input and output guardrails, a demo page at `/` shows the conversation and its trace, and n8n notifies reception of handoffs, sends the manager a daily summary and alerts on workflow failures (emails land in Mailpit). The whole stack starts with `make demo`, and CI runs lint, coverage, the smoke evaluation and the image builds on every pull request.
 
 ## Requirements
 
@@ -22,16 +24,18 @@ Run `make help` to list every target. Targets that belong to later milestones ex
 ## Run the agent
 
 ```bash
-make up                                                  # bookings, n8n (5678) and Mailpit (8025) in Docker
-make ingest                                              # index data/corpus (EMBEDDING_PROVIDER)
-uv run --env-file .env uvicorn agent.main:app --host 0.0.0.0 --port 8000
+cp .env.example .env   # fill in the model, its key or AWS_PROFILE, and the secrets
+make demo              # builds the images and waits until every service is healthy
 curl -s localhost:8000/chat -H 'content-type: application/json' \
   -d '{"message": "Bos días, ten aparcadoiro o hotel?"}'
+make down              # stops the stack; data stays in the Docker volumes
 ```
 
-The demo page is at `http://localhost:8000/` (`make demo` starts the stack and the agent; the "Modo demo (traza)" panel needs `DEBUG_TRACE=true`). Logs are JSON lines on stdout. Personal data is redacted in turns, traces and logs, and `make purge` applies the retention (`RETENTION_DAYS`, 30): see `docs/privacy.md`.
+`make demo` (Docker Compose) starts the agent (`http://localhost:8000/`, the demo page), the bookings API (8001), n8n (5678) and Mailpit (8025). The first time, a one-off `ingest` job builds the vector index into the agent's volume; later starts reuse it (`docker compose run --rm ingest --rebuild` after changing the embedding provider). From scratch it takes about 4 to 5 minutes, most of it building the images and the first n8n start. The agent reads `.env`; with `AWS_PROFILE`, `~/.aws` is mounted read-only. Both images run as a non-root user.
 
-The agent still runs on the host (its image comes in milestone 8): point `BOOKINGS_BASE_URL` and `N8N_BASE_URL` at `http://localhost:8001` and `http://localhost:5678`; n8n reaches the agent at `http://host.docker.internal:8000`. Operations of n8n (import, export, failures) are in `docs/runbook.md`. The agent calls the bookings API through its tools (availability, booking requests, lookups, late check-out) and posts handoffs to the webhook; undelivered handoffs wait in an outbox and are retried every minute.
+The "Modo demo (traza)" panel needs `DEBUG_TRACE=true`. Logs are JSON lines on stdout (`docker compose logs agent`). Personal data is redacted in turns, traces and logs, and `make purge` applies the retention (`RETENTION_DAYS`, 30): see `docs/privacy.md`.
+
+The agent can also run on the host for development: `docker compose stop agent`, then `make ingest` and `uv run --env-file .env uvicorn agent.main:app --port 8000`, with `BOOKINGS_BASE_URL=http://localhost:8001`, `N8N_BASE_URL=http://localhost:5678` and `N8N_AGENT_BASE_URL=http://host.docker.internal:8000`. Operations of n8n (import, export, failures) are in `docs/runbook.md`. The agent calls the bookings API through its tools (availability, booking requests, lookups, late check-out) and posts handoffs to the webhook; undelivered handoffs wait in an outbox and are retried every minute.
 
 Useful scripts (they read the same environment):
 

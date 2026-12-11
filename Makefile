@@ -8,11 +8,13 @@ UV ?= uv
 export MSYS_NO_PATHCONV := 1
 # Compose reads .env for ${VAR} values; ENV_FILE=other.env points it at another file.
 ENV_FILE ?= .env
+# Exported so docker-compose.yml passes the same file to the agent container (env_file).
+export ENV_FILE
 COMPOSE ?= docker compose --env-file $(ENV_FILE)
 
 .PHONY: help sync lint format test up down ingest eval-smoke eval eval-record \
 	eval-readme eval-compare n8n-export n8n-import seed-demo-conversations demo openapi \
-	purge traces-export
+	purge traces-export coverage check-openapi check-n8n deps secrets-scan
 
 # Prints a clear message for targets that a later milestone implements.
 define not_implemented
@@ -39,10 +41,32 @@ format: ## Apply ruff fixes and formatting
 test: ## Run the test suite
 	$(UV) run pytest
 
+# Spec 12 (T8.1) and 13: at least 80 % coverage of the business logic (bookings and agent.core).
+coverage: ## Run the test suite with coverage of bookings and agent.core (fails under 80 %)
+	$(UV) run pytest --cov=bookings --cov=agent.core --cov-report=term --cov-fail-under=80
+
+check-openapi: ## Fail if docs/openapi_bookings.json is not what make openapi writes
+	$(UV) run python -m bookings.openapi_export
+	git diff --exit-code -- docs/openapi_bookings.json
+
+check-n8n: ## Validate n8n/workflows and n8n/credentials (JSON, nodes, no secrets)
+	$(UV) run pytest -q tests/test_n8n_workflows.py
+
+deps: ## Write docs/dependencies.md (pinned versions of packages, images and actions)
+	$(UV) run python scripts/list_dependencies.py
+
+# T8.4: secrets in the Git history (commits only: never the working tree, so never .env).
+GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+# Docker on Windows needs C:/... rather than the /c/... of Git Bash.
+REPO_DIR := $(shell pwd -W 2>/dev/null || pwd)
+
+secrets-scan: ## Search the whole Git history for secrets with gitleaks (Docker; findings redacted)
+	docker run --rm -v "$(REPO_DIR):/repo:ro" $(GITLEAKS_IMAGE) git /repo --redact --no-banner
+
 openapi: ## Export the bookings API OpenAPI to docs/openapi_bookings.json
 	$(UV) run python -m bookings.openapi_export
 
-up: ## Start the Docker Compose stack (bookings, n8n, n8n-init, mailpit)
+up: ## Build and start the Docker Compose stack and wait until it is healthy
 	$(COMPOSE) up -d --build --wait
 
 down: ## Stop the Docker Compose stack (volumes are kept)
@@ -54,8 +78,9 @@ ingest: ## Rebuild the vector index from data/corpus (EMBEDDING_PROVIDER, CHROMA
 # Optional filters of the evaluation: TAGS=smoke, PROMPT_VERSION=v2.
 EVAL_ARGS = $(if $(TAGS),--tags $(TAGS)) $(if $(PROMPT_VERSION),--prompt-version $(PROMPT_VERSION))
 
-eval-smoke: ## Replay the 10 smoke cases from eval/cassettes (no AWS, no cost)
-	$(UV) run python -m eval.run --tags smoke --replay --no-judge
+# Gate of eval-smoke: the committed v1 cassettes score 7 of 10 and 4 of 4 tool calls (Q-036).
+eval-smoke: ## Replay the 10 smoke cases from eval/cassettes (no AWS, no cost); fails on regressions
+	$(UV) run python -m eval.run --tags smoke --replay --no-judge --min-correctness 0.7 --min-tool-accuracy 1.0
 
 eval: ## Run the 50 cases against the live provider of ENV_FILE (costs money; TAGS, PROMPT_VERSION)
 	$(UV) run $(ENV_FILE_ARG) python -m eval.run $(EVAL_ARGS)
@@ -99,6 +124,6 @@ traces-export: ## Export the traces of conversation ID to traces/<ID>.jsonl
 
 AGENT_PORT ?= 8000
 
-demo: up ## Start the stack and the agent; the demo page is at http://localhost:$(AGENT_PORT)/
-	@echo "Demo page: http://localhost:$(AGENT_PORT)/ (Ctrl+C stops the agent; make down stops the stack)"
-	$(UV) run --env-file $(ENV_FILE) uvicorn agent.main:app --host 127.0.0.1 --port $(AGENT_PORT)
+demo: up ## Build and start the whole stack from scratch; the demo page is at http://localhost:$(AGENT_PORT)/
+	@echo "Demo page: http://localhost:$(AGENT_PORT)/  n8n: http://localhost:5678/  Mailpit: http://localhost:8025/"
+	@echo "make down stops the stack (data stays in the Docker volumes)."
