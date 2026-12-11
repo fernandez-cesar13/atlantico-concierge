@@ -52,7 +52,7 @@ class CostFigures:
         return self.agent_cost_usd + (self.judge_cost_usd or 0.0)
 
     @property
-    def monthly_1000_usd(self) -> float:
+    def monthly_estimate_usd(self) -> float:
         return self.cost_mean_usd * MONTHLY_CONVERSATIONS
 
 
@@ -90,16 +90,17 @@ def cost_figures(run: Path) -> CostFigures:
 # --- Formatting ------------------------------------------------------------------------------
 
 
-def _usd(value: float | None, digits: int = 4, *, es: bool = True) -> str:
-    if value is None:
-        return "-"
-    text = f"{value:.{digits}f} USD"
+def _decimal(text: str, es: bool) -> str:
+    """Spanish documents use a decimal comma; the README, a decimal point."""
     return text.replace(".", ",") if es else text
+
+
+def _usd(value: float | None, digits: int = 4, *, es: bool = True) -> str:
+    return "-" if value is None else _decimal(f"{value:.{digits}f} USD", es)
 
 
 def _seconds(ms: float, *, es: bool = True) -> str:
-    text = f"{ms / 1000:.1f} s"
-    return text.replace(".", ",") if es else text
+    return _decimal(f"{ms / 1000:.1f} s", es)
 
 
 def _models(figures: CostFigures) -> str:
@@ -112,7 +113,7 @@ def _failures(figures: CostFigures) -> str:
     turns = (
         "1 turno con error"
         if figures.failed_turns == 1
-        else (f"{figures.failed_turns} turnos con error")
+        else f"{figures.failed_turns} turnos con error"
     )
     return (
         f"Hubo {turns} del proveedor, sin tokens: las medias de tokens no lo cuentan y el "
@@ -151,7 +152,7 @@ def render_cost_doc(main: CostFigures, samples: list[CostFigures]) -> str:
         f"| Coste de la ejecución: total | {_usd(main.run_cost_usd)} |",
         "## Estimación mensual",
         f"{MONTHLY_CONVERSATIONS} conversaciones al mes costarían unos "
-        f"**{_usd(main.monthly_1000_usd, 2)}** en llamadas al modelo. Es una extrapolación "
+        f"**{_usd(main.monthly_estimate_usd, 2)}** en llamadas al modelo. Es una extrapolación "
         f"lineal del coste medio por conversación medido arriba, no una medición: supone "
         f"conversaciones como las del dataset ({main.turns} turnos en {main.cases} "
         "conversaciones), el mismo modelo y los mismos precios. Conversaciones más largas, "
@@ -209,7 +210,7 @@ def render_readme_block(main: CostFigures) -> str:
         f"{_seconds(main.latency_p95_ms, es=False)} |\n"
         f"| One evaluation run (agent + judge) | {_usd(main.run_cost_usd, es=False)} |\n"
         f"| {MONTHLY_CONVERSATIONS} conversations a month (linear extrapolation, not measured) "
-        f"| {_usd(main.monthly_1000_usd, 2, es=False)} |\n"
+        f"| {_usd(main.monthly_estimate_usd, 2, es=False)} |\n"
     )
 
 
@@ -222,20 +223,20 @@ def _replace_block(readme: str, block: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Write docs/cost_and_latency.md.")
-    parser.add_argument("--run", type=Path, help="default: newest full run")
-    parser.add_argument("--results", type=Path, default=RESULTS_DIR)
-    parser.add_argument("--samples", nargs="*", default=None, help="run names in --results")
+    parser.add_argument(
+        "--run", type=Path, help="default: newest full run, with the published 10-case samples"
+    )
     parser.add_argument("--doc", type=Path, default=COST_DOC)
     parser.add_argument("--readme", type=Path, default=README)
     args = parser.parse_args(argv)
 
-    run = args.run or find_latest_run(args.results)
+    run = args.run or find_latest_run(RESULTS_DIR)
     if run is None:
         print("no full evaluation run found: run make eval first", file=sys.stderr)
         return 1
-    names = DEFAULT_SAMPLES if args.samples is None and args.run is None else args.samples or []
     main_figures = cost_figures(run)
-    samples = [cost_figures(args.results / name) for name in names]
+    # The published samples go with the published run; another --run is reported alone.
+    samples = [] if args.run else [cost_figures(RESULTS_DIR / name) for name in DEFAULT_SAMPLES]
     args.doc.write_text(render_cost_doc(main_figures, samples), encoding="utf-8", newline="\n")
     readme = args.readme.read_text(encoding="utf-8")
     args.readme.write_text(

@@ -1,16 +1,15 @@
 """Acceptance tests for milestone 9 (T9.5): CV and cover letter phrases with linked evidence."""
 
 import re
-from pathlib import Path
 from urllib.parse import unquote
 
 import pytest
 
+from agent.settings import REPO_ROOT
+from eval.cost import COST_DOC
 from eval.report import RESULTS_DIR, find_latest_run
 
-ROOT = Path(__file__).resolve().parents[1]
-DOC = ROOT / "docs" / "cv_and_letter_bullets.md"
-COST_DOC = ROOT / "docs" / "cost_and_latency.md"
+DOC = REPO_ROOT / "docs" / "cv_and_letter_bullets.md"
 SECTIONS = ("## Para el CV", "## Para la carta")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 FIGURE = re.compile(r"\d+(?:,\d+)? ?(?:%|USD)")

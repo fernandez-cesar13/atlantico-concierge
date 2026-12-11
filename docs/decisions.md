@@ -149,7 +149,7 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 
 ## D-019 Calibración del juez LLM
 - Fecha: 2026-12-10 (pendiente de la revisión de César).
-- Contexto: la sección 10.2 pide que César revise a mano 10 casos, anote el acuerdo con el juez (Claude Haiku 5.5, D-011) y ajuste la rúbrica si el acuerdo baja del 80 %. Cada ejecución con juez escribe `calibration_sheet.csv` con 10 casos (uno por categoría y uno más, semilla 42).
+- Contexto: la sección 10.2 pide que César revise a mano 10 casos, anote el acuerdo con el juez (previsto Claude Haiku 5.5, D-011; sin Bedrock, el modelo del agente, D-020) y ajuste la rúbrica si el acuerdo baja del 80 %. Cada ejecución con juez escribe `calibration_sheet.csv` con 10 casos (uno por categoría y uno más, semilla 42).
 - Opciones consideradas: acuerdo exacto (misma puntuación 0, 1 o 2) frente a acuerdo en aprobado o suspenso; revisar solo la corrección frente a revisar corrección y fundamentación.
 - Decisión: acuerdo exacto, por separado para corrección y fundamentación, calculado con `uv run python -m eval.calibration <hoja>` sobre las filas que César puntúe. Resultado: **pendiente**.
   - Estado (2026-12-11): la ejecución completa publicada (`eval/results/20261210T175719Z_v1`, D-027) usó como juez el mismo modelo que el agente, `grok-4.7` (D-020), no Claude Haiku 5.5. Su hoja, [`calibration_sheet.csv`](../eval/results/20261210T175719Z_v1/calibration_sheet.csv), tiene las columnas `cesar_correctness`, `cesar_groundedness` y `cesar_notes` vacías: falta que César la puntúe.

@@ -1,16 +1,13 @@
 """Acceptance tests for milestone 9 (T9.1): the final README."""
 
 import re
-from pathlib import Path
 from urllib.parse import unquote
 
 import pytest
 
-from eval.report import END, START, find_latest_run
-
-ROOT = Path(__file__).resolve().parents[1]
-README = ROOT / "README.md"
-RESULTS = ROOT / "eval" / "results"
+from agent.settings import REPO_ROOT as ROOT
+from eval.report import END, README, START, find_latest_run
+from eval.report import RESULTS_DIR as RESULTS
 
 REQUIRED_SECTIONS = [
     "## Demo",

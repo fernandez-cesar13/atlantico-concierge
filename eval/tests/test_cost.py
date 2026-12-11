@@ -78,7 +78,7 @@ def test_figures_come_from_the_run(run: Path) -> None:
     assert figures.tokens_out_mean == 150
     assert figures.cost_mean_usd == pytest.approx(0.01)
     assert figures.run_cost_usd == pytest.approx(0.035)
-    assert figures.monthly_1000_usd == pytest.approx(10.0)
+    assert figures.monthly_estimate_usd == pytest.approx(10.0)
     assert figures.date == "2026-12-10"
     assert figures.models == ["model-x"]
 

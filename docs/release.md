@@ -34,7 +34,7 @@ Alternativa en inglés, como el README:
 
 > AI guest assistant for a fictional hotel: RAG with citations in es, en and gl, tools over a bookings API, front-desk handoff through n8n and a 50-case evaluation published with its failures. Python, FastAPI, Chroma, Docker.
 
-Topics propuestos (minúsculas y guiones, máximo 20): `rag`, `llm`, `ai-agent`, `llm-evaluation`, `tool-calling`, `fastapi`, `python`, `n8n`, `chromadb`, `openai`, `aws-bedrock`, `docker`, `github-actions`, `chatbot`, `multilingual`, `hospitality`.
+Topics propuestos (minúsculas y guiones, máximo 20; sin `aws-bedrock` mientras no se use en vivo, Q-038): `rag`, `llm`, `ai-agent`, `llm-evaluation`, `tool-calling`, `fastapi`, `python`, `n8n`, `chromadb`, `openai`, `docker`, `github-actions`, `chatbot`, `multilingual`, `hospitality`.
 
 ## Comandos
 
@@ -44,7 +44,7 @@ Desde la raíz del repositorio, con `gh` autenticado como `fernandez-cesar13`:
 # Description and topics
 gh repo edit fernandez-cesar13/atlantico-concierge \
   --description "Asistente de huéspedes con IA para un hotel ficticio: RAG con citas en es, en y gl, herramientas sobre una API de reservas, derivación a recepción con n8n y una evaluación de 50 casos publicada con sus fallos. Python, FastAPI, Chroma, Docker." \
-  --add-topic rag,llm,ai-agent,llm-evaluation,tool-calling,fastapi,python,n8n,chromadb,openai,aws-bedrock,docker,github-actions,chatbot,multilingual,hospitality
+  --add-topic rag,llm,ai-agent,llm-evaluation,tool-calling,fastapi,python,n8n,chromadb,openai,docker,github-actions,chatbot,multilingual,hospitality
 
 # First release, tagged on the current main
 git switch main && git pull --ff-only

@@ -28,7 +28,19 @@ You need Docker with Compose v2, GNU Make and bash (on Windows: Git Bash, with `
 
    Choose one model setup:
 
-   - **Without AWS** (the setup used for the published results): `LLM_PROVIDER=xai` with `XAI_API_KEY`, or `LLM_PROVIDER=openai` with `OPENAI_API_KEY`, `OPENAI_MODEL` and `OPENAI_REASONING_EFFORT` (see [D-022](docs/decisions.md)); plus `EMBEDDING_PROVIDER=openai`, `OPENAI_API_KEY` and `RAG_MIN_SCORE=0.50`. Details in "Sin AWS" in [`docs/runbook.md`](docs/runbook.md).
+   - **Without AWS** (the setup used for the published results). With an OpenAI key only:
+
+     ```bash
+     LLM_PROVIDER=openai
+     OPENAI_API_KEY=...            # your key
+     OPENAI_MODEL=gpt-6-luna
+     OPENAI_REASONING_EFFORT=none  # gpt-6-luna needs it to use tools (D-022)
+     EMBEDDING_PROVIDER=openai
+     RAG_MIN_SCORE=0.50
+     RAG_QUERY_TRANSLATION=true    # English and Galician questions search the Spanish corpus
+     ```
+
+     For Grok, use `LLM_PROVIDER=xai` and `XAI_API_KEY` instead of the first lines (embeddings still need `OPENAI_API_KEY`). More in "Sin AWS" in [`docs/runbook.md`](docs/runbook.md).
    - **With AWS Bedrock**: `LLM_PROVIDER=bedrock`, `EMBEDDING_PROVIDER=bedrock` and `AWS_PROFILE`; the minimum IAM policy is in [`docs/runbook.md`](docs/runbook.md).
 
    Replace every `change-me` with a random value (`BOOKINGS_API_KEY`, `INTERNAL_API_KEY` and `HANDOFF_WEBHOOK_SECRET`).
@@ -76,10 +88,10 @@ flowchart LR
     U[Guest browser] -->|POST /chat| A[Agent service<br/>FastAPI]
     A -->|retrieve| V[(Chroma<br/>vector index)]
     A -->|embed and generate| L{{LLM provider interface}}
-    L --> B[AWS Bedrock<br/>Claude Haiku 5.5]
-    L -.config.-> O[OpenAI]
-    L -.config.-> Z[Azure OpenAI]
-    L -.config.-> X[xAI Grok]
+    L --> X[xAI Grok<br/>published run]
+    L --> O[OpenAI<br/>10-case samples]
+    L -.not run live.-> B[AWS Bedrock<br/>Claude Haiku 5.5]
+    L -.not run live.-> Z[Azure OpenAI]
     A -->|tool calls, REST| R[Bookings API<br/>FastAPI + SQLite]
     A -->|POST handoff webhook| N[n8n]
     N -->|SMTP| M[Mailpit]
