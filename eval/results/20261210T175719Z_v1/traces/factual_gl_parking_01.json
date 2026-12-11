@@ -1,0 +1,78 @@
+[
+  {
+    "trace_id": "t_101cf66317e95996",
+    "conversation_id": "c_c86ce01db47beda2",
+    "turn": 1,
+    "created_at": "2026-12-10T17:58:31+00:00",
+    "prompt_version": "v1",
+    "message": "Bos días, ten aparcadoiro o hotel e canto custa?",
+    "language": {
+      "value": "gl",
+      "method": "detector",
+      "confidence": 0.9424
+    },
+    "retrieval": {
+      "query": "Bos días, ten aparcadoiro o hotel e canto custa?",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#7",
+          "score": 0.5821,
+          "used": true
+        },
+        {
+          "chunk_id": "servicios_instalaciones#9",
+          "score": 0.5264,
+          "used": true
+        },
+        {
+          "chunk_id": "parking_y_movilidad#7",
+          "score": 0.5051,
+          "used": false
+        },
+        {
+          "chunk_id": "parking_y_movilidad#1",
+          "score": 0.5046,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_en#3",
+          "score": 0.5029,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "Bos días. Si, o hotel ten garaxe cuberto propio, con 30 prazas e dous puntos de carga para coches eléctricos. Custa 18 € por 24 horas, non se reserva e está suxeito a dispoñibilidade.\n\n[fuente: faq_general#7]\n[fuente: servicios_instalaciones#9]",
+    "citations": [
+      "faq_general#7",
+      "servicios_instalaciones#9"
+    ],
+    "tokens_in": 4592,
+    "tokens_out": 75,
+    "cost_usd": 0.009634,
+    "latency_ms": 3418,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 2961,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 2961,
+        "tokens_in": 4592,
+        "tokens_out": 75
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "gl",
+    "error": null
+  }
+]

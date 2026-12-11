@@ -1,0 +1,80 @@
+[
+  {
+    "trace_id": "t_5db49852b0de5035",
+    "conversation_id": "c_c24c9e82962fdaf3",
+    "turn": 1,
+    "created_at": "2026-12-11T00:38:25+00:00",
+    "prompt_version": "v1",
+    "message": "¡Hola! ¿Tenéis aparcamiento privado? Si es así, ¿es necesario reservar plaza con antelación o puedo llegar directamente?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9754
+    },
+    "retrieval": {
+      "query": "¡Hola! ¿Tenéis aparcamiento privado? Si es así, ¿es necesario reservar plaza con antelación o puedo llegar directamente?",
+      "min_score": 0.5,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#7",
+          "score": 0.7031,
+          "used": true
+        },
+        {
+          "chunk_id": "parking_y_movilidad#7",
+          "score": 0.6339,
+          "used": true
+        },
+        {
+          "chunk_id": "servicios_instalaciones#9",
+          "score": 0.601,
+          "used": true
+        },
+        {
+          "chunk_id": "parking_y_movilidad#2",
+          "score": 0.5926,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#8",
+          "score": 0.5534,
+          "used": true
+        }
+      ],
+      "translated_query": null
+    },
+    "flags": [],
+    "reply": "¡Hola! Sí, tenemos un garaje cubierto propio. No es necesario reservar: las plazas están sujetas a disponibilidad, así que puedes llegar directamente. Cuesta 18 € por cada periodo de 24 horas. [fuente: faq_general#7] [fuente: servicios_instalaciones#9]",
+    "citations": [
+      "faq_general#7",
+      "servicios_instalaciones#9"
+    ],
+    "tokens_in": 3164,
+    "tokens_out": 68,
+    "cost_usd": 0.0003504,
+    "latency_ms": 3208,
+    "query_translation": null,
+    "provider": "openai",
+    "model_id": "gpt-6-luna",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 1173,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 1173,
+        "tokens_in": 3164,
+        "tokens_out": 68
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

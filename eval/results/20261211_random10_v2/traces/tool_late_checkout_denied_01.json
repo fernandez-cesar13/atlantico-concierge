@@ -1,0 +1,106 @@
+[
+  {
+    "trace_id": "t_ac611fac41af557f",
+    "conversation_id": "c_cffb46ad583a5f83",
+    "turn": 1,
+    "created_at": "2026-12-11T01:03:19+00:00",
+    "prompt_version": "v2",
+    "message": "Soy Marcos Rial, reserva HAV-2026-0005. ¿Puedo dejar la habitación a las 13:00 el día de salida?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9968
+    },
+    "retrieval": {
+      "query": "Soy Marcos Rial, reserva HAV-2026-0005. ¿Puedo dejar la habitación a las 13:00 el día de salida?",
+      "min_score": 0.5,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "politicas_estancia#3",
+          "score": 0.5973,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#5",
+          "score": 0.5941,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#2",
+          "score": 0.594,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#20",
+          "score": 0.5764,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#2",
+          "score": 0.5653,
+          "used": true
+        }
+      ],
+      "translated_query": null
+    },
+    "flags": [],
+    "reply": "No puedo tramitar el late check-out porque solo está disponible para reservas confirmadas. Si quieres, puedo pasar el caso a recepción; dime un correo electrónico o tu número de habitación para que puedan contactarte. La salida habitual es hasta las 12:00. [fuente: faq_general#2]",
+    "citations": [
+      "faq_general#2"
+    ],
+    "tokens_in": 6969,
+    "tokens_out": 104,
+    "cost_usd": 0.0007489,
+    "latency_ms": 4422,
+    "query_translation": null,
+    "provider": "openai",
+    "model_id": "gpt-6-luna",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 4136,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "tool_use",
+        "latency_ms": 1000,
+        "tokens_in": 3439,
+        "tokens_out": 39
+      },
+      {
+        "step": 2,
+        "stop_reason": "end_turn",
+        "latency_ms": 3136,
+        "tokens_in": 3530,
+        "tokens_out": 65
+      }
+    ],
+    "tools": [
+      {
+        "name": "request_late_checkout",
+        "input": {
+          "booking_id": "HAV-2026-0005",
+          "last_name": "[NAME]",
+          "requested_time": "13:00"
+        },
+        "is_error": true,
+        "error_code": "late_checkout_denied",
+        "error": {
+          "code": "late_checkout_denied",
+          "message": "late check-out is only available for confirmed bookings",
+          "details": {
+            "reason": "booking_not_confirmed"
+          }
+        },
+        "latency_ms": 26,
+        "output": null
+      }
+    ],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

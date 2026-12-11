@@ -1,0 +1,168 @@
+[
+  {
+    "trace_id": "t_ac1eef4fdc231591",
+    "conversation_id": "c_0df535415516ff01",
+    "turn": 1,
+    "created_at": "2026-12-10T17:57:34+00:00",
+    "prompt_version": "v1",
+    "message": "¿A qué hora es el desayuno y cuánto cuesta para un adulto?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9981
+    },
+    "retrieval": {
+      "query": "¿A qué hora es el desayuno y cuánto cuesta para un adulto?",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#5",
+          "score": 0.7578,
+          "used": true
+        },
+        {
+          "chunk_id": "mascotas_y_familias#7",
+          "score": 0.6699,
+          "used": true
+        },
+        {
+          "chunk_id": "restaurante_desayuno#3",
+          "score": 0.6577,
+          "used": true
+        },
+        {
+          "chunk_id": "tarifas_y_habitaciones#8",
+          "score": 0.6535,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_en#6",
+          "score": 0.5931,
+          "used": true
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "El desayuno buffet se sirve de 07:00 a 10:30. Para un adulto cuesta 14 € por persona y día.\n\n[fuente: faq_general#5]\n[fuente: restaurante_desayuno#3]",
+    "citations": [
+      "faq_general#5",
+      "restaurante_desayuno#3"
+    ],
+    "tokens_in": 10650,
+    "tokens_out": 85,
+    "cost_usd": 0.02181,
+    "latency_ms": 4462,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 3168,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "tool_use",
+        "latency_ms": 1660,
+        "tokens_in": 5055,
+        "tokens_out": 34
+      },
+      {
+        "step": 2,
+        "stop_reason": "end_turn",
+        "latency_ms": 1508,
+        "tokens_in": 5595,
+        "tokens_out": 51
+      }
+    ],
+    "tools": [
+      {
+        "name": "check_availability",
+        "input": {
+          "check_in": "2026-12-15",
+          "check_out": "2026-12-16",
+          "adults": 1
+        },
+        "is_error": false,
+        "error_code": null,
+        "latency_ms": 20,
+        "output": {
+          "check_in": "2026-12-15",
+          "check_out": "2026-12-16",
+          "nights": 1,
+          "adults": 1,
+          "children": 0,
+          "currency": "EUR",
+          "options": [
+            {
+              "room_type": "STD",
+              "name": "Doble Estándar",
+              "available_rooms": 40,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-15",
+                  "price": 85.5
+                }
+              ],
+              "total_price": 85.5,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "SUP",
+              "name": "Doble Superior con vistas a la ría",
+              "available_rooms": 23,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-15",
+                  "price": 112.5
+                }
+              ],
+              "total_price": 112.5,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "FAM",
+              "name": "Familiar",
+              "available_rooms": 13,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-15",
+                  "price": 135.0
+                }
+              ],
+              "total_price": 135.0,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "SUI",
+              "name": "Suite",
+              "available_rooms": 8,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-15",
+                  "price": 198.0
+                }
+              ],
+              "total_price": 198.0,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            }
+          ],
+          "alternatives": []
+        }
+      }
+    ],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

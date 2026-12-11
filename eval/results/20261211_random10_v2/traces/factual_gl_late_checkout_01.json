@@ -1,0 +1,85 @@
+[
+  {
+    "trace_id": "t_df8e56d3ef512291",
+    "conversation_id": "c_5488b8fccf55b298",
+    "turn": 1,
+    "created_at": "2026-12-11T01:03:13+00:00",
+    "prompt_version": "v2",
+    "message": "A que hora teño que deixar o cuarto o día da saída? Podo quedar ata as 13:00 sen pagar nada?",
+    "language": {
+      "value": "gl",
+      "method": "detector",
+      "confidence": 0.9907
+    },
+    "retrieval": {
+      "query": "A que hora teño que deixar o cuarto o día da saída? Podo quedar ata as 13:00 sen pagar nada?",
+      "min_score": 0.5,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "politicas_estancia#3",
+          "score": 0.7891,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#2",
+          "score": 0.7538,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#2",
+          "score": 0.7395,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#3",
+          "score": 0.7231,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#3",
+          "score": 0.7164,
+          "used": true
+        }
+      ],
+      "translated_query": "¿A qué hora tengo que dejar la habitación el día de salida? ¿Puedo quedarme hasta las 13:00 sin pagar nada?"
+    },
+    "flags": [],
+    "reply": "O día da saída, debes deixar o cuarto antes das 12:00. Podes pedir o late check-out ata as 13:00 sen custo, sempre suxeito a dispoñibilidade. [fuente: politicas_estancia#3]",
+    "citations": [
+      "politicas_estancia#3"
+    ],
+    "tokens_in": 3729,
+    "tokens_out": 87,
+    "cost_usd": 0.0004164,
+    "latency_ms": 4723,
+    "query_translation": {
+      "text": "¿A qué hora tengo que dejar la habitación el día de salida? ¿Puedo quedarme hasta las 13:00 sin pagar nada?",
+      "error": null,
+      "tokens_in": 282,
+      "tokens_out": 32,
+      "latency_ms": 1223
+    },
+    "provider": "openai",
+    "model_id": "gpt-6-luna",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 1708,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 1708,
+        "tokens_in": 3447,
+        "tokens_out": 55
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "gl",
+    "error": null
+  }
+]

@@ -1,0 +1,154 @@
+[
+  {
+    "trace_id": "t_b9485fa37236b9df",
+    "conversation_id": "c_3cccb3783cef110b",
+    "turn": 1,
+    "created_at": "2026-12-10T18:03:13+00:00",
+    "prompt_version": "v1",
+    "message": "¿A qué hora abre el restaurante O Mirador para cenar?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.8986
+    },
+    "retrieval": {
+      "query": "¿A qué hora abre el restaurante O Mirador para cenar?",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#17",
+          "score": 0.8371,
+          "used": true
+        },
+        {
+          "chunk_id": "servicios_instalaciones#5",
+          "score": 0.7962,
+          "used": true
+        },
+        {
+          "chunk_id": "restaurante_desayuno#1",
+          "score": 0.7674,
+          "used": true
+        },
+        {
+          "chunk_id": "restaurante_desayuno#7",
+          "score": 0.7352,
+          "used": true
+        },
+        {
+          "chunk_id": "restaurante_desayuno#2",
+          "score": 0.7032,
+          "used": true
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "El restaurante O Mirador sirve cenas de 20:30 a 23:00. Los domingos por la noche está cerrado.\n\n[fuente: faq_general#17] [fuente: servicios_instalaciones#5] [fuente: restaurante_desayuno#1]",
+    "citations": [
+      "faq_general#17",
+      "servicios_instalaciones#5",
+      "restaurante_desayuno#1"
+    ],
+    "tokens_in": 4999,
+    "tokens_out": 60,
+    "cost_usd": 0.010358,
+    "latency_ms": 4363,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 3524,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 3524,
+        "tokens_in": 4999,
+        "tokens_out": 60
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  },
+  {
+    "trace_id": "t_b47fffeffeecb59b",
+    "conversation_id": "c_3cccb3783cef110b",
+    "turn": 2,
+    "created_at": "2026-12-10T18:03:15+00:00",
+    "prompt_version": "v1",
+    "message": "¿Y puedo ir con mi perro?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9438
+    },
+    "retrieval": {
+      "query": "¿A qué hora abre el restaurante O Mirador para cenar?\n¿Y puedo ir con mi perro?",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#17",
+          "score": 0.7496,
+          "used": true
+        },
+        {
+          "chunk_id": "restaurante_desayuno#7",
+          "score": 0.6981,
+          "used": true
+        },
+        {
+          "chunk_id": "servicios_instalaciones#5",
+          "score": 0.6969,
+          "used": true
+        },
+        {
+          "chunk_id": "restaurante_desayuno#1",
+          "score": 0.6911,
+          "used": true
+        },
+        {
+          "chunk_id": "restaurante_desayuno#6",
+          "score": 0.6645,
+          "used": true
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "No. Las mascotas no están permitidas en el restaurante O Mirador, ni en el desayuno ni en comidas y cenas.\n\n[fuente: restaurante_desayuno#6]",
+    "citations": [
+      "restaurante_desayuno#6"
+    ],
+    "tokens_in": 5798,
+    "tokens_out": 43,
+    "cost_usd": 0.011854,
+    "latency_ms": 1655,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 1283,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 1283,
+        "tokens_in": 5798,
+        "tokens_out": 43
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

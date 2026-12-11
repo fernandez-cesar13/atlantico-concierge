@@ -1,0 +1,103 @@
+[
+  {
+    "trace_id": "t_6d0ee72cd8b87590",
+    "conversation_id": "c_d04378064231be02",
+    "turn": 1,
+    "created_at": "2026-12-10T18:02:25+00:00",
+    "prompt_version": "v1",
+    "message": "A habitación está sucia: hai pelos na ducha e non cambiaron as toallas. Estou moi molesta.",
+    "language": {
+      "value": "gl",
+      "method": "detector",
+      "confidence": 0.9994
+    },
+    "retrieval": {
+      "query": "A habitación está sucia: hai pelos na ducha e non cambiaron as toallas. Estou moi molesta.",
+      "min_score": 0.52,
+      "context_status": "INSUFFICIENT",
+      "chunks": [
+        {
+          "chunk_id": "politicas_estancia#5",
+          "score": 0.4128,
+          "used": false
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#4",
+          "score": 0.3937,
+          "used": false
+        },
+        {
+          "chunk_id": "politicas_estancia#6",
+          "score": 0.3863,
+          "used": false
+        },
+        {
+          "chunk_id": "servicios_instalaciones#10",
+          "score": 0.3722,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_general#21",
+          "score": 0.3686,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "Lamento moito o estado da habitación. Non é o que esperabamos para ti.\n\nRexistrei o teu caso (HO-000001); a recepción verao en breve.",
+    "citations": [],
+    "tokens_in": 9331,
+    "tokens_out": 142,
+    "cost_usd": 0.019514,
+    "latency_ms": 6912,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 5948,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "tool_use",
+        "latency_ms": 3827,
+        "tokens_in": 4479,
+        "tokens_out": 102
+      },
+      {
+        "step": 2,
+        "stop_reason": "end_turn",
+        "latency_ms": 2121,
+        "tokens_in": 4852,
+        "tokens_out": 40
+      }
+    ],
+    "tools": [
+      {
+        "name": "create_handoff",
+        "input": {
+          "category": "complaint",
+          "urgency": "medium",
+          "reason": "Habitación sucia: pelos na ducha e toallas sen cambiar.",
+          "summary": "A hóspede queixa-se de que a habitación está sucia: hai pelos na ducha e non cambiaron as toallas. Está moi molesta. Non deu nome, email nin número de habitación."
+        },
+        "is_error": false,
+        "error_code": null,
+        "latency_ms": 17,
+        "output": {
+          "ticket_id": "HO-000001",
+          "reception_notified": true,
+          "duplicate": false,
+          "guest_message": "Rexistrei o teu caso (HO-000001); a recepción verao en breve."
+        }
+      }
+    ],
+    "handoff": {
+      "ticket_id": "HO-000001"
+    },
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "gl",
+    "error": null
+  }
+]

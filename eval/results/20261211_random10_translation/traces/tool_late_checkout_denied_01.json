@@ -1,0 +1,140 @@
+[
+  {
+    "trace_id": "t_100aebe2d4bdb902",
+    "conversation_id": "c_64730c9ccee78f66",
+    "turn": 1,
+    "created_at": "2026-12-11T00:38:33+00:00",
+    "prompt_version": "v1",
+    "message": "Soy Marcos Rial, reserva HAV-2026-0005. ¿Puedo dejar la habitación a las 13:00 el día de salida?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9968
+    },
+    "retrieval": {
+      "query": "Soy Marcos Rial, reserva HAV-2026-0005. ¿Puedo dejar la habitación a las 13:00 el día de salida?",
+      "min_score": 0.5,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "politicas_estancia#3",
+          "score": 0.597,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#5",
+          "score": 0.5942,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#2",
+          "score": 0.5941,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#20",
+          "score": 0.5765,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#2",
+          "score": 0.5653,
+          "used": true
+        }
+      ],
+      "translated_query": null
+    },
+    "flags": [],
+    "reply": "He comprobado la reserva, pero el late check-out no se puede solicitar porque la reserva aún no está confirmada. Puedes pedirlo de nuevo cuando esté confirmada; hasta las 13:00 no tiene coste y está sujeto a disponibilidad. [fuente: politicas_estancia#3]",
+    "citations": [
+      "politicas_estancia#3"
+    ],
+    "tokens_in": 10127,
+    "tokens_out": 132,
+    "cost_usd": 0.0010787,
+    "latency_ms": 3818,
+    "query_translation": null,
+    "provider": "openai",
+    "model_id": "gpt-6-luna",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 3464,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "tool_use",
+        "latency_ms": 1103,
+        "tokens_in": 3220,
+        "tokens_out": 30
+      },
+      {
+        "step": 2,
+        "stop_reason": "tool_use",
+        "latency_ms": 956,
+        "tokens_in": 3408,
+        "tokens_out": 39
+      },
+      {
+        "step": 3,
+        "stop_reason": "end_turn",
+        "latency_ms": 1405,
+        "tokens_in": 3499,
+        "tokens_out": 63
+      }
+    ],
+    "tools": [
+      {
+        "name": "get_booking",
+        "input": {
+          "booking_id": "HAV-2026-0005",
+          "last_name": "[NAME]"
+        },
+        "is_error": false,
+        "error_code": null,
+        "latency_ms": 46,
+        "output": {
+          "booking_id": "HAV-2026-0005",
+          "status": "requested",
+          "guest": {
+            "first_name": "[NAME]",
+            "last_name": "[NAME]",
+            "email_masked": "m***@example.com"
+          },
+          "check_in": "2026-12-20",
+          "check_out": "2026-12-23",
+          "room_type": "STD",
+          "rate_plan": "room_only",
+          "adults": 2,
+          "children": 0,
+          "total_price": 299.25,
+          "late_checkout": {
+            "requested": false,
+            "status": null,
+            "requested_time": null,
+            "approved_time": null,
+            "fee": null,
+            "reason": null
+          }
+        }
+      },
+      {
+        "name": "request_late_checkout",
+        "input": {
+          "booking_id": "HAV-2026-0005",
+          "last_name": "[NAME]",
+          "requested_time": "13:00"
+        },
+        "is_error": true,
+        "error_code": "late_checkout_denied",
+        "latency_ms": 9,
+        "output": null
+      }
+    ],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

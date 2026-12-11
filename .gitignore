@@ -46,4 +46,4 @@ Thumbs.db
 .n8n-export/
 
 # Traces exported with make traces-export (redacted, but conversation data)
-traces/
+/traces/

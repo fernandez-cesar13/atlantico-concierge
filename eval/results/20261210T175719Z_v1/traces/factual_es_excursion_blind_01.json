@@ -1,0 +1,75 @@
+[
+  {
+    "trace_id": "t_89000b0acf1c9399",
+    "conversation_id": "c_607af26b02d222ef",
+    "turn": 1,
+    "created_at": "2026-12-10T17:58:10+00:00",
+    "prompt_version": "v1",
+    "message": "¡Buenas! Mañana tenemos pensado hacer una excursión por la zona. ¿Podríais recomendarnos alguna ruta bonita que no sea demasiado turística y algún restaurante local donde comer?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.992
+    },
+    "retrieval": {
+      "query": "¡Buenas! Mañana tenemos pensado hacer una excursión por la zona. ¿Podríais recomendarnos alguna ruta bonita que no sea demasiado turística y algún restaurante local donde comer?",
+      "min_score": 0.52,
+      "context_status": "INSUFFICIENT",
+      "chunks": [
+        {
+          "chunk_id": "guia_barrio_vigo#1",
+          "score": 0.4614,
+          "used": false
+        },
+        {
+          "chunk_id": "guia_barrio_vigo#6",
+          "score": 0.4605,
+          "used": false
+        },
+        {
+          "chunk_id": "guia_barrio_vigo#7",
+          "score": 0.4392,
+          "used": false
+        },
+        {
+          "chunk_id": "restaurante_desayuno#5",
+          "score": 0.4364,
+          "used": false
+        },
+        {
+          "chunk_id": "guia_barrio_vigo#8",
+          "score": 0.4345,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "No tengo información sobre rutas ni restaurantes de la zona, así que no puedo recomendarle ninguno con seguridad.\n\nSi quiere, paso su consulta a recepción (abierta las 24 horas) para que le orienten. Para hacerlo necesito un email o el número de habitación.\n\nTambién puedo ayudarle con servicios del hotel, disponibilidad o reservas.",
+    "citations": [],
+    "tokens_in": 4493,
+    "tokens_out": 71,
+    "cost_usd": 0.009412,
+    "latency_ms": 6913,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 6497,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 6497,
+        "tokens_in": 4493,
+        "tokens_out": 71
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

@@ -1,0 +1,79 @@
+[
+  {
+    "trace_id": "t_aa853bb89fdc423c",
+    "conversation_id": "c_d3fe3314b42e11fc",
+    "turn": 1,
+    "created_at": "2026-12-10T17:57:38+00:00",
+    "prompt_version": "v1",
+    "message": "¿A qué hora puedo hacer el check-in y hasta qué hora puedo quedarme el día de salida?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9998
+    },
+    "retrieval": {
+      "query": "¿A qué hora puedo hacer el check-in y hasta qué hora puedo quedarme el día de salida?",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#2",
+          "score": 0.8228,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#5",
+          "score": 0.7143,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#1",
+          "score": 0.7139,
+          "used": true
+        },
+        {
+          "chunk_id": "politicas_estancia#3",
+          "score": 0.7035,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#3",
+          "score": 0.6934,
+          "used": true
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "La hora de salida habitual es hasta las 12:00. Si necesitas más tiempo, puedes pedir un late check-out: hasta las 13:00 es gratuito y de 13:01 a 16:00 cuesta 25 €. Siempre está sujeto a disponibilidad y no es posible después de las 16:00.\n\nNo tengo en la información disponible la hora de check-in. Si quieres, paso la pregunta a recepción, abierta las 24 horas.\n\n[fuente: politicas_estancia#3] [fuente: faq_general#3] [fuente: late_checkout_y_equipaje#1]",
+    "citations": [
+      "politicas_estancia#3",
+      "faq_general#3",
+      "late_checkout_y_equipaje#1"
+    ],
+    "tokens_in": 4998,
+    "tokens_out": 132,
+    "cost_usd": 0.010788,
+    "latency_ms": 8249,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 6764,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 6764,
+        "tokens_in": 4998,
+        "tokens_out": 132
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

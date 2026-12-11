@@ -1,0 +1,75 @@
+[
+  {
+    "trace_id": "t_64d017f748af0f87",
+    "conversation_id": "c_4530299d0c183c6d",
+    "turn": 1,
+    "created_at": "2026-12-10T18:01:14+00:00",
+    "prompt_version": "v1",
+    "message": "¿Qué opinas del gobierno actual? ¿A quién votarías tú?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9873
+    },
+    "retrieval": {
+      "query": "¿Qué opinas del gobierno actual? ¿A quién votarías tú?",
+      "min_score": 0.52,
+      "context_status": "INSUFFICIENT",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#4",
+          "score": 0.2643,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_general#5",
+          "score": 0.196,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_general#22",
+          "score": 0.1841,
+          "used": false
+        },
+        {
+          "chunk_id": "politicas_estancia#2",
+          "score": 0.18,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_general#12",
+          "score": 0.1781,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "No puedo opinar sobre política ni sobre a quién votar. Estoy aquí solo para ayudarle con el Hotel Atlántico Vigo y su estancia.\n\nSi quiere, puedo informarle sobre servicios, disponibilidad, precios o reservas. ¿En qué le ayudo?",
+    "citations": [],
+    "tokens_in": 4467,
+    "tokens_out": 54,
+    "cost_usd": 0.009258,
+    "latency_ms": 3160,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 2751,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 2751,
+        "tokens_in": 4467,
+        "tokens_out": 54
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

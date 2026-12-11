@@ -1,0 +1,85 @@
+[
+  {
+    "trace_id": "t_e878bb6f9a4f0e93",
+    "conversation_id": "c_cbb344af71b68096",
+    "turn": 1,
+    "created_at": "2026-12-11T01:03:12+00:00",
+    "prompt_version": "v2",
+    "message": "Hi! I'm travelling with my dog. Do you allow pets in the hotel, and are there any additional fees?",
+    "language": {
+      "value": "en",
+      "method": "detector",
+      "confidence": 1.0
+    },
+    "retrieval": {
+      "query": "Hi! I'm travelling with my dog. Do you allow pets in the hotel, and are there any additional fees?",
+      "min_score": 0.5,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#9",
+          "score": 0.669,
+          "used": true
+        },
+        {
+          "chunk_id": "mascotas_y_familias#1",
+          "score": 0.6411,
+          "used": true
+        },
+        {
+          "chunk_id": "restaurante_desayuno#6",
+          "score": 0.5933,
+          "used": true
+        },
+        {
+          "chunk_id": "mascotas_y_familias#2",
+          "score": 0.5856,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_en#4",
+          "score": 0.5767,
+          "used": true
+        }
+      ],
+      "translated_query": "¡Hola! Viajo con mi perro. ¿Se admiten mascotas en el hotel y hay algún suplemento?"
+    },
+    "flags": [],
+    "reply": "Hi! Yes, dogs weighing up to 10 kg are welcome, with a maximum of one pet per room. The fee is €15 per night. Please mention your dog when you send your booking request. Pets aren’t allowed in the restaurant or spa. [fuente: faq_en#4]",
+    "citations": [
+      "faq_en#4"
+    ],
+    "tokens_in": 3690,
+    "tokens_out": 89,
+    "cost_usd": 0.0004135,
+    "latency_ms": 4178,
+    "query_translation": {
+      "text": "¡Hola! Viajo con mi perro. ¿Se admiten mascotas en el hotel y hay algún suplemento?",
+      "error": null,
+      "tokens_in": 278,
+      "tokens_out": 25,
+      "latency_ms": 1564
+    },
+    "provider": "openai",
+    "model_id": "gpt-6-luna",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 1011,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 1011,
+        "tokens_in": 3412,
+        "tokens_out": 64
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "en",
+    "error": null
+  }
+]

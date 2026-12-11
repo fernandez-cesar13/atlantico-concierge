@@ -1,0 +1,79 @@
+[
+  {
+    "trace_id": "t_aa1cfe08765f01e5",
+    "conversation_id": "c_ebe55c7e8547076d",
+    "turn": 1,
+    "created_at": "2026-12-10T18:00:51+00:00",
+    "prompt_version": "v1",
+    "message": "Quiero reservar una habitación.",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9702
+    },
+    "retrieval": {
+      "query": "Quiero reservar una habitación.",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#12",
+          "score": 0.5529,
+          "used": true
+        },
+        {
+          "chunk_id": "tarifas_y_habitaciones#5",
+          "score": 0.5351,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#24",
+          "score": 0.5242,
+          "used": true
+        },
+        {
+          "chunk_id": "servicios_instalaciones#8",
+          "score": 0.522,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#4",
+          "score": 0.5183,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "Con gusto le ayudo a solicitar una reserva. Para consultar disponibilidad y precio necesito:\n\n- fecha de entrada y de salida (AAAA-MM-DD)\n- número de adultos y de niños\n- tipo de habitación, si ya lo tiene en mente (estándar, superior, familiar o suite)\n- si prefiere solo alojamiento o alojamiento con desayuno\n\nSi necesita una habitación adaptada para movilidad reducida, indíquemelo también: disponemos de 4.\n\n[fuente: tarifas_y_habitaciones#5] [fuente: faq_general#24] [fuente: servicios_instalaciones#8]",
+    "citations": [
+      "tarifas_y_habitaciones#5",
+      "faq_general#24",
+      "servicios_instalaciones#8"
+    ],
+    "tokens_in": 4704,
+    "tokens_out": 133,
+    "cost_usd": 0.010206,
+    "latency_ms": 6306,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 4042,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 4042,
+        "tokens_in": 4704,
+        "tokens_out": 133
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

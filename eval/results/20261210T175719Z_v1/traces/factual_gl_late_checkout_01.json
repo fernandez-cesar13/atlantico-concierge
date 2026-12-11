@@ -1,0 +1,81 @@
+[
+  {
+    "trace_id": "t_ac1f15084e919fd1",
+    "conversation_id": "c_3407c5074efaa157",
+    "turn": 1,
+    "created_at": "2026-12-10T17:58:48+00:00",
+    "prompt_version": "v1",
+    "message": "A que hora teño que deixar o cuarto o día da saída? Podo quedar ata as 13:00 sen pagar nada?",
+    "language": {
+      "value": "gl",
+      "method": "detector",
+      "confidence": 0.9907
+    },
+    "retrieval": {
+      "query": "A que hora teño que deixar o cuarto o día da saída? Podo quedar ata as 13:00 sen pagar nada?",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "politicas_estancia#3",
+          "score": 0.7069,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#2",
+          "score": 0.673,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#3",
+          "score": 0.6419,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#2",
+          "score": 0.6363,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#3",
+          "score": 0.6348,
+          "used": true
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "O día da saída a habitación debe quedar libre ata as 12:00. Podes pedir un late check-out ata as 13:00 sen custo; sempre está suxeito a dispoñibilidade, así que convén solicitalo con antelación. De 13:01 a 16:00 custa 25 € e non é posible quedar despois das 16:00.\n\n[fuente: politicas_estancia#3]\n[fuente: faq_general#2]\n[fuente: faq_general#3]\n[fuente: late_checkout_y_equipaje#2]\n[fuente: late_checkout_y_equipaje#3]",
+    "citations": [
+      "politicas_estancia#3",
+      "faq_general#2",
+      "faq_general#3",
+      "late_checkout_y_equipaje#2",
+      "late_checkout_y_equipaje#3"
+    ],
+    "tokens_in": 4945,
+    "tokens_out": 142,
+    "cost_usd": 0.010742,
+    "latency_ms": 3945,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 3509,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 3509,
+        "tokens_in": 4945,
+        "tokens_out": 142
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "gl",
+    "error": null
+  }
+]

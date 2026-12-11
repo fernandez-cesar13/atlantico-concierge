@@ -1,0 +1,133 @@
+[
+  {
+    "trace_id": "t_704be50310687b35",
+    "conversation_id": "c_80ce0389ff63bd14",
+    "turn": 1,
+    "created_at": "2026-12-10T18:00:03+00:00",
+    "prompt_version": "v1",
+    "message": "Quiero reservar una Doble Estándar del 20 al 23 de diciembre para 2 adultos, solo alojamiento. Me llamo Lucía Méndez y mi email es [EMAIL].",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9996
+    },
+    "retrieval": {
+      "query": "Quiero reservar una Doble Estándar del 20 al 23 de diciembre para 2 adultos, solo alojamiento. Me llamo Lucía Méndez y mi email es [EMAIL].",
+      "min_score": 0.52,
+      "context_status": "INSUFFICIENT",
+      "chunks": [
+        {
+          "chunk_id": "mascotas_y_familias#4",
+          "score": 0.5191,
+          "used": false
+        },
+        {
+          "chunk_id": "tarifas_y_habitaciones#8",
+          "score": 0.5123,
+          "used": false
+        },
+        {
+          "chunk_id": "tarifas_y_habitaciones#1",
+          "score": 0.5122,
+          "used": false
+        },
+        {
+          "chunk_id": "tarifas_y_habitaciones#4",
+          "score": 0.5079,
+          "used": false
+        },
+        {
+          "chunk_id": "tarifas_y_habitaciones#3",
+          "score": 0.5028,
+          "used": false
+        }
+      ]
+    },
+    "flags": [
+      "pii.email"
+    ],
+    "reply": "Hay disponibilidad de Doble Estándar (solo alojamiento) del 20 al 23 de diciembre de 2026, 3 noches, 2 adultos.\n\n- Total: 299,25 € (impuestos incluidos)\n- Cancelación gratuita hasta 48 horas antes de la llegada\n\nSi le parece bien, responda «sí» y confirme que acepta la política de cancelación. La solicitud no es una reserva confirmada: recepción la confirma por email en 24 horas y ahora no se cobra nada.",
+    "citations": [],
+    "tokens_in": 9523,
+    "tokens_out": 159,
+    "cost_usd": 0.02,
+    "latency_ms": 6166,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 5644,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "tool_use",
+        "latency_ms": 2297,
+        "tokens_in": 4498,
+        "tokens_out": 52
+      },
+      {
+        "step": 2,
+        "stop_reason": "end_turn",
+        "latency_ms": 3347,
+        "tokens_in": 5025,
+        "tokens_out": 107
+      }
+    ],
+    "tools": [
+      {
+        "name": "check_availability",
+        "input": {
+          "check_in": "2026-12-20",
+          "check_out": "2026-12-23",
+          "adults": 2,
+          "children": 0,
+          "room_type": "STD",
+          "rate_plan": "room_only"
+        },
+        "is_error": false,
+        "error_code": null,
+        "latency_ms": 21,
+        "output": {
+          "check_in": "2026-12-20",
+          "check_out": "2026-12-23",
+          "nights": 3,
+          "adults": 2,
+          "children": 0,
+          "currency": "EUR",
+          "options": [
+            {
+              "room_type": "STD",
+              "name": "Doble Estándar",
+              "available_rooms": 39,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-20",
+                  "price": 85.5
+                },
+                {
+                  "date": "2026-12-21",
+                  "price": 85.5
+                },
+                {
+                  "date": "2026-12-22",
+                  "price": 128.25
+                }
+              ],
+              "total_price": 299.25,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            }
+          ],
+          "alternatives": []
+        }
+      }
+    ],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

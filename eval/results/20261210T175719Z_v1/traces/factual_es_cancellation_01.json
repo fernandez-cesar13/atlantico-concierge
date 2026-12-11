@@ -1,0 +1,80 @@
+[
+  {
+    "trace_id": "t_4ddedeb7714f9b64",
+    "conversation_id": "c_4aae94b54e203e86",
+    "turn": 1,
+    "created_at": "2026-12-10T17:57:33+00:00",
+    "prompt_version": "v1",
+    "message": "Si al final tengo que cancelar la reserva, ¿me cobráis algo?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9466
+    },
+    "retrieval": {
+      "query": "Si al final tengo que cancelar la reserva, ¿me cobráis algo?",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#10",
+          "score": 0.636,
+          "used": true
+        },
+        {
+          "chunk_id": "politicas_cancelacion_pagos#2",
+          "score": 0.6333,
+          "used": true
+        },
+        {
+          "chunk_id": "politicas_cancelacion_pagos#4",
+          "score": 0.6086,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#12",
+          "score": 0.5992,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#11",
+          "score": 0.5915,
+          "used": true
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "Sí. Puedes cancelar gratis hasta 48 horas antes de las 15:00 del día de llegada. Si cancelas más tarde, se cobra la primera noche. No hay tarifa no reembolsable: todas las tarifas tienen esa misma condición.\n\nLa solicitud de reserva no cobra nada ahora; el pago se hace en recepción, con tarjeta o en efectivo.\n\n[fuente: faq_general#10] [fuente: politicas_cancelacion_pagos#2] [fuente: faq_general#11] [fuente: faq_general#12]",
+    "citations": [
+      "faq_general#10",
+      "politicas_cancelacion_pagos#2",
+      "faq_general#11",
+      "faq_general#12"
+    ],
+    "tokens_in": 4822,
+    "tokens_out": 116,
+    "cost_usd": 0.01034,
+    "latency_ms": 3372,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 2155,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 2155,
+        "tokens_in": 4822,
+        "tokens_out": 116
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]
