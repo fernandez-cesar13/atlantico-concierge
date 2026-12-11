@@ -63,6 +63,7 @@ class AgentConfig:
     pricing_path: Path
     rag_top_k: int
     rag_min_score: float
+    rag_query_translation: bool = False
 
     @classmethod
     def from_settings(cls, settings: Settings, prompt_version: str) -> "AgentConfig":
@@ -73,6 +74,7 @@ class AgentConfig:
             pricing_path=settings.pricing_path,
             rag_top_k=settings.rag_top_k,
             rag_min_score=settings.rag_min_score,
+            rag_query_translation=settings.rag_query_translation,
         )
 
 
@@ -208,6 +210,7 @@ def run_case(
                 tools=build_registry(bookings, extra_tools=[handoffs.tool()]),
                 handoffs=handoffs,
                 public_contacts=public_contacts_from_facts(config.facts_path),
+                query_translation=config.rag_query_translation,
             )
             turns: list[dict[str, Any]] = []
             traces: list[dict[str, Any]] = []

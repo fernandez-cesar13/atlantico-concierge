@@ -197,3 +197,17 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
   - Los 4 casos nuevos del eval van en `eval/dataset/pending_cases.jsonl`, fuera de los 50 de la especificación, con la etiqueta `pending_review` hasta que César los revise (Q-035).
 - Consecuencias (positivas y negativas): las preguntas en español sobre restaurantes y barrios encuentran la guía (comprobado en vivo con gpt-6-luna). En inglés sigue fallando "restaurants nearby" y de los barrios solo sale O Berbés. Un umbral más bajo deja pasar una pregunta sin respuesta más. Al cambiar el texto de la guía, la caché de embeddings del eval suma los 8 vectores nuevos; las cassettes no cambian y `make eval-smoke` da los mismos resultados que antes.
 - Cómo se revisaría: con la traducción de la consulta al idioma del corpus o la búsqueda híbrida (pendientes del OK de César), se recalibra con el mismo script.
+
+## D-024 Traducción de la consulta de recuperación al español
+- Fecha: 2026-12-11.
+- Contexto: con los encabezados bilingües y `RAG_MIN_SCORE` = 0,50 (D-023), "Are there any good restaurants nearby?" sigue en 0,409 contra el trozo correcto, porque la similitud entre inglés y español de `text-embedding-3-small` es baja. D-005 dejaba la reescritura de la consulta con LLM como mejora futura (sección 19 de la especificación).
+- Opciones consideradas: traducir la consulta con el LLM; búsqueda híbrida BM25 más vectores (no arregla el salto de idioma); traducir el corpus (riesgo R13, más trabajo de mantenimiento).
+- Decisión: `RAG_QUERY_TRANSLATION`, desactivada por defecto, así que D-005 sigue siendo el comportamiento base.
+  - Activada, un turno que no está en español hace primero una llamada al modelo con `prompts/<versión>/query_translation.md`, que devuelve una consulta de búsqueda en español. Los turnos en español no hacen llamada extra.
+  - El prompt pide una pregunta natural en español y no palabras clave, y traduce "nearby" como "cerca del hotel": las palabras clave y la pregunta sin "del hotel" quedaban por debajo del umbral (detalle en `prompts/CHANGELOG.md`). Comprobado en vivo con gpt-6-luna: los 4 casos de `pending_cases.jsonl` pasan, también los dos en inglés, unos 0,0004 USD por turno en total.
+  - El recuperador busca con la consulta original y con la traducida, y cada trozo se queda con su mejor score; `RAG_MIN_SCORE` y `RAG_TOP_K` no cambian.
+  - La traducción solo sirve para buscar: no llega al prompt de la respuesta. El texto del huésped va entre `<guest_query>` (sin poder cerrar la etiqueta), sin datos de tarjeta ni de documento, y la salida se recorta a 500 caracteres.
+  - Si el modelo falla, se niega o no devuelve texto, se busca solo con la consulta original; un fallo añade la bandera `query_translation_error`. Los tokens y el coste de la llamada suman al turno, y la traza guarda la consulta traducida.
+  - El eval guarda el valor en `eval/cassettes/<versión>/retrieval.json`, y la reproducción usa el de la grabación (las grabaciones anteriores no lo tienen y cuentan como desactivada). Sin dependencias nuevas.
+- Consecuencias (positivas y negativas): las preguntas en inglés, gallego o portugués encuentran el corpus en español. A cambio, esos turnos tienen una llamada más (alrededor de 1 s y 0,00005 USD con gpt-6-luna), y con la traducción activada hay que grabar cassettes nuevas para que el eval la mida.
+- Cómo se revisaría: si la calidad o la latencia no compensan, se desactiva con la variable; si falla con nombres propios, se valora la búsqueda híbrida.

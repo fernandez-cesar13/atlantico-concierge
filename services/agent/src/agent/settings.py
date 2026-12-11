@@ -47,6 +47,8 @@ class Settings:
     chroma_collection: str = DEFAULT_COLLECTION
     rag_top_k: int = 5
     rag_min_score: float = 0.35
+    # Translate non-Spanish queries into Spanish before searching (D-024): one LLM call more.
+    rag_query_translation: bool = False
     llm_provider: LLMProviderName = "bedrock"
     bedrock_model_id: str = DEFAULT_MODEL_ID
     bedrock_thinking: ThinkingMode = "disabled"
@@ -116,6 +118,7 @@ class Settings:
             chroma_path=Path(os.environ.get("CHROMA_PATH") or DEFAULT_CHROMA_PATH),
             rag_top_k=_int_env("RAG_TOP_K", 5),
             rag_min_score=_float_env("RAG_MIN_SCORE", 0.35),
+            rag_query_translation=_bool_env("RAG_QUERY_TRANSLATION", False),
             llm_provider=llm_provider,
             bedrock_model_id=model_id,
             bedrock_thinking=_choice_env("BEDROCK_THINKING", ThinkingMode, "disabled"),

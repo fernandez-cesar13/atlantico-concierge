@@ -2,6 +2,12 @@
 
 Cada versión vive en `prompts/<versión>/`. La versión activa se lee de `prompts/active.yaml`, salvo que `PROMPT_VERSION` tenga valor. Para crear una versión nueva se copia la anterior, se edita y se compara con la evaluación (`make eval-compare A=v1 B=v2`, Hito 7).
 
+## v1, traducción de la consulta (2026-12-11)
+
+- `query_translation.md` (nuevo): convierte la pregunta del huésped en una consulta de búsqueda en español (D-024). Solo se usa con `RAG_QUERY_TRANSLATION=true` y en turnos que no están en español; la traducción no llega al prompt de la respuesta.
+- Pide una pregunta natural y completa, no palabras clave: "barrios cerca del hotel" puntúa 0,515 contra el trozo correcto y "¿Qué barrios hay cerca del hotel?", 0,607. "Nearby" se traduce como "cerca del hotel": "¿Hay buenos restaurantes cerca?" se quedaba en 0,486.
+- El prompt de sistema del chat no cambia.
+
 ## v1, revisión del Hito 6 (2026-12-10)
 
 - `templates.yaml`: `payment_data_warning` (es, en, gl), que va delante de la respuesta cuando el huésped escribe un número de tarjeta (8.5).

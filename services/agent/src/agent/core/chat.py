@@ -43,6 +43,7 @@ from agent.providers.base import (
     Usage,
 )
 from agent.providers.embeddings import EmbeddingError
+from agent.rag.query_translation import QueryTranslation, translate_query
 from agent.rag.retriever import RetrievalResult, Retriever
 from agent.storage.db import Conversation, ConversationStore, Turn
 from agent.tools.handoff import Handoffs
@@ -141,6 +142,7 @@ class ChatService:
         max_turns: int = MAX_TURNS,
         max_tokens: int = MAX_TOKENS,
         max_tool_steps: int = MAX_TOOL_STEPS,
+        query_translation: bool = False,
         public_contacts: Iterable[str] = (),
     ) -> None:
         self.retriever = retriever
@@ -155,6 +157,8 @@ class ChatService:
         self.max_turns = max_turns
         self.max_tokens = max_tokens
         self.max_tool_steps = max_tool_steps
+        self.query_translation = query_translation
+        """Translate non-Spanish retrieval queries into Spanish first (D-024)."""
         self.public_contacts = tuple(public_contacts)
         """The hotel's own emails and phones: replies may give them (output guardrail)."""
 
@@ -203,8 +207,25 @@ class ChatService:
             flags.append("injection_suspected")
             logger.warning("guardrail.injection_suspected", extra={"pattern": injection})
         query = retrieval_query([turn.user_message for turn in previous_turns], model_message)
+        prompts = self.prompts.load(conversation.prompt_version)
+        translation: QueryTranslation | None = None
+        if self.query_translation:
+            translation = translate_query(
+                self.llm,
+                query,
+                guess.language,
+                prompts,
+                {
+                    "trace_id": trace_id,
+                    "conversation_id": conversation.id,
+                    "prompt_version": conversation.prompt_version,
+                },
+            )
+            if translation is not None and translation.error is not None:
+                flags.append("query_translation_error")
+        also = [translation.text] if translation is not None and translation.text else []
         try:
-            retrieval = self.retriever.retrieve(query)
+            retrieval = self.retriever.retrieve(query, also=also)
         except EmbeddingError as embedding_error:
             # Same fallback as a model failure (Q-022): no context, no model call.
             retrieval = RetrievalResult(query=query, min_score=self.retriever.min_score)
@@ -224,7 +245,6 @@ class ChatService:
                 )
             ],
         )
-        prompts = self.prompts.load(conversation.prompt_version)
         transcript = [
             *(
                 entry
@@ -329,12 +349,17 @@ class ChatService:
             reply_text = f"{warning}\n\n{reply_text}"
 
         responses = loop.responses if loop else []
+        # The translation call counts in the turn's tokens and cost, not in its answer steps.
+        billed = [
+            *([translation.response] if translation and translation.response else []),
+            *responses,
+        ]
         usage = Usage(
-            input_tokens=sum(r.usage.input_tokens for r in responses),
-            output_tokens=sum(r.usage.output_tokens for r in responses),
+            input_tokens=sum(r.usage.input_tokens for r in billed),
+            output_tokens=sum(r.usage.output_tokens for r in billed),
         )
         model_id = responses[-1].model_id if responses else self.llm.model_id
-        costs = [self.cost(r.model_id, r.usage) for r in responses]
+        costs = [self.cost(r.model_id, r.usage) for r in billed]
         known_costs = [c for c in costs if c is not None]
         cost_usd = round(sum(known_costs), 8) if known_costs else None
         latency_ms = round((time.perf_counter() - started) * 1000)
@@ -361,8 +386,26 @@ class ChatService:
             handoff_ticket=handoff_ticket,
         )
         trace = self._trace(result, pii.redacted, guess.method, guess.confidence, retrieval, query)
+        trace["retrieval"]["translated_query"] = translation.text if translation else None
         trace.update(
             {
+                "query_translation": (
+                    {
+                        "text": translation.text,
+                        "error": translation.error,
+                        "tokens_in": translation.response.usage.input_tokens
+                        if translation.response
+                        else 0,
+                        "tokens_out": translation.response.usage.output_tokens
+                        if translation.response
+                        else 0,
+                        "latency_ms": translation.response.latency_ms
+                        if translation.response
+                        else None,
+                    }
+                    if translation
+                    else None
+                ),
                 "provider": self.llm.name,
                 "model_id": model_id,
                 "outcome": loop.outcome if loop else "retrieval_error",
