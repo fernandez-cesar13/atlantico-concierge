@@ -159,7 +159,7 @@ The full log, with context, options and consequences, is in [`docs/decisions.md`
 
 - **Bedrock has never run live.** The AWS account is blocked for Bedrock, so the Bedrock adapter is covered by unit tests with stubs only; the published results come from Grok, and the 10-case samples from OpenAI `gpt-6-luna`. Azure OpenAI is covered by contract tests against a simulated HTTP API and has never been called live.
 - **The published quality is below the targets** of the specification for factual correctness, groundedness, invented answers, injection resistance, language and latency (see the targets table in the [full report](eval/results/20261210T175719Z_v1/report.md)).
-- **The LLM judge is not calibrated yet**: the manual review of its 10-case sheet is pending ([D-019](docs/decisions.md)), so the judge-based metrics are indicative.
+- **The LLM judge is not calibrated yet**: the manual review of its 10-case sheet is pending ([D-019](docs/decisions.md)), so the judge-based metrics are indicative. The traces show that it also fails true facts it cannot see, such as the 24-hour front desk that the system prompt states; the known failures, each with its trace, are listed in [D-028](docs/decisions.md).
 - **Small sample**: 50 cases, between 2 and 12 per category, 40 of them written by the author.
 - With the non-AWS setup the guests' messages and the corpus leave the EU (OpenAI or xAI).
 - Demo-grade security: no user authentication, in-memory rate limit per process, simple comparison of the webhook secret ([`docs/open_questions.md`](docs/open_questions.md) Q-026 and Q-031).
