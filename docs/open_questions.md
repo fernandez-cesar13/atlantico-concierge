@@ -363,3 +363,9 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Problema: la prueba manual del 2026-12-10 pide añadir al eval preguntas sobre restaurantes y barrios cercanos, en inglés y en español. La sección 10.1 fija 50 casos con un número cerrado por categoría, y `eval/tests/test_dataset.py` lo comprueba.
 - Decisión: los casos nuevos van en `eval/dataset/pending_cases.jsonl`, con el mismo esquema y las mismas reglas de datos (`validate_extra_cases`), pero sin contar en los 50. Llevan la etiqueta `pending_review`. Se ejecutan con `python -m eval.run --dataset eval/dataset/pending_cases.jsonl`.
 - Estado: abierta hasta que César los revise y decida si sustituyen a casos de los 50 o se quedan aparte.
+
+## Q-036 Umbral de `eval-smoke` en CI
+- Sección: 10.4 y 12 (Hito 8, T8.1).
+- Problema: 10.4 pide que `eval-smoke` falle si la corrección determinista baja "por debajo de un umbral" o si cambia la secuencia de herramientas esperada, pero no da el umbral. Hasta ahora `eval.run` solo fallaba con errores (por ejemplo, una cassette que falta).
+- Decisión: `eval.run` acepta `--min-correctness` y `--min-tool-accuracy`. `make eval-smoke` exige 0,7 de corrección (lo que dan hoy las cassettes v1 de los 10 casos smoke: 7 de 10) y 1,0 en herramientas (4 de 4). En replay el resultado es determinista, así que cualquier bajada es una regresión del código. Si se regraban las cassettes con un modelo mejor, se sube el umbral al nuevo valor.
+- Estado: resuelta (2026-12-11).

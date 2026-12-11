@@ -1,5 +1,7 @@
 # Atlantico Concierge
 
+[![ci](https://github.com/fernandez-cesar13/atlantico-concierge/actions/workflows/ci.yml/badge.svg)](https://github.com/fernandez-cesar13/atlantico-concierge/actions/workflows/ci.yml)
+
 A guest assistant for a fictional hotel, **Hotel Atlántico Vigo**, that answers with RAG and cites its sources, books through tools, alerts the front desk through n8n when it cannot resolve something, and is measured against 50 test cases: we know how often it is right, when it makes things up and how much each conversation costs.
 
 > Status: milestone 6. The agent answers `POST /chat` with RAG, citations and tools behind input and output guardrails, a demo page at `/` shows the conversation and its trace, and n8n notifies reception of handoffs, sends the manager a daily summary and alerts on workflow failures (emails land in Mailpit).

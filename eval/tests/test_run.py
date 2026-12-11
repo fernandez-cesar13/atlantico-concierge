@@ -6,6 +6,7 @@ deterministic fake embedder through the same cache that stores Titan vectors.
 """
 
 import json
+import re
 import shutil
 import threading
 import time
@@ -353,3 +354,32 @@ def test_replay_takes_query_translation_from_the_recording(tmp_path: Path) -> No
     retrieval["rag_query_translation"] = True
     (folder / "retrieval.json").write_text(json.dumps(retrieval), encoding="utf-8")
     assert _replay_settings(config, Settings(), "v1")[0].rag_query_translation is True
+
+
+# T8.1: eval-smoke in CI fails when the deterministic results regress (docs/spec.md 10.4).
+SMOKE_REPLAY = ["--tags", "smoke", "--replay", "--no-judge"]
+
+
+def test_the_smoke_gate_passes_on_the_committed_cassettes(tmp_path: Path) -> None:
+    """The thresholds of make eval-smoke hold for the cassettes in eval/cassettes."""
+    makefile = (Path(__file__).resolve().parents[2] / "Makefile").read_text(encoding="utf-8")
+    gate = re.search(r"^eval-smoke:.*\n\t\$\(UV\) run python -m eval.run (.+)$", makefile, re.M)
+    assert gate, "make eval-smoke must call eval.run"
+    args = gate.group(1).split()
+    assert "--min-correctness" in args
+    assert "--min-tool-accuracy" in args
+    assert main([*args, "--out", str(tmp_path)]) == 0
+
+
+def test_the_smoke_gate_fails_below_the_minimum_correctness(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The committed smoke cassettes score 7 of 10: asking for 8 of 10 must fail."""
+    code = main([*SMOKE_REPLAY, "--min-correctness", "0.8", "--out", str(tmp_path)])
+    assert code == 1
+    assert "correctness 0.70 is below 0.80" in capsys.readouterr().err
+
+
+def test_a_threshold_outside_0_and_1_is_rejected() -> None:
+    with pytest.raises(SystemExit):
+        main([*SMOKE_REPLAY, "--min-tool-accuracy", "1.5"])

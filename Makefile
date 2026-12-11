@@ -12,7 +12,7 @@ COMPOSE ?= docker compose --env-file $(ENV_FILE)
 
 .PHONY: help sync lint format test up down ingest eval-smoke eval eval-record \
 	eval-readme eval-compare n8n-export n8n-import seed-demo-conversations demo openapi \
-	purge traces-export
+	purge traces-export coverage check-openapi check-n8n
 
 # Prints a clear message for targets that a later milestone implements.
 define not_implemented
@@ -39,6 +39,17 @@ format: ## Apply ruff fixes and formatting
 test: ## Run the test suite
 	$(UV) run pytest
 
+# Spec 12 (T8.1) and 13: at least 80 % coverage of the business logic (bookings and agent.core).
+coverage: ## Run the test suite with coverage of bookings and agent.core (fails under 80 %)
+	$(UV) run pytest --cov=bookings --cov=agent.core --cov-report=term --cov-fail-under=80
+
+check-openapi: ## Fail if docs/openapi_bookings.json is not what make openapi writes
+	$(UV) run python -m bookings.openapi_export
+	git diff --exit-code -- docs/openapi_bookings.json
+
+check-n8n: ## Validate n8n/workflows and n8n/credentials (JSON, nodes, no secrets)
+	$(UV) run pytest -q tests/test_n8n_workflows.py
+
 openapi: ## Export the bookings API OpenAPI to docs/openapi_bookings.json
 	$(UV) run python -m bookings.openapi_export
 
@@ -54,8 +65,9 @@ ingest: ## Rebuild the vector index from data/corpus (EMBEDDING_PROVIDER, CHROMA
 # Optional filters of the evaluation: TAGS=smoke, PROMPT_VERSION=v2.
 EVAL_ARGS = $(if $(TAGS),--tags $(TAGS)) $(if $(PROMPT_VERSION),--prompt-version $(PROMPT_VERSION))
 
-eval-smoke: ## Replay the 10 smoke cases from eval/cassettes (no AWS, no cost)
-	$(UV) run python -m eval.run --tags smoke --replay --no-judge
+# Gate of eval-smoke: the committed v1 cassettes score 7 of 10 and 4 of 4 tool calls (Q-036).
+eval-smoke: ## Replay the 10 smoke cases from eval/cassettes (no AWS, no cost); fails on regressions
+	$(UV) run python -m eval.run --tags smoke --replay --no-judge --min-correctness 0.7 --min-tool-accuracy 1.0
 
 eval: ## Run the 50 cases against the live provider of ENV_FILE (costs money; TAGS, PROMPT_VERSION)
 	$(UV) run $(ENV_FILE_ARG) python -m eval.run $(EVAL_ARGS)
