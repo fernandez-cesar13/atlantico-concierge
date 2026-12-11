@@ -46,6 +46,8 @@ class ToolCallOut(_ApiModel):
     input: dict[str, Any]
     is_error: bool
     error_code: str | None
+    error: dict[str, Any] | None = None
+    """For a failed call, the error the model saw: code, message and details."""
     latency_ms: int
     output: dict[str, Any] | None = None
 
