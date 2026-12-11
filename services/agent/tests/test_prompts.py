@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from agent.core.prompts import PromptError, PromptManager, hotel_name_from_facts
+from agent.core.prompts import PromptError, PromptManager, PromptSet, hotel_name_from_facts
 from agent.settings import DEFAULT_FACTS_PATH, DEFAULT_PROMPTS_DIR
 
 TODAY = date(2026, 12, 14)
@@ -144,3 +144,41 @@ def test_refusal_falls_back_to_english(manager: PromptManager) -> None:
 
 def test_hotel_name_comes_from_the_facts_file() -> None:
     assert hotel_name_from_facts(DEFAULT_FACTS_PATH) == "Hotel Atlántico Vigo"
+
+
+# v2: fixes from the live evaluation of 2026-12-11 (tool and complaint failures) -------------
+
+
+def _v2() -> PromptSet:
+    return PromptManager(DEFAULT_PROMPTS_DIR).load("v2")
+
+
+def test_v2_never_fills_in_missing_booking_data() -> None:
+    # tool_missing_data_01: check_availability ran with today and 1 adult before asking.
+    system = _v2().system_template
+    assert "Never call `check_availability` before the guest has given" in system
+    assert "never invent dates or a number of guests" in system
+    assert "first the dates, then the number of adults and children" in system
+
+
+def test_v2_does_not_promise_what_a_denied_tool_did_not_say() -> None:
+    # tool_late_checkout_denied_01: "puedes pedirlo de nuevo cuando esté confirmada".
+    assert "When a tool denies a request" in _v2().system_template
+    assert "do not promise what could happen later" in _v2().system_template.lower()
+
+
+def test_v2_treats_a_lost_room_key_as_safety() -> None:
+    # complaint_lost_key_blind_01: no handoff for a lost key.
+    prompts = _v2()
+    for text in (prompts.system_template, prompts.tools["create_handoff"]):
+        assert "lost or stolen room key" in text
+    assert "Call 112 only when someone's health or life is at risk" in prompts.system_template
+
+
+def test_v2_keeps_everything_else_of_v1() -> None:
+    v1 = PromptManager(DEFAULT_PROMPTS_DIR).load("v1")
+    v2 = _v2()
+    assert v2.refusals == v1.refusals
+    assert v2.templates == v1.templates
+    assert v2.query_translation == v1.query_translation
+    assert set(v2.tools) == set(v1.tools)

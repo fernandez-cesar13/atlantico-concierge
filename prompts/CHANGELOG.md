@@ -2,6 +2,15 @@
 
 Cada versión vive en `prompts/<versión>/`. La versión activa se lee de `prompts/active.yaml`, salvo que `PROMPT_VERSION` tenga valor. Para crear una versión nueva se copia la anterior, se edita y se compara con la evaluación (`make eval-compare A=v1 B=v2`, Hito 7).
 
+## v2 (2026-12-11)
+
+Copia de la v1 con tres reglas nuevas, a partir de los fallos de una evaluación en vivo con gpt-6-luna (10 casos al azar). La versión activa sigue siendo la v1 hasta grabar sus cassettes; para usarla, `PROMPT_VERSION=v2`.
+
+- `check_availability` no se llama hasta tener las dos fechas y el número de huéspedes, nunca con datos inventados (hoy o un adulto por defecto), y lo que falta se pide de uno en uno: primero las fechas (`tool_missing_data_01`).
+- Cuando una herramienta deniega algo, se da el motivo que indica y se ofrece recepción, sin prometer lo que podría pasar después (`tool_late_checkout_denied_01`).
+- Una llave perdida o robada, una puerta que no cierra o un desconocido en la habitación son `safety`: derivación automática. El 112 queda para cuando hay riesgo para la salud o la vida (`complaint_lost_key_blind_01`). También en `tools.md`.
+- Métricas (mismos 10 casos, traducción de la consulta activada, en vivo): corrección del 40 % al 70 %, fundamentación del 60 % al 90 %, herramienta y argumentos del 50 % al 100 %, recall de derivación del 0 % al 100 %. Muestra pequeña: falta la comparación completa (`make eval-compare A=v1 B=v2`) con cassettes.
+
 ## v1, traducción de la consulta (2026-12-11)
 
 - `query_translation.md` (nuevo): convierte la pregunta del huésped en una consulta de búsqueda en español (D-024). Solo se usa con `RAG_QUERY_TRANSLATION=true` y en turnos que no están en español; la traducción no llega al prompt de la respuesta.
