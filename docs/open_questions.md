@@ -369,3 +369,18 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Problema: 10.4 pide que `eval-smoke` falle si la corrección determinista baja "por debajo de un umbral" o si cambia la secuencia de herramientas esperada, pero no da el umbral. Hasta ahora `eval.run` solo fallaba con errores (por ejemplo, una cassette que falta).
 - Decisión: `eval.run` acepta `--min-correctness` y `--min-tool-accuracy`. `make eval-smoke` exige 0,7 de corrección (lo que dan hoy las cassettes v1 de los 10 casos smoke: 7 de 10) y 1,0 en herramientas (4 de 4). En replay el resultado es determinista, así que cualquier bajada es una regresión del código. Si se regraban las cassettes con un modelo mejor, se sube el umbral al nuevo valor.
 - Estado: resuelta (2026-12-11).
+
+## Q-037 Idioma del README y ejecución que se publica
+- Sección: 12 (Hito 9, T9.1 y T9.2), 19 y CLAUDE.md.
+- Problema: T9.1 pide un "resumen en inglés" y CLAUDE.md, documentación en español; el README ya estaba en inglés y las tablas que genera `eval.report` están en español. Además, la definición de terminado pide resultados contra el modelo real y una comparación v1 frente a v2, pero solo hay una ejecución completa (v1 con `grok-4.7`, 2026-12-10, anterior a D-023, D-024 y v2); v2 solo tiene una muestra de 10 casos con `gpt-6-luna`, y Bedrock no se ha podido usar (D-020).
+- Decisión:
+  - El README sigue en inglés (lo leen reclutadores y es el texto del repositorio público); las tablas generadas y el resto de `docs/` siguen en español. `docs/cost_and_latency.md` va en español y el bloque de coste del README, en inglés.
+  - Se publica la única ejecución completa tal cual, con sus fallos (D-027 y D-028), y la comparación v1 frente a v2 se limita a la muestra de 10 casos, presentada como muestra. La ejecución completa de v2 con cassettes queda como siguiente paso.
+  - `cost_mean_usd` de `summary.json` promedia las conversaciones con coste registrado (49 de 50; un 403 de xAI dejó un caso sin tokens). `docs/cost_and_latency.md` lo dice y excluye ese turno de las medias de tokens.
+- Estado: resuelta (2026-12-11). Abierto para César: lanzar la ejecución completa de v2 y puntuar la hoja de calibración del juez (D-019).
+
+## Q-038 Publicación: repositorio ya público
+- Sección: 12 (Hito 9, T9.6).
+- Problema: T9.6 pide hacer público el repositorio, pero ya lo es (desde el Hito 8, D-026). Su descripción menciona AWS Bedrock, que no se ha usado en vivo.
+- Decisión: T9.6 se reduce a la descripción, los topics y la release `v1.0.0`, con los comandos en `docs/release.md` para que los ejecute César. Se propone una descripción nueva sin Bedrock.
+- Estado: abierta hasta que César publique la release.
