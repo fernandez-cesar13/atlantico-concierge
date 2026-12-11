@@ -30,6 +30,10 @@ eval/results/*
 !eval/results/.gitkeep
 !eval/results/latest.md
 !eval/results/compare_*.md
+# Runs published in README.md and docs/cost_and_latency.md (D-027): kept whole, failures included
+!eval/results/20261210T175719Z_v1/
+!eval/results/20261211_random10_translation/
+!eval/results/20261211_random10_v2/
 
 # Editors and OS
 .idea/
