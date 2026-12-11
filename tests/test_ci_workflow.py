@@ -86,7 +86,7 @@ def test_ci_runs_each_check_through_make(jobs: dict[str, Any], job: str, command
 def test_ci_builds_the_service_images(jobs: dict[str, Any]) -> None:
     docker = jobs["docker"]
     services = docker["strategy"]["matrix"]["service"]
-    assert set(services) >= {"bookings"}
+    assert set(services) == {"agent", "bookings"}
     build = next(step for step in docker["steps"] if "build-push-action" in step.get("uses", ""))
     assert build["with"]["context"] == "."  # Q-007: the workspace uv.lock lives at the root
     assert build["with"]["file"] == "services/${{ matrix.service }}/Dockerfile"

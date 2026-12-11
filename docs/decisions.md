@@ -211,3 +211,16 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
   - El eval guarda el valor en `eval/cassettes/<versión>/retrieval.json`, y la reproducción usa el de la grabación (las grabaciones anteriores no lo tienen y cuentan como desactivada). Sin dependencias nuevas.
 - Consecuencias (positivas y negativas): las preguntas en inglés, gallego o portugués encuentran el corpus en español. A cambio, esos turnos tienen una llamada más (alrededor de 1 s y 0,00005 USD con gpt-6-luna), y con la traducción activada hay que grabar cassettes nuevas para que el eval la mida.
 - Cómo se revisaría: si la calidad o la latencia no compensan, se desactiva con la variable; si falla con nombres propios, se valora la búsqueda híbrida.
+
+## D-025 El agente en Docker Compose con un trabajo `ingest`
+- Fecha: 2026-12-11.
+- Contexto: hasta el Hito 7 el agente corría en el host y el índice se creaba a mano con `make ingest`. T8.3 pide que `make demo` deje todo listo desde cero, con healthchecks, `depends_on` con condiciones, volúmenes con nombre y usuarios no root.
+- Opciones consideradas: indexar al arrancar el agente (cada arranque pagaría las embeddings del corpus); un trabajo aparte que indexa siempre; un trabajo aparte que solo indexa si el índice está vacío.
+- Decisión:
+  - Imagen `services/agent/Dockerfile` (usuario 10001, healthcheck en `/health`, Chroma, la base de datos y las trazas en el volumen `agent_data`), con el mismo patrón que `bookings` (Q-007).
+  - Servicio `ingest` de una sola ejecución con la misma imagen y `python -m agent.rag.ingest --if-empty`: indexa la primera vez y después no llama a las embeddings. `agent` espera a que termine bien y a que `bookings` esté sano.
+  - El agente lee todo `.env` con `env_file`, y Compose fija las direcciones y rutas del contenedor. n8n llama a `http://agent:8000` por defecto.
+  - La caché de uv es una caché de BuildKit (`RUN --mount=type=cache`): fuera de la imagen (de 1,56 GB a 975 MB en el agente) y reconstrucciones más rápidas. Imagen base fijada a `python:3.12.16-slim-trixie`.
+  - Sin dependencias nuevas.
+- Consecuencias (positivas y negativas): `make demo` deja el stack sano sin pasos manuales. Cambiar de proveedor de embeddings exige `docker compose run --rm ingest --rebuild`. Un `.env` con valores pensados para el host (por ejemplo `CHROMA_PATH`) no afecta al contenedor, porque Compose los sustituye.
+- Cómo se revisaría: si el índice tuviera que seguir los cambios del corpus sin reconstruirlo, `ingest` podría ejecutarse siempre sin `--if-empty` (paga las embeddings en cada arranque).

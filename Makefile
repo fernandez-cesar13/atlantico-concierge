@@ -8,6 +8,8 @@ UV ?= uv
 export MSYS_NO_PATHCONV := 1
 # Compose reads .env for ${VAR} values; ENV_FILE=other.env points it at another file.
 ENV_FILE ?= .env
+# Exported so docker-compose.yml passes the same file to the agent container (env_file).
+export ENV_FILE
 COMPOSE ?= docker compose --env-file $(ENV_FILE)
 
 .PHONY: help sync lint format test up down ingest eval-smoke eval eval-record \
@@ -53,7 +55,7 @@ check-n8n: ## Validate n8n/workflows and n8n/credentials (JSON, nodes, no secret
 openapi: ## Export the bookings API OpenAPI to docs/openapi_bookings.json
 	$(UV) run python -m bookings.openapi_export
 
-up: ## Start the Docker Compose stack (bookings, n8n, n8n-init, mailpit)
+up: ## Build and start the Docker Compose stack and wait until it is healthy
 	$(COMPOSE) up -d --build --wait
 
 down: ## Stop the Docker Compose stack (volumes are kept)
@@ -111,6 +113,6 @@ traces-export: ## Export the traces of conversation ID to traces/<ID>.jsonl
 
 AGENT_PORT ?= 8000
 
-demo: up ## Start the stack and the agent; the demo page is at http://localhost:$(AGENT_PORT)/
-	@echo "Demo page: http://localhost:$(AGENT_PORT)/ (Ctrl+C stops the agent; make down stops the stack)"
-	$(UV) run --env-file $(ENV_FILE) uvicorn agent.main:app --host 127.0.0.1 --port $(AGENT_PORT)
+demo: up ## Build and start the whole stack from scratch; the demo page is at http://localhost:$(AGENT_PORT)/
+	@echo "Demo page: http://localhost:$(AGENT_PORT)/  n8n: http://localhost:5678/  Mailpit: http://localhost:8025/"
+	@echo "make down stops the stack (data stays in the Docker volumes)."

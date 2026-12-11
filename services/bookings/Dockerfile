@@ -2,7 +2,7 @@
 # Simulated bookings API (docs/spec.md 7.1). Build context is the repository root, so the
 # workspace uv.lock is available (docs/open_questions.md Q-007):
 #   docker build -f services/bookings/Dockerfile -t atlantico-bookings .
-FROM python:3.12-slim
+FROM python:3.12.16-slim-trixie
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 
@@ -14,16 +14,19 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /app
 
-# Dependencies first, so code changes do not invalidate this layer.
+# Dependencies first, so code changes do not invalidate this layer. The uv cache is a BuildKit
+# cache mount: it speeds up rebuilds and stays out of the image.
 COPY pyproject.toml uv.lock ./
 COPY services/agent/pyproject.toml services/agent/pyproject.toml
 COPY services/bookings/pyproject.toml services/bookings/pyproject.toml
 COPY eval/pyproject.toml eval/pyproject.toml
-RUN uv sync --frozen --package bookings --no-dev --no-install-workspace
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --package bookings --no-dev --no-install-workspace
 
 COPY services/bookings/src services/bookings/src
 COPY data/hotel_facts.yaml data/hotel_facts.yaml
-RUN uv sync --frozen --package bookings --no-dev
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --package bookings --no-dev
 
 RUN useradd --system --uid 10001 --home-dir /app bookings \
     && mkdir -p /data \

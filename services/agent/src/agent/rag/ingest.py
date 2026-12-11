@@ -1,8 +1,9 @@
-"""Build the vector index from the corpus: ``python -m agent.rag.ingest [--rebuild]``.
+"""Build the vector index from the corpus: ``python -m agent.rag.ingest [--rebuild|--if-empty]``.
 
 Idempotent: chunk ids are stable (``<doc_id>#<n>``), chunks are upserted and ids that no
 longer exist in the corpus are deleted. ``--rebuild`` drops and recreates the collection, which
-is required after changing the embedding provider, model or dimension.
+is required after changing the embedding provider, model or dimension. ``--if-empty`` only
+indexes when the collection has no chunks: the Compose ``ingest`` job runs it on every start.
 """
 
 import argparse
@@ -69,20 +70,24 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--rebuild", action="store_true", help="drop and recreate the index")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--rebuild", action="store_true", help="drop and recreate the index")
+    modes.add_argument("--if-empty", action="store_true", help="do nothing if the index has chunks")
     parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS_DIR)
     args = parser.parse_args(argv)
     try:
         settings = Settings.from_env()
         embedder = get_embedding_provider(settings)
-        documents = load_corpus(args.corpus)
         store = ChromaVectorStore.open(
             settings.chroma_path,
             embedder,
             collection=settings.chroma_collection,
             rebuild=args.rebuild,
         )
-        report = ingest(documents, store)
+        if args.if_empty and (existing := store.count()):
+            print(f"{settings.chroma_path} already has {existing} chunks: nothing to do")
+            return 0
+        report = ingest(load_corpus(args.corpus), store)
     except (ConfigurationError, CorpusError, EmbeddingMismatchError, EmbeddingError) as error:
         print(f"ingest failed: {error}", file=sys.stderr)
         return 2

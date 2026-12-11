@@ -1,6 +1,6 @@
 # Runbook
 
-Operaciones manuales del proyecto. Se amplía en el Hito 8.
+Operaciones manuales del proyecto.
 
 ## Acceso a Amazon Bedrock
 
@@ -83,14 +83,20 @@ Evaluación con xAI (cuesta dinero; confirmar antes): `make eval-record` con est
 ### Arrancar el stack
 
 ```bash
-cp .env.example .env    # y rellena los secretos (BOOKINGS_API_KEY, INTERNAL_API_KEY, HANDOFF_WEBHOOK_SECRET)
-make up                 # bookings, mailpit, n8n-init y n8n
+cp .env.example .env    # y rellena el modelo y los secretos (BOOKINGS_API_KEY, INTERNAL_API_KEY, HANDOFF_WEBHOOK_SECRET)
+make demo               # construye las imágenes y espera a que todo esté sano
 make down               # para el stack; los volúmenes se conservan
 ```
 
+- Orden de arranque: `mailpit`, después `n8n-init` y `n8n`; `bookings` e `ingest`, después `agent`. Cada servicio que se queda en marcha tiene healthcheck y `make up` (o `make demo`) no termina hasta que todos están sanos.
+- Desde cero (sin imágenes, volúmenes ni caché de construcción) tarda unos 4 minutos y 15 segundos en Windows con Docker Desktop, más la descarga de la imagen de n8n (unos 370 MB comprimidos) si no está. Unos 2 minutos son de construir las imágenes y otros 2 del primer arranque de `n8n-init` (claves de cifrado, importación y publicación). Los arranques siguientes tardan segundos.
+- `ingest` es un trabajo de una sola ejecución con la imagen del agente: indexa `data/corpus` en el volumen `agent_data` solo si el índice está vacío (`--if-empty`). Tras cambiar `EMBEDDING_PROVIDER`, el modelo o la dimensión: `docker compose run --rm ingest --rebuild` y `docker compose restart agent`.
+- El agente lee todo `.env` (`env_file`), pero en el contenedor usa siempre `http://bookings:8001`, `http://n8n:5678` y `/data` para Chroma, la base de datos y las trazas. Con `AWS_PROFILE`, `~/.aws` se monta en solo lectura (`AWS_CONFIG_DIR` para otra carpeta). Si el perfil es de SSO, renueva la sesión en el host con `aws sso login` antes de arrancar.
+- Con otro fichero de entorno: `make demo ENV_FILE=otro.env`.
+
 - n8n: http://localhost:5678 (o `N8N_PORT` si el puerto 5678 está ocupado). La primera vez que se abre el editor pide crear la cuenta del propietario; no hace falta para que los workflows funcionen.
 - Mailpit: http://localhost:8025. Recibe todos los correos de n8n (SMTP `mailpit:1025`, sin usuario).
-- El agente sigue en el host hasta el Hito 8 (`uv run --env-file .env uvicorn agent.main:app --host 0.0.0.0 --port 8000`) y n8n lo llama en `N8N_AGENT_BASE_URL` (por defecto `http://host.docker.internal:8000`). Para que el agente llegue a n8n desde el host, `N8N_BASE_URL=http://localhost:5678`.
+- n8n llama al agente en `N8N_AGENT_BASE_URL` (por defecto `http://agent:8000`, el contenedor). Para depurar el agente en el host: `docker compose stop agent`, `N8N_AGENT_BASE_URL=http://host.docker.internal:8000`, `N8N_BASE_URL=http://localhost:5678` y `BOOKINGS_BASE_URL=http://localhost:8001`, y `uv run --env-file .env uvicorn agent.main:app --port 8000`.
 
 ### Importar y exportar workflows
 
