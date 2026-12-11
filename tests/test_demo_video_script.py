@@ -1,6 +1,7 @@
 """Acceptance tests for milestone 9 (T9.4): the 2-minute demo video script (docs/spec.md 15)."""
 
 import re
+from itertools import pairwise
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,9 +12,7 @@ MAX_SECONDS = 120
 
 def _scenes() -> list[tuple[int, int]]:
     text = SCRIPT.read_text(encoding="utf-8")
-    return [
-        (int(m) * 60 + int(s), int(m2) * 60 + int(s2)) for m, s, m2, s2 in SCENE.findall(text)
-    ]
+    return [(int(m) * 60 + int(s), int(m2) * 60 + int(s2)) for m, s, m2, s2 in SCENE.findall(text)]
 
 
 def test_script_has_the_seven_scenes_of_section_15() -> None:
@@ -24,7 +23,7 @@ def test_scenes_are_contiguous_and_fit_in_two_minutes() -> None:
     scenes = _scenes()
     assert scenes[0][0] == 0
     assert all(end > start for start, end in scenes)
-    assert all(a[1] == b[0] for a, b in zip(scenes, scenes[1:], strict=False))
+    assert all(a[1] == b[0] for a, b in pairwise(scenes))
     assert scenes[-1][1] <= MAX_SECONDS
 
 
