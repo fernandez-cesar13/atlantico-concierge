@@ -225,7 +225,7 @@ class ChatService:
                 flags.append("query_translation_error")
         also = [translation.text] if translation is not None and translation.text else []
         try:
-            retrieval = self.retriever.retrieve(query, also=also)
+            retrieval = self.retriever.retrieve(query, also=also, message=model_message)
         except EmbeddingError as embedding_error:
             # Same fallback as a model failure (Q-022): no context, no model call.
             retrieval = RetrievalResult(query=query, min_score=self.retriever.min_score)
@@ -387,6 +387,8 @@ class ChatService:
         )
         trace = self._trace(result, pii.redacted, guess.method, guess.confidence, retrieval, query)
         trace["retrieval"]["translated_query"] = translation.text if translation else None
+        # Q-039: a follow-up also searches with the message alone.
+        trace["retrieval"]["message_query"] = model_message if previous_turns else None
         trace.update(
             {
                 "query_translation": (
