@@ -86,11 +86,21 @@ def test_three_example_buttons_one_per_language(page: _Page) -> None:
     assert all(b["data-example"].strip() for b in examples)
 
 
+def test_examples_belong_to_the_welcome_screen(html: str) -> None:
+    # Q-040: they leave with the welcome when the conversation starts.
+    (welcome,) = re.findall(r'<section id="welcome".*?</section>', html, re.S)
+    assert welcome.count("data-example") == 3
+
+
 def test_chat_form_is_labelled(page: _Page) -> None:
     (field,) = page.find("textarea", id="message")
     assert field.get("maxlength") == "1000"
+    assert field["rows"] == "1"  # grows with the text
+    assert field["placeholder"] == "Tu mensaje"
     assert page.find("label", for_="message")
-    assert page.find("button", type="submit")
+    (send,) = page.find("button", type="submit")
+    assert send["aria-label"] == "Enviar"  # icon button
+    assert "disabled" in send  # nothing to send yet
     (log,) = page.find("main", id="messages")
     assert log["role"] == "log"
     assert log["aria-live"] == "polite"
