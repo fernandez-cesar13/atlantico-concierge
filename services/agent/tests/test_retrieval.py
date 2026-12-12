@@ -12,7 +12,7 @@ from agent.providers.embeddings import BedrockEmbeddingProvider, FakeEmbeddingPr
 from agent.rag.chunking import chunk_documents
 from agent.rag.corpus import load_corpus
 from agent.rag.ingest import ingest
-from agent.rag.models import Chunk
+from agent.rag.models import Chunk, ScoredChunk
 from agent.rag.retriever import RetrievalResult, Retriever
 from agent.rag.try_query import main as try_query_main
 from agent.rag.vector_store import ChromaVectorStore
@@ -172,6 +172,87 @@ def test_result_is_a_value_object(fake_store: ChromaVectorStore) -> None:
     result = Retriever(fake_store, top_k=1, min_score=0.0).retrieve("spa")
     assert isinstance(result, RetrievalResult)
     assert result.query == "spa"
+
+
+# Follow-up turns: query with history plus the message alone (Q-039) --------------------------
+
+
+class ScriptedStore:
+    """A vector store that answers each query text with a fixed ranking of (chunk_id, score)."""
+
+    def __init__(self, rankings: dict[str, list[tuple[str, float]]]) -> None:
+        self.rankings = rankings
+
+    def upsert(self, chunks: list[Chunk]) -> None:
+        raise NotImplementedError
+
+    def reset(self) -> None:
+        raise NotImplementedError
+
+    def query(self, text: str, k: int, filters: dict | None = None) -> list[ScoredChunk]:
+        return [
+            ScoredChunk(chunk=_chunk(chunk_id), score=score)
+            for chunk_id, score in self.rankings[text][:k]
+        ]
+
+
+def _chunk(chunk_id: str) -> Chunk:
+    doc_id = chunk_id.split("#")[0]
+    return Chunk(
+        chunk_id=chunk_id,
+        doc_id=doc_id,
+        title=doc_id,
+        section="s",
+        lang="es",
+        doc_type="faq",
+        text=f"{doc_id}\n\nbody",
+        approx_tokens=1,
+    )
+
+
+# Scores of the demo trace t_938739503fa10611: parking first, then a question about restaurants.
+WITH_HISTORY = "¿Cuánto cuesta el parking?\nHay algún restaurante cerca del hotel?"
+MESSAGE = "Hay algún restaurante cerca del hotel?"
+TOPIC_SWITCH = {
+    WITH_HISTORY: [
+        ("servicios#9", 0.687),
+        ("parking#2", 0.607),
+        ("faq_en#3", 0.595),
+        ("faq#8", 0.577),
+        ("parking#1", 0.573),
+    ],
+    MESSAGE: [
+        ("guia#6", 0.546),
+        ("guia#7", 0.520),
+        ("restaurante#7", 0.506),
+        ("restaurante#1", 0.505),
+        ("faq#16", 0.503),
+    ],
+}
+
+
+def test_a_new_topic_gets_slots_even_when_the_history_scores_higher() -> None:
+    retriever = Retriever(ScriptedStore(TOPIC_SWITCH), top_k=5, min_score=0.52)
+    result = retriever.retrieve(WITH_HISTORY, message=MESSAGE)
+    assert "guia#6" in [scored.chunk.chunk_id for scored in result.chunks]
+
+
+def test_rankings_take_turns_without_repeats_and_each_chunk_meets_min_score() -> None:
+    follow_up = "¿Admitís perros?\n¿y gatos?"
+    rankings = {
+        follow_up: [("mascotas#1", 0.70), ("mascotas#2", 0.60), ("faq#3", 0.55)],
+        "¿y gatos?": [("mascotas#2", 0.58), ("faq#9", 0.45), ("spa#1", 0.40)],
+    }
+    retriever = Retriever(ScriptedStore(rankings), top_k=4, min_score=0.5)
+    result = retriever.retrieve(follow_up, message="¿y gatos?")
+    # Turns: mascotas#1, mascotas#2, (mascotas#2 again), faq#9, faq#3 fill the 4 slots.
+    assert [(s.chunk.chunk_id, s.score) for s in result.candidates] == [
+        ("mascotas#1", 0.70),
+        ("mascotas#2", 0.60),  # its best score of the two rankings
+        ("faq#3", 0.55),
+        ("faq#9", 0.45),
+    ]
+    assert [s.chunk.chunk_id for s in result.chunks] == ["mascotas#1", "mascotas#2", "faq#3"]
 
 
 # Suspicious detection -----------------------------------------------------------------------

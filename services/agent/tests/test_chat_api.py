@@ -102,6 +102,7 @@ def make_client(
         reply: Reply = _cite_first_document,
         *,
         min_score: float = 0.05,
+        top_k: int = 5,
         debug: bool = True,
         max_turns: int = 30,
         prompts: PromptManager | None = None,
@@ -109,7 +110,7 @@ def make_client(
     ) -> tuple[TestClient, ScriptedLLM, ChatService]:
         llm = ScriptedLLM(reply)
         service = ChatService(
-            retriever=Retriever(index, top_k=5, min_score=min_score),
+            retriever=Retriever(index, top_k=top_k, min_score=min_score),
             llm=llm,
             prompts=prompts or PromptManager(DEFAULT_PROMPTS_DIR),
             store=ConversationStore(tmp_path / "agent.db"),
@@ -232,6 +233,27 @@ def test_follow_up_appends_to_the_history_and_reuses_the_system_prompt(
     trace = service.store.traces(first["conversation_id"])[1]
     assert trace["retrieval"]["query"] == "¿Admitís perros en el hotel?\n¿y con gato?"
     assert trace["prompt_version"] == "v1"  # the conversation keeps its version
+
+
+def test_a_change_of_topic_retrieves_the_new_topic(make_client: Callable[..., tuple]) -> None:
+    """Q-039: the earlier turns of the query must not drown the guest's new question."""
+    client, llm, service = make_client(top_k=2)
+    first = client.post(
+        "/chat", json={"message": "¿Cuánto cuesta el parking del garaje por noche?"}
+    ).json()
+    conversation = {"conversation_id": first["conversation_id"]}
+    for message in (
+        "¿Tenéis cargador para coche eléctrico en el garaje?",
+        "¿Hay algún restaurante cerca del hotel?",
+    ):
+        client.post("/chat", json={**conversation, "message": message})
+
+    turn = llm.requests[-1].messages[-1].content[0]
+    assert isinstance(turn, TextBlock)
+    assert '<document id="guia_barrio_vigo#6"' in turn.text
+    trace = service.store.traces(first["conversation_id"])[2]
+    assert "guia_barrio_vigo#6" in [chunk["chunk_id"] for chunk in trace["retrieval"]["chunks"]]
+    assert trace["retrieval"]["message_query"] == "¿Hay algún restaurante cerca del hotel?"
 
 
 def test_reasoning_blocks_are_stored_unchanged(make_client: Callable[..., tuple]) -> None:
