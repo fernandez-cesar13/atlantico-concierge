@@ -2,71 +2,113 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light">
 <title>Hotel Atlántico Vigo · Asistente (demo)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b4f6c'/%3E%3Cpath d='M4 10c2.7-3 5.3-3 8 0s5.3 3 8 0M4 15c2.7-3 5.3-3 8 0s5.3 3 8 0' fill='none' stroke='%23f3e7cf' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root {
     --ink: #1b2430;
     --muted: #4a5563;
-    --line: #d5dbe3;
+    --line: #dbe1e7;
     --paper: #ffffff;
-    --page: #f3f5f8;
+    --page: #f1f4f7;
     --brand: #0b4f6c;
+    --brand-dark: #083c52;
+    --brand-soft: #e3eef5;
     --brand-ink: #ffffff;
-    --guest: #e3eef5;
-    --warn-bg: #fff3cd;
-    --warn-ink: #5c3d00;
+    --sand: #f3e7cf;
+    --sand-line: #dcc79c;
+    --sand-ink: #574016;
     --ok-bg: #e6f4ea;
     --ok-ink: #1d4d2b;
     --err-bg: #fde8e8;
     --err-ink: #7a1c1c;
     --focus: #c2410c;
+    --column: 48rem;
+    --shadow: 0 1px 2px rgb(16 42 56 / .12), 0 4px 12px rgb(16 42 56 / .12);
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
+  [hidden] { display: none !important; }
   body {
     margin: 0;
     font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     color: var(--ink);
-    background: var(--page);
+    background: var(--paper);
   }
   :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
   .skip { position: absolute; left: -999px; }
-  .skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: .5rem; z-index: 10; }
-  .app {
-    max-width: 52rem; min-height: 100%; margin: 0 auto;
-    display: flex; flex-direction: column; background: var(--paper);
-    border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+  .skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: .5rem; z-index: 20; }
+  .icon {
+    width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
   }
-  header {
-    background: var(--brand); color: var(--brand-ink);
-    padding: .75rem 1rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem;
-    align-items: center; justify-content: space-between;
-  }
-  header h1 { margin: 0; font-size: 1.25rem; }
-  header p { margin: 0; font-size: .9rem; }
-  .notice {
-    display: inline-block; background: var(--warn-bg); color: var(--warn-ink);
-    border-radius: 999px; padding: .15rem .65rem; font-weight: 600; font-size: .85rem;
-  }
+
   button {
     font: inherit; cursor: pointer; border-radius: .5rem;
     border: 1px solid var(--brand); background: var(--paper); color: var(--brand);
-    padding: .45rem .8rem; min-height: 2.5rem;
+    padding: .45rem .8rem; min-height: 2.5rem; transition: background-color .15s;
   }
+  button:hover:not(:disabled) { background: var(--brand-soft); }
   button:disabled { cursor: not-allowed; opacity: .6; }
   button.primary { background: var(--brand); color: var(--brand-ink); }
-  header button { border-color: var(--brand-ink); background: transparent; color: var(--brand-ink); }
+  button.primary:hover:not(:disabled) { background: var(--brand-dark); }
+
+  /* The app is exactly as tall as the window: only .messages (and the trace) scroll. */
+  .app {
+    height: 100vh; height: 100dvh; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  header {
+    flex: none; background: var(--brand); color: var(--brand-ink);
+    padding: .75rem 1rem; display: flex; gap: .75rem; align-items: center;
+    box-shadow: var(--shadow); z-index: 2;
+  }
+  header h1 { margin: 0; font-size: 1.2rem; line-height: 1.3; }
+  header p { margin: .15rem 0 0; font-size: .875rem; }
+  header .title { flex: 1; min-width: 0; }
+  header .actions { display: flex; gap: .5rem; }
+  header button {
+    display: inline-flex; align-items: center; gap: .5rem;
+    border-color: rgb(255 255 255 / .55); background: transparent; color: var(--brand-ink);
+  }
+  header button:hover:not(:disabled) { background: rgb(255 255 255 / .14); }
+  header button[aria-expanded="true"] { background: var(--sand); border-color: var(--sand); color: var(--sand-ink); }
+  header :focus-visible { outline-color: var(--sand); }
+  .notice {
+    display: inline-block; background: var(--sand); color: var(--sand-ink);
+    border-radius: 999px; padding: .05rem .6rem; font-weight: 600; font-size: .8rem;
+  }
+
+  .workspace { flex: 1; min-height: 0; display: flex; }
+  .chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .banner {
-    margin: .75rem 1rem 0; padding: .6rem .8rem; border-radius: .5rem;
+    flex: none; width: calc(100% - 2rem); max-width: calc(var(--column) - 2rem);
+    margin: .75rem auto 0; padding: .6rem .8rem; border-radius: .5rem;
     background: var(--ok-bg); color: var(--ok-ink); font-weight: 600;
   }
-  .messages { flex: 1; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; overflow-y: auto; }
+  .log { flex: 1; min-height: 0; position: relative; }
+  .messages {
+    height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    padding: 1.25rem max(1rem, calc((100% - var(--column)) / 2 + 1rem));
+    display: flex; flex-direction: column; gap: .75rem;
+  }
+  .messages > * { flex: none; }
+  .messages:focus-visible { outline-offset: -3px; }
+  #scroll-end {
+    position: absolute; left: 50%; bottom: .75rem; transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: .4rem;
+    border-radius: 999px; border-color: var(--line); box-shadow: var(--shadow); font-size: .9rem;
+  }
+
   .empty { color: var(--muted); margin: auto 0; text-align: center; }
   .bubble { max-width: 85%; padding: .6rem .85rem; border-radius: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .bubble.guest { align-self: flex-end; background: var(--guest); border-bottom-right-radius: .2rem; }
-  .bubble.assistant { align-self: flex-start; background: var(--page); border: 1px solid var(--line); border-bottom-left-radius: .2rem; }
+  .bubble.guest { align-self: flex-end; background: var(--brand-soft); border-bottom-right-radius: .2rem; }
+  .bubble.assistant { align-self: flex-start; background: var(--page); border-bottom-left-radius: .2rem; }
   .bubble.error { align-self: stretch; max-width: none; background: var(--err-bg); color: var(--err-ink); }
   .who { display: block; font-size: .75rem; font-weight: 600; color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; white-space: normal; }
@@ -74,10 +116,11 @@
   .citation-chip[aria-expanded="true"] { background: var(--brand); color: var(--brand-ink); }
   .snippet { margin-top: .4rem; padding: .5rem .65rem; border-left: 3px solid var(--brand); background: var(--paper); font-size: .9rem; white-space: normal; }
   .snippet strong { display: block; }
-  .typing { padding: 0 1rem .5rem; color: var(--muted); font-style: italic; }
+  .typing { color: var(--muted); font-style: italic; }
   .dots::after { content: "…"; animation: blink 1.2s steps(3) infinite; }
   @keyframes blink { 50% { opacity: .2; } }
-  @media (prefers-reduced-motion: reduce) { .dots::after { animation: none; } }
+
+  .examples, form { flex: none; width: 100%; max-width: var(--column); margin: 0 auto; }
   .examples { padding: 0 1rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
   .examples h2 { font-size: .85rem; margin: 0; color: var(--muted); font-weight: 600; width: 100%; }
   .examples button { font-size: .9rem; text-align: left; }
@@ -88,62 +131,105 @@
     padding: .55rem .7rem; border: 1px solid var(--muted); border-radius: .5rem; color: var(--ink);
   }
   .hint { grid-column: 1 / -1; margin: 0; font-size: .8rem; color: var(--muted); }
-  details.trace { border-top: 1px solid var(--line); padding: .5rem 1rem 1rem; }
-  details.trace summary { cursor: pointer; font-weight: 600; min-height: 2.5rem; display: flex; align-items: center; }
-  .turn-trace { border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .75rem; margin-top: .5rem; font-size: .85rem; }
+
+  .trace {
+    flex: none; width: 25rem; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--page); border-left: 1px solid var(--line); padding: 0 1rem 1rem;
+  }
+  .trace-head {
+    position: sticky; top: 0; z-index: 1; background: var(--page); padding: .75rem 0 .5rem;
+    display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  }
+  .trace-head h2 { margin: 0; font-size: 1.05rem; }
+  #trace-close { display: inline-flex; border-color: transparent; background: transparent; padding: .5rem; border-radius: 999px; }
+  #trace-close:hover { background: var(--brand-soft); }
+  #trace-empty { margin: 0; color: var(--muted); font-size: .9rem; }
+  .turn-trace { border: 1px solid var(--line); border-radius: .75rem; background: var(--paper); padding: .5rem .75rem; margin-top: .5rem; font-size: .85rem; }
   .turn-trace h3 { margin: 0 0 .35rem; font-size: .9rem; }
   .turn-trace dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem .75rem; margin: 0; }
   .turn-trace dt { color: var(--muted); }
   .turn-trace dd { margin: 0; overflow-wrap: anywhere; }
   .turn-trace pre { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; background: var(--page); padding: .35rem .5rem; border-radius: .35rem; }
-  [hidden] { display: none !important; }
-  @media (max-width: 36rem) {
+
+  @media (max-width: 60rem) {
+    .trace { position: fixed; inset: 0; width: auto; z-index: 10; border-left: 0; }
+  }
+  @media (max-width: 40rem) {
+    header { padding: .6rem 1rem; }
     header h1 { font-size: 1.1rem; }
-    .bubble { max-width: 95%; }
-    form { grid-template-columns: 1fr; }
-    form button { width: 100%; }
+    header button { padding: .5rem; }
+    header button span {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .bubble { max-width: 92%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
   }
 </style>
 </head>
 <body>
 <a class="skip" href="#message">Ir al campo del mensaje</a>
 <div class="app">
-  <header>
-    <div>
+  <header id="app-header">
+    <div class="title">
       <h1>Hotel Atlántico Vigo</h1>
       <p>Asistente virtual · <span class="notice">Demo con datos ficticios</span></p>
     </div>
-    <button type="button" id="new-conversation">Nueva conversación</button>
+    <div class="actions">
+      <button type="button" id="trace-toggle" aria-controls="trace-panel" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+        <span>Traza</span>
+      </button>
+      <button type="button" id="new-conversation">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Nueva conversación</span>
+      </button>
+    </div>
   </header>
 
-  <div id="handoff-banner" class="banner" role="status" hidden></div>
+  <div class="workspace">
+    <div class="chat" id="chat">
+      <div id="handoff-banner" class="banner" role="status" hidden></div>
 
-  <main id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversación">
-    <p class="empty" id="empty">Pregunta por el hotel, una reserva o el barrio. Respondo en español, English o galego.</p>
-  </main>
+      <div class="log">
+        <main id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversación" tabindex="0">
+          <p class="empty" id="empty">Pregunta por el hotel, una reserva o el barrio. Respondo en español, English o galego.</p>
+          <div id="typing" class="typing" hidden><span class="dots">El asistente está escribiendo</span></div>
+        </main>
+        <button type="button" id="scroll-end" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+          Ir al final
+        </button>
+      </div>
 
-  <div id="typing" class="typing" hidden><span class="dots">El asistente está escribiendo</span></div>
+      <section class="examples" aria-labelledby="examples-title">
+        <h2 id="examples-title">Ejemplos</h2>
+        <button type="button" lang="es" data-example="¿Cuánto cuesta el parking y tenéis cargador para coche eléctrico?">ES · Parking y cargador</button>
+        <button type="button" lang="en" data-example="What time is breakfast served, and is it included in the room rate?">EN · Breakfast hours</button>
+        <button type="button" lang="gl" data-example="Ola! Podo levar o meu can ao hotel? Canto custa?">GL · Mascotas</button>
+      </section>
 
-  <section class="examples" aria-labelledby="examples-title">
-    <h2 id="examples-title">Ejemplos</h2>
-    <button type="button" lang="es" data-example="¿Cuánto cuesta el parking y tenéis cargador para coche eléctrico?">ES · Parking y cargador</button>
-    <button type="button" lang="en" data-example="What time is breakfast served, and is it included in the room rate?">EN · Breakfast hours</button>
-    <button type="button" lang="gl" data-example="Ola! Podo levar o meu can ao hotel? Canto custa?">GL · Mascotas</button>
-  </section>
+      <form id="chat-form" novalidate>
+        <label for="message">Tu mensaje</label>
+        <textarea id="message" name="message" rows="2" maxlength="1000" required
+          aria-describedby="message-hint" autocomplete="off"></textarea>
+        <button type="submit" class="primary" id="send">Enviar</button>
+        <p class="hint" id="message-hint">Intro envía, Mayús+Intro añade una línea. No compartas datos de pago por el chat.</p>
+      </form>
+    </div>
 
-  <form id="chat-form" novalidate>
-    <label for="message">Tu mensaje</label>
-    <textarea id="message" name="message" rows="2" maxlength="1000" required
-      aria-describedby="message-hint" autocomplete="off"></textarea>
-    <button type="submit" class="primary" id="send">Enviar</button>
-    <p class="hint" id="message-hint">Intro envía, Mayús+Intro añade una línea. No compartas datos de pago por el chat.</p>
-  </form>
-
-  <details class="trace" id="trace-panel">
-    <summary>Modo demo (traza)</summary>
-    <p id="trace-empty">Aún no hay turnos. Aquí verás, por turno, las herramientas llamadas con sus argumentos, la latencia, los tokens y el coste.</p>
-    <div id="trace-turns"></div>
-  </details>
+    <aside class="trace" id="trace-panel" aria-labelledby="trace-title" hidden>
+      <div class="trace-head">
+        <h2 id="trace-title">Modo demo (traza)</h2>
+        <button type="button" id="trace-close" aria-label="Cerrar la traza">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <p id="trace-empty">Aún no hay turnos. Aquí verás, por turno, las herramientas llamadas con sus argumentos, la latencia, los tokens y el coste.</p>
+      <div id="trace-turns"></div>
+    </aside>
+  </div>
 </div>
 
 <script>
@@ -158,12 +244,19 @@
   const banner = $("handoff-banner");
   const traceTurns = $("trace-turns");
   const traceEmpty = $("trace-empty");
+  const tracePanel = $("trace-panel");
+  const traceToggle = $("trace-toggle");
+  const scrollEnd = $("scroll-end");
+  const newConversation = $("new-conversation");
   const exampleButtons = Array.from(document.querySelectorAll("[data-example]"));
+  const NEAR_END_PX = 150;  // Within this distance of the end, new messages keep scrolling the list.
+  const narrow = window.matchMedia("(max-width: 60rem)");
   const CITATION = /\s*\[(?:fuente|fonte|source):[^\]]*\]/gi;
 
   let conversationId = null;
   let busy = false;
   let chipCount = 0;
+  let following = true;  // false while the guest reads older messages
 
   function el(tag, attrs, text) {
     const node = document.createElement(tag);
@@ -172,7 +265,35 @@
     return node;
   }
 
-  function scrollDown() { messages.scrollTop = messages.scrollHeight; }
+  function scrollDown() {
+    messages.scrollTop = messages.scrollHeight;
+    updateFollowing();
+  }
+
+  function updateFollowing() {
+    following = messages.scrollHeight - messages.scrollTop - messages.clientHeight <= NEAR_END_PX;
+    scrollEnd.hidden = following;
+  }
+
+  // New content: keep the end in view, or offer the button if the guest has scrolled up.
+  function keepEndInView() {
+    if (following) scrollDown();
+    else updateFollowing();
+  }
+
+  function setTraceOpen(open, moveFocus) {
+    tracePanel.hidden = !open;
+    traceToggle.setAttribute("aria-expanded", String(open));
+    updateInert();
+    if (moveFocus) (open ? $("trace-close") : traceToggle).focus();
+  }
+
+  // On small screens the panel covers the app, so what is behind must not take the focus.
+  function updateInert() {
+    const covered = narrow.matches && !tracePanel.hidden;
+    $("app-header").inert = covered;
+    $("chat").inert = covered;
+  }
 
   function addBubble(kind, who, text, lang) {
     const empty = $("empty");
@@ -180,8 +301,7 @@
     const bubble = el("div", { class: "bubble " + kind });
     if (lang) bubble.setAttribute("lang", lang);
     bubble.append(el("span", { class: "who" }, who), document.createTextNode(text));
-    messages.append(bubble);
-    scrollDown();
+    typing.before(bubble);
     return bubble;
   }
 
@@ -263,6 +383,7 @@
     busy = value;
     typing.hidden = !value;
     sendButton.disabled = value;
+    newConversation.disabled = value;  // or the pending reply would land in the new conversation
     for (const button of exampleButtons) button.disabled = value;
   }
 
@@ -272,6 +393,7 @@
     addBubble("guest", "Tú", message, langHint);
     field.value = "";
     setBusy(true);
+    scrollDown();
     const payload = { message: message };
     if (conversationId) payload.conversation_id = conversationId;
     if (langHint) payload.client_lang_hint = langHint;
@@ -296,8 +418,10 @@
       addBubble("error", "Aviso", "No se pudo contactar con el asistente. Comprueba que el servicio está en marcha.");
     } finally {
       setBusy(false);
-      scrollDown();
-      field.focus();
+      keepEndInView();
+      // Do not take the focus from someone reading the trace or a citation.
+      const active = document.activeElement;
+      if (!active || active === document.body || active.disabled) field.focus();
     }
   }
 
@@ -314,18 +438,36 @@
   for (const button of exampleButtons) {
     button.addEventListener("click", () => send(button.dataset.example, button.lang));
   }
-  $("new-conversation").addEventListener("click", () => {
+  newConversation.addEventListener("click", () => {
     conversationId = null;
-    messages.replaceChildren(el("p", { class: "empty", id: "empty" }, "Nueva conversación. ¿En qué puedo ayudarte?"));
+    messages.replaceChildren(
+      el("p", { class: "empty", id: "empty" }, "Nueva conversación. ¿En qué puedo ayudarte?"), typing);
     traceTurns.replaceChildren();
     traceEmpty.hidden = false;
     banner.hidden = true;
+    scrollDown();
     field.focus();
   });
 
+  messages.addEventListener("scroll", updateFollowing, { passive: true });
+  // The list shrinks when the input grows, the banner shows or a phone keyboard opens.
+  new ResizeObserver(keepEndInView).observe(messages);
+  scrollEnd.addEventListener("click", () => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    messages.focus({ preventScroll: true });
+    messages.scrollTo({ top: messages.scrollHeight, behavior: still ? "auto" : "smooth" });
+  });
+
+  traceToggle.addEventListener("click", () => setTraceOpen(tracePanel.hidden, true));
+  $("trace-close").addEventListener("click", () => setTraceOpen(false, true));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !tracePanel.hidden) setTraceOpen(false, true);
+  });
+  narrow.addEventListener("change", updateInert);
+
   // ?q=... sends a first message on load (demo links and screenshots); ?trace=1 opens the panel.
   const params = new URLSearchParams(window.location.search);
-  if (params.get("trace") === "1") $("trace-panel").open = true;
+  if (params.get("trace") === "1") setTraceOpen(true, false);
   if (params.get("q")) send(params.get("q"), params.get("lang") || undefined);
 })();
 </script>
