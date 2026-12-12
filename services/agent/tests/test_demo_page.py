@@ -144,6 +144,12 @@ def test_trace_panel_shows_tools_arguments_latency_tokens_and_cost(html: str) ->
         assert field in html
 
 
+def test_trace_names_the_key_figures_for_non_technical_readers(html: str) -> None:
+    # Spec 5.6: the panel must tell someone who is not technical what the agent did.
+    for label in ("Tiempo de respuesta", "Tokens", "Coste", "Herramientas", "Detalles técnicos"):
+        assert f'"{label}"' in html
+
+
 def test_page_posts_to_chat_and_renders_text_safely(html: str) -> None:
     assert re.search(r"fetch\(\s*['\"]/chat['\"]", html)
     assert "innerHTML" not in html  # replies and snippets are text, never markup
