@@ -391,3 +391,15 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 - Decisión: en un turno de seguimiento se busca también con el mensaje solo. Los `RAG_TOP_K` huecos se reparten alternando una posición de cada búsqueda (primero la que lleva el historial), sin repetir trozos y con la mejor puntuación de cada uno; `RAG_MIN_SCORE` se aplica después a cada trozo. Así las preguntas de seguimiento conservan su contexto y el tema nuevo tiene sitio. La traducción de D-024 sigue aplicándose a la consulta con historial. Cuesta un embedding más por turno de seguimiento. La traza guarda el mensaje de la segunda búsqueda en `retrieval.message_query`.
 - Consecuencia: la segunda búsqueda cambia los trozos del turno 2 de `multi_turn_booking_01`, y su cassette deja de valer. Las cassettes de los 10 casos smoke se graban de nuevo con gpt-6-luna, el modelo de la demo (D-025), sin juez y por menos de 1 céntimo. Dan 6 de 10 en corrección y 4 de 4 en herramientas, así que el umbral de Q-036 pasa a 0,6. Los 4 fallos son casos de un solo turno, donde este cambio no actúa: el modelo no encuentra la hora de check-in, cita un trozo válido pero no el que espera el check, o responde en gallego a una pregunta en portugués. Las otras 40 cassettes y la ejecución publicada siguen siendo de grok-4.7.
 - Estado: resuelta (2026-12-11).
+
+## Q-040 Rediseño de la web de demo
+- Sección: 5.6 y T6.1.
+- Problema: la página crecía con cada mensaje y empujaba la entrada de texto hacia abajo. 5.6 pide un "panel plegable" para la traza y tres botones de ejemplo, pero no dice dónde van ni si los ejemplos siguen visibles durante la conversación. César quería además un aspecto inspirado en MUI, que es una biblioteca de React.
+- Decisión (César, 2026-12-12):
+  - Sigue siendo un único HTML sin dependencias ni compilación. La documentación de Material UI y MUI X Chat se usa solo como referencia de diseño; migrar a React no compensa para una pantalla.
+  - La aplicación ocupa el alto de la ventana y solo se desplaza la conversación. Sigue a los mensajes nuevos salvo que el huésped haya subido más de 150 px; entonces aparece "Ir al final".
+  - La traza es un panel lateral que se abre desde la cabecera (a pantalla completa hasta 960 px de ancho). Muestra primero tiempo, tokens y coste, después las herramientas, y deja plegados los detalles técnicos. `?trace=1` sigue abriéndola.
+  - Los ejemplos solo están en la pantalla de bienvenida.
+  - Las respuestas muestran con formato las listas y la negrita que permite el prompt. Se construyen nodo a nodo, sin `innerHTML`, así que el HTML de una respuesta sigue siendo texto.
+  - Solo tema claro. El comportamiento en el navegador se comprueba a mano (`docs/manual_checks.md`); no se añade Playwright.
+- Estado: resuelta (2026-12-12).

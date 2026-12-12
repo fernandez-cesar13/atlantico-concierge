@@ -86,22 +86,51 @@ def test_three_example_buttons_one_per_language(page: _Page) -> None:
     assert all(b["data-example"].strip() for b in examples)
 
 
+def test_examples_belong_to_the_welcome_screen(html: str) -> None:
+    # Q-040: they leave with the welcome when the conversation starts.
+    (welcome,) = re.findall(r'<section id="welcome".*?</section>', html, re.S)
+    assert welcome.count("data-example") == 3
+
+
 def test_chat_form_is_labelled(page: _Page) -> None:
     (field,) = page.find("textarea", id="message")
     assert field.get("maxlength") == "1000"
+    assert field["rows"] == "1"  # grows with the text
+    assert field["placeholder"] == "Tu mensaje"
     assert page.find("label", for_="message")
-    assert page.find("button", type="submit")
+    (send,) = page.find("button", type="submit")
+    assert send["aria-label"] == "Enviar"  # icon button
+    assert "disabled" in send  # nothing to send yet
     (log,) = page.find("main", id="messages")
     assert log["role"] == "log"
     assert log["aria-live"] == "polite"
 
 
-def test_typing_indicator_handoff_banner_and_trace_panel(page: _Page) -> None:
+def test_typing_indicator_and_handoff_banner(page: _Page) -> None:
     assert page.find("div", id="typing")
     (banner,) = page.find("div", id="handoff-banner")
     assert banner["role"] == "status"
-    (panel,) = page.find("details", id="trace-panel")
-    assert panel  # collapsible "Modo demo (traza)"
+
+
+def test_trace_panel_starts_closed_and_opens_from_a_labelled_button(page: _Page) -> None:
+    # Q-040: a side panel, so opening the trace never squeezes the conversation.
+    (panel,) = page.find("aside", id="trace-panel")
+    assert "hidden" in panel
+    assert panel["aria-labelledby"]
+    (toggle,) = page.find("button", aria_controls="trace-panel", aria_expanded="false")
+    assert toggle["type"] == "button"
+    assert page.find("button", id="trace-close")
+
+
+def test_app_fills_the_window_so_only_the_conversation_scrolls(html: str, page: _Page) -> None:
+    # Regression: with min-height the page grew with each message and pushed the input down.
+    (rule,) = re.findall(r"\n  \.app \{([^}]*)\}", html)
+    assert re.search(r"(?<!-)height: 100dvh", rule)
+    assert "min-height" not in rule
+    (log,) = page.find("main", id="messages")
+    assert log["tabindex"] == "0"  # a scroll area must be reachable with the keyboard
+    (jump,) = page.find("button", id="scroll-end")
+    assert "hidden" in jump
 
 
 def test_citation_chips_expand_the_snippet(html: str) -> None:
@@ -113,6 +142,12 @@ def test_citation_chips_expand_the_snippet(html: str) -> None:
 def test_trace_panel_shows_tools_arguments_latency_tokens_and_cost(html: str) -> None:
     for field in ("tools", "latency_ms", "tokens_in", "tokens_out", "cost_usd"):
         assert field in html
+
+
+def test_trace_names_the_key_figures_for_non_technical_readers(html: str) -> None:
+    # Spec 5.6: the panel must tell someone who is not technical what the agent did.
+    for label in ("Tiempo de respuesta", "Tokens", "Coste", "Herramientas", "Detalles técnicos"):
+        assert f'"{label}"' in html
 
 
 def test_page_posts_to_chat_and_renders_text_safely(html: str) -> None:

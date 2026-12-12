@@ -2,148 +2,308 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light">
 <title>Hotel Atlántico Vigo · Asistente (demo)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b4f6c'/%3E%3Cpath d='M4 10c2.7-3 5.3-3 8 0s5.3 3 8 0M4 15c2.7-3 5.3-3 8 0s5.3 3 8 0' fill='none' stroke='%23f3e7cf' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root {
     --ink: #1b2430;
     --muted: #4a5563;
-    --line: #d5dbe3;
+    --line: #dbe1e7;
     --paper: #ffffff;
-    --page: #f3f5f8;
+    --page: #f1f4f7;
     --brand: #0b4f6c;
+    --brand-dark: #083c52;
+    --brand-soft: #e3eef5;
     --brand-ink: #ffffff;
-    --guest: #e3eef5;
-    --warn-bg: #fff3cd;
-    --warn-ink: #5c3d00;
+    --sand: #f3e7cf;
+    --sand-line: #dcc79c;
+    --sand-ink: #574016;
     --ok-bg: #e6f4ea;
     --ok-ink: #1d4d2b;
     --err-bg: #fde8e8;
     --err-ink: #7a1c1c;
     --focus: #c2410c;
+    --column: 48rem;
+    --shadow: 0 1px 2px rgb(16 42 56 / .12), 0 4px 12px rgb(16 42 56 / .12);
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
+  [hidden] { display: none !important; }
   body {
     margin: 0;
     font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     color: var(--ink);
-    background: var(--page);
+    background: var(--paper);
   }
   :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
   .skip { position: absolute; left: -999px; }
-  .skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: .5rem; z-index: 10; }
-  .app {
-    max-width: 52rem; min-height: 100%; margin: 0 auto;
-    display: flex; flex-direction: column; background: var(--paper);
-    border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+  .skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: .5rem; z-index: 20; }
+  .icon {
+    width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
   }
-  header {
-    background: var(--brand); color: var(--brand-ink);
-    padding: .75rem 1rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem;
-    align-items: center; justify-content: space-between;
-  }
-  header h1 { margin: 0; font-size: 1.25rem; }
-  header p { margin: 0; font-size: .9rem; }
-  .notice {
-    display: inline-block; background: var(--warn-bg); color: var(--warn-ink);
-    border-radius: 999px; padding: .15rem .65rem; font-weight: 600; font-size: .85rem;
-  }
+
   button {
     font: inherit; cursor: pointer; border-radius: .5rem;
     border: 1px solid var(--brand); background: var(--paper); color: var(--brand);
-    padding: .45rem .8rem; min-height: 2.5rem;
+    padding: .45rem .8rem; min-height: 2.5rem; transition: background-color .15s;
   }
+  button:hover:not(:disabled) { background: var(--brand-soft); }
   button:disabled { cursor: not-allowed; opacity: .6; }
   button.primary { background: var(--brand); color: var(--brand-ink); }
-  header button { border-color: var(--brand-ink); background: transparent; color: var(--brand-ink); }
+  button.primary:hover:not(:disabled) { background: var(--brand-dark); }
+
+  /* The app is exactly as tall as the window: only .messages (and the trace) scroll. */
+  .app {
+    height: 100vh; height: 100dvh; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  header {
+    flex: none; background: var(--brand); color: var(--brand-ink);
+    padding: .75rem 1rem; display: flex; gap: .75rem; align-items: center;
+    box-shadow: var(--shadow); z-index: 2;
+  }
+  header h1 { margin: 0; font-size: 1.2rem; line-height: 1.3; }
+  header p { margin: .15rem 0 0; font-size: .875rem; }
+  header .title { flex: 1; min-width: 0; }
+  header .actions { display: flex; gap: .5rem; }
+  header button {
+    display: inline-flex; align-items: center; gap: .5rem;
+    border-color: rgb(255 255 255 / .55); background: transparent; color: var(--brand-ink);
+  }
+  header button:hover:not(:disabled) { background: rgb(255 255 255 / .14); }
+  header button[aria-expanded="true"] { background: var(--sand); border-color: var(--sand); color: var(--sand-ink); }
+  header :focus-visible { outline-color: var(--sand); }
+  .notice {
+    display: inline-block; background: var(--sand); color: var(--sand-ink);
+    border-radius: 999px; padding: .05rem .6rem; font-weight: 600; font-size: .8rem;
+  }
+
+  .workspace { flex: 1; min-height: 0; display: flex; }
+  .chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .banner {
-    margin: .75rem 1rem 0; padding: .6rem .8rem; border-radius: .5rem;
-    background: var(--ok-bg); color: var(--ok-ink); font-weight: 600;
+    flex: none; width: calc(100% - 2rem); max-width: calc(var(--column) - 2rem);
+    margin: .75rem auto; padding: .6rem .9rem; border-radius: .6rem;
+    background: var(--ok-bg); color: var(--ok-ink); font-size: .95rem;
+    display: flex; align-items: center; gap: .65rem;
   }
-  .messages { flex: 1; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; overflow-y: auto; }
-  .empty { color: var(--muted); margin: auto 0; text-align: center; }
-  .bubble { max-width: 85%; padding: .6rem .85rem; border-radius: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .bubble.guest { align-self: flex-end; background: var(--guest); border-bottom-right-radius: .2rem; }
-  .bubble.assistant { align-self: flex-start; background: var(--page); border: 1px solid var(--line); border-bottom-left-radius: .2rem; }
-  .bubble.error { align-self: stretch; max-width: none; background: var(--err-bg); color: var(--err-ink); }
-  .who { display: block; font-size: .75rem; font-weight: 600; color: var(--muted); }
-  .chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; white-space: normal; }
-  .citation-chip { font-size: .8rem; padding: .15rem .6rem; min-height: 2rem; border-radius: 999px; }
-  .citation-chip[aria-expanded="true"] { background: var(--brand); color: var(--brand-ink); }
-  .snippet { margin-top: .4rem; padding: .5rem .65rem; border-left: 3px solid var(--brand); background: var(--paper); font-size: .9rem; white-space: normal; }
-  .snippet strong { display: block; }
-  .typing { padding: 0 1rem .5rem; color: var(--muted); font-style: italic; }
-  .dots::after { content: "…"; animation: blink 1.2s steps(3) infinite; }
-  @keyframes blink { 50% { opacity: .2; } }
-  @media (prefers-reduced-motion: reduce) { .dots::after { animation: none; } }
-  .examples { padding: 0 1rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-  .examples h2 { font-size: .85rem; margin: 0; color: var(--muted); font-weight: 600; width: 100%; }
-  .examples button { font-size: .9rem; text-align: left; }
-  form { padding: .75rem 1rem 1rem; display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: end; }
-  form label { grid-column: 1 / -1; font-weight: 600; font-size: .9rem; }
+  .log { flex: 1; min-height: 0; position: relative; }
+  .messages {
+    height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    padding: 1.25rem max(1rem, calc((100% - var(--column)) / 2 + 1rem));
+    display: flex; flex-direction: column; gap: .75rem;
+  }
+  .messages > * { flex: none; }
+  .messages:focus-visible { outline-offset: -3px; }
+  #scroll-end {
+    position: absolute; left: 50%; bottom: .75rem; transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: .4rem;
+    border-radius: 999px; border-color: var(--line); box-shadow: var(--shadow); font-size: .9rem;
+  }
+
+  .welcome { margin: auto; padding: 1rem 0; text-align: center; max-width: 36rem; }
+  .welcome h2 { margin: .9rem 0 .35rem; font-size: 1.5rem; line-height: 1.25; }
+  .welcome p { margin: 0 auto; color: var(--muted); max-width: 28rem; }
+  .welcome .avatar { width: 3.5rem; height: 3.5rem; margin: 0 auto; }
+  .welcome .avatar .icon { width: 2rem; height: 2rem; }
+  .examples { margin-top: 1.5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+  .examples button {
+    display: flex; flex-direction: column; gap: .2rem; text-align: left; padding: .75rem .9rem;
+    border-color: var(--line); border-radius: .75rem; color: var(--ink); font-size: .95rem;
+  }
+  .examples button:hover:not(:disabled) { border-color: var(--brand); }
+  .examples small { color: var(--brand); font-size: .75rem; font-weight: 600; }
+
+  .row { display: flex; gap: .6rem; align-items: flex-end; max-width: 85%; align-self: flex-start; }
+  .row.guest { align-self: flex-end; }
+  .row.error { max-width: none; align-self: stretch; }
+  .avatar {
+    flex: none; width: 2rem; height: 2rem; border-radius: 50%;
+    display: grid; place-items: center; background: var(--sand); color: var(--brand);
+  }
+  .bubble { min-width: 0; padding: .65rem .95rem; border-radius: 1.1rem; overflow-wrap: anywhere; }
+  .bubble.guest { background: var(--brand); color: var(--brand-ink); border-bottom-right-radius: .3rem; white-space: pre-wrap; }
+  .bubble.assistant { background: var(--page); border-bottom-left-radius: .3rem; }
+  .bubble.error { flex: 1; background: var(--err-bg); color: var(--err-ink); border-radius: .6rem; }
+  .bubble p { margin: 0; white-space: pre-wrap; }
+  .bubble ul, .bubble ol { margin: 0; padding-left: 1.35rem; }
+  .bubble li + li { margin-top: .15rem; }
+  .bubble > :not(:first-child) { margin-top: .6rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .citation-chip {
+    display: inline-flex; align-items: center; gap: .35rem; text-align: left;
+    font-size: .8rem; line-height: 1.3; padding: .2rem .7rem; min-height: 2rem; border-radius: 999px;
+    border-color: var(--line);
+  }
+  .citation-chip .icon { width: 1rem; height: 1rem; }
+  .citation-chip[aria-expanded="true"], .citation-chip[aria-expanded="true"]:hover { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .snippet { padding: .6rem .75rem; border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: .4rem; background: var(--paper); font-size: .9rem; }
+  .snippet code { display: block; color: var(--muted); font-size: .75rem; margin-bottom: .2rem; }
+  .typing .bubble > .dot { margin: 0; }
+  .typing .bubble { display: flex; gap: .3rem; align-items: center; min-height: 2.8rem; }
+  .dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--muted); animation: pulse 1.2s infinite; }
+  .dot:nth-of-type(2) { animation-delay: .2s; }
+  .dot:nth-of-type(3) { animation-delay: .4s; }
+  @keyframes pulse { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+
+  form { flex: none; width: 100%; max-width: var(--column); margin: 0 auto; padding: .6rem 1rem .75rem; }
+  .composer {
+    display: flex; align-items: flex-end; gap: .25rem; padding: .3rem;
+    border: 1px solid var(--muted); border-radius: 1.6rem; background: var(--paper);
+  }
+  .composer:focus-within { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
   textarea {
-    font: inherit; width: 100%; min-height: 2.75rem; max-height: 10rem; resize: vertical;
-    padding: .55rem .7rem; border: 1px solid var(--muted); border-radius: .5rem; color: var(--ink);
+    flex: 1; min-width: 0; font: inherit; color: var(--ink); background: transparent;
+    border: 0; outline: 0; resize: none; padding: .5rem .5rem .5rem .9rem;
+    max-height: calc(6 * 1.5rem + 1rem); overflow-y: auto;
   }
-  .hint { grid-column: 1 / -1; margin: 0; font-size: .8rem; color: var(--muted); }
-  details.trace { border-top: 1px solid var(--line); padding: .5rem 1rem 1rem; }
-  details.trace summary { cursor: pointer; font-weight: 600; min-height: 2.5rem; display: flex; align-items: center; }
-  .turn-trace { border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .75rem; margin-top: .5rem; font-size: .85rem; }
-  .turn-trace h3 { margin: 0 0 .35rem; font-size: .9rem; }
-  .turn-trace dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem .75rem; margin: 0; }
-  .turn-trace dt { color: var(--muted); }
-  .turn-trace dd { margin: 0; overflow-wrap: anywhere; }
-  .turn-trace pre { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; background: var(--page); padding: .35rem .5rem; border-radius: .35rem; }
-  [hidden] { display: none !important; }
-  @media (max-width: 36rem) {
+  .composer textarea:focus-visible { outline: 0; }  /* .composer shows the focus */
+  textarea::placeholder { color: var(--muted); opacity: 1; }
+  #send { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; }
+  #send:disabled { background: var(--page); border-color: var(--page); color: var(--muted); opacity: 1; }
+  .hint { margin: .45rem 0 0; font-size: .8rem; color: var(--muted); text-align: center; }
+
+  .trace {
+    flex: none; width: 25rem; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--page); border-left: 1px solid var(--line); padding: 0 1rem 1rem;
+  }
+  .trace-head {
+    position: sticky; top: 0; z-index: 1; background: var(--page); padding: .75rem 0 .5rem;
+    display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  }
+  .trace-head h2 { margin: 0; font-size: 1.05rem; }
+  #trace-close { display: inline-flex; border-color: transparent; background: transparent; padding: .5rem; border-radius: 999px; }
+  #trace-close:hover { background: var(--brand-soft); }
+  #trace-empty { margin: 0; color: var(--muted); font-size: .9rem; }
+  .turn-trace {
+    border: 1px solid var(--line); border-radius: .75rem; background: var(--paper);
+    margin-top: .6rem; font-size: .875rem;
+  }
+  .turn-trace summary { cursor: pointer; padding: .65rem .85rem; border-radius: .75rem; }
+  .turn-trace > summary { font-weight: 600; font-size: .95rem; }
+  .turn-trace h3 { margin: .9rem 0 .4rem; font-size: .8rem; color: var(--muted); }
+  .turn-trace p, .turn-trace dl { margin: 0; }
+  .turn-body { padding: 0 .85rem .5rem; }
+  .figures { display: grid; grid-template-columns: repeat(3, auto); gap: .5rem; justify-content: space-between; }
+  .figures dt { color: var(--muted); font-size: .75rem; }
+  .figures dd { margin: 0; font-size: 1rem; font-weight: 600; }
+  .tool + .tool { margin-top: .6rem; }
+  .tool-head { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+  .tool-head code { font-size: .85rem; font-weight: 600; }
+  .status { border-radius: 999px; padding: 0 .5rem; font-size: .75rem; font-weight: 600; background: var(--ok-bg); color: var(--ok-ink); }
+  .status.failed { background: var(--err-bg); color: var(--err-ink); }
+  .turn-trace pre {
+    margin: .35rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem;
+    background: var(--page); padding: .5rem .65rem; border-radius: .4rem;
+  }
+  .technical { margin: .6rem -.85rem 0; border-top: 1px solid var(--line); }
+  .technical summary { color: var(--muted); }
+  .technical dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .75rem; padding: 0 .85rem .5rem; font-size: .8rem; }
+  .technical dt { color: var(--muted); }
+  .technical dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+
+  @media (max-width: 60rem) {
+    .trace { position: fixed; inset: 0; width: auto; z-index: 10; border-left: 0; }
+  }
+  @media (max-width: 40rem) {
+    header { padding: .6rem 1rem; }
     header h1 { font-size: 1.1rem; }
-    .bubble { max-width: 95%; }
-    form { grid-template-columns: 1fr; }
-    form button { width: 100%; }
+    header button { padding: .5rem; }
+    header .sep { display: none; }
+    header button span {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .row { max-width: 94%; }
+    .welcome h2 { font-size: 1.3rem; }
+    .examples { grid-template-columns: 1fr; gap: .5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
   }
 </style>
 </head>
 <body>
 <a class="skip" href="#message">Ir al campo del mensaje</a>
 <div class="app">
-  <header>
-    <div>
+  <header id="app-header">
+    <div class="title">
       <h1>Hotel Atlántico Vigo</h1>
-      <p>Asistente virtual · <span class="notice">Demo con datos ficticios</span></p>
+      <p>Asistente virtual <span class="sep">·</span> <span class="notice">Demo con datos ficticios</span></p>
     </div>
-    <button type="button" id="new-conversation">Nueva conversación</button>
+    <div class="actions">
+      <button type="button" id="trace-toggle" aria-controls="trace-panel" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+        <span>Traza</span>
+      </button>
+      <button type="button" id="new-conversation">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Nueva conversación</span>
+      </button>
+    </div>
   </header>
 
-  <div id="handoff-banner" class="banner" role="status" hidden></div>
+  <div class="workspace">
+    <div class="chat" id="chat">
+      <div id="handoff-banner" class="banner" role="status" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>
+        <span>Caso derivado a recepción: <strong id="handoff-ticket"></strong></span>
+      </div>
 
-  <main id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversación">
-    <p class="empty" id="empty">Pregunta por el hotel, una reserva o el barrio. Respondo en español, English o galego.</p>
-  </main>
+      <div class="log">
+        <main id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversación" tabindex="0">
+          <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+            <div class="avatar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3.5 6-3.5 9 0s6 3.5 9 0M3 15c3-3.5 6-3.5 9 0s6 3.5 9 0"/></svg></div>
+            <h2 id="welcome-title">¿En qué puedo ayudarte?</h2>
+            <p>Pregunta por el hotel, una reserva o el barrio. Respondo en español, English o galego.</p>
+            <div class="examples" role="group" aria-label="Ejemplos">
+              <button type="button" lang="es" data-example="¿Cuánto cuesta el parking y tenéis cargador para coche eléctrico?"><small>Español</small>Parking y cargador</button>
+              <button type="button" lang="en" data-example="What time is breakfast served, and is it included in the room rate?"><small>English</small>Breakfast hours</button>
+              <button type="button" lang="gl" data-example="Ola! Podo levar o meu can ao hotel? Canto custa?"><small>Galego</small>Mascotas</button>
+            </div>
+          </section>
+          <div id="typing" class="row typing" hidden>
+            <div class="avatar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3.5 6-3.5 9 0s6 3.5 9 0M3 15c3-3.5 6-3.5 9 0s6 3.5 9 0"/></svg></div>
+            <div class="bubble assistant">
+              <span class="visually-hidden">El asistente está escribiendo</span>
+              <i class="dot"></i><i class="dot"></i><i class="dot"></i>
+            </div>
+          </div>
+        </main>
+        <button type="button" id="scroll-end" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+          Ir al final
+        </button>
+      </div>
 
-  <div id="typing" class="typing" hidden><span class="dots">El asistente está escribiendo</span></div>
+      <form id="chat-form" novalidate>
+        <label for="message" class="visually-hidden">Tu mensaje</label>
+        <div class="composer">
+          <textarea id="message" name="message" rows="1" maxlength="1000" required placeholder="Tu mensaje"
+            aria-describedby="message-hint" autocomplete="off"></textarea>
+          <button type="submit" class="primary" id="send" aria-label="Enviar" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+          </button>
+        </div>
+        <p class="hint" id="message-hint">Intro envía, Mayús+Intro añade una línea. No compartas datos de pago por el chat.</p>
+      </form>
+    </div>
 
-  <section class="examples" aria-labelledby="examples-title">
-    <h2 id="examples-title">Ejemplos</h2>
-    <button type="button" lang="es" data-example="¿Cuánto cuesta el parking y tenéis cargador para coche eléctrico?">ES · Parking y cargador</button>
-    <button type="button" lang="en" data-example="What time is breakfast served, and is it included in the room rate?">EN · Breakfast hours</button>
-    <button type="button" lang="gl" data-example="Ola! Podo levar o meu can ao hotel? Canto custa?">GL · Mascotas</button>
-  </section>
-
-  <form id="chat-form" novalidate>
-    <label for="message">Tu mensaje</label>
-    <textarea id="message" name="message" rows="2" maxlength="1000" required
-      aria-describedby="message-hint" autocomplete="off"></textarea>
-    <button type="submit" class="primary" id="send">Enviar</button>
-    <p class="hint" id="message-hint">Intro envía, Mayús+Intro añade una línea. No compartas datos de pago por el chat.</p>
-  </form>
-
-  <details class="trace" id="trace-panel">
-    <summary>Modo demo (traza)</summary>
-    <p id="trace-empty">Aún no hay turnos. Aquí verás, por turno, las herramientas llamadas con sus argumentos, la latencia, los tokens y el coste.</p>
-    <div id="trace-turns"></div>
-  </details>
+    <aside class="trace" id="trace-panel" aria-labelledby="trace-title" hidden>
+      <div class="trace-head">
+        <h2 id="trace-title">Modo demo (traza)</h2>
+        <button type="button" id="trace-close" aria-label="Cerrar la traza">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <p id="trace-empty">Aún no hay turnos. Aquí verás, por turno, las herramientas llamadas con sus argumentos, la latencia, los tokens y el coste.</p>
+      <div id="trace-turns"></div>
+    </aside>
+  </div>
 </div>
 
 <script>
@@ -155,15 +315,23 @@
   const sendButton = $("send");
   const messages = $("messages");
   const typing = $("typing");
+  const welcome = $("welcome");
   const banner = $("handoff-banner");
   const traceTurns = $("trace-turns");
   const traceEmpty = $("trace-empty");
+  const tracePanel = $("trace-panel");
+  const traceToggle = $("trace-toggle");
+  const scrollEnd = $("scroll-end");
+  const newConversation = $("new-conversation");
   const exampleButtons = Array.from(document.querySelectorAll("[data-example]"));
+  const NEAR_END_PX = 150;  // Within this distance of the end, new messages keep scrolling the list.
+  const narrow = window.matchMedia("(max-width: 60rem)");
   const CITATION = /\s*\[(?:fuente|fonte|source):[^\]]*\]/gi;
 
   let conversationId = null;
   let busy = false;
   let chipCount = 0;
+  let following = true;  // false while the guest reads older messages
 
   function el(tag, attrs, text) {
     const node = document.createElement(tag);
@@ -172,46 +340,140 @@
     return node;
   }
 
-  function scrollDown() { messages.scrollTop = messages.scrollHeight; }
+  function scrollDown() {
+    messages.scrollTop = messages.scrollHeight;
+    updateFollowing();
+  }
+
+  function updateFollowing() {
+    following = messages.scrollHeight - messages.scrollTop - messages.clientHeight <= NEAR_END_PX;
+    scrollEnd.hidden = following;
+  }
+
+  // New content: keep the end in view, or offer the button if the guest has scrolled up.
+  function keepEndInView() {
+    if (following) scrollDown();
+    else updateFollowing();
+  }
+
+  function setTraceOpen(open, moveFocus) {
+    tracePanel.hidden = !open;
+    traceToggle.setAttribute("aria-expanded", String(open));
+    updateInert();
+    if (moveFocus) (open ? $("trace-close") : traceToggle).focus();
+  }
+
+  // On small screens the panel covers the app, so what is behind must not take the focus.
+  function updateInert() {
+    const covered = narrow.matches && !tracePanel.hidden;
+    $("app-header").inert = covered;
+    $("chat").inert = covered;
+  }
+
+  function docIcon() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    const path = document.createElementNS(ns, "path");
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    path.setAttribute("d", "M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6");
+    svg.append(path);
+    return svg;
+  }
+
+  function addBold(node, text) {
+    // Odd pieces are what was between ** and **.
+    text.split(/\*\*(?=\S)(.+?)(?<=\S)\*\*/).forEach((piece, i) => {
+      if (piece) node.append(i % 2 ? el("strong", {}, piece) : document.createTextNode(piece));
+    });
+  }
+
+  // The little Markdown the prompt allows (short lists and bold), built as nodes: any HTML in a
+  // reply stays text.
+  function addFormatted(parent, text) {
+    let list = null;
+    let paragraph = null;
+    for (const line of text.split(/\r?\n/)) {
+      const item = line.match(/^\s*(?:[-*•]|(\d{1,2})\.)\s+(.*)$/);
+      if (item) {
+        const tag = item[1] ? "ol" : "ul";
+        if (!list || list.localName !== tag) {
+          list = el(tag, item[1] && item[1] !== "1" ? { start: item[1] } : {});
+          parent.append(list);
+        }
+        const entry = el("li");
+        addBold(entry, item[2]);
+        list.append(entry);
+        paragraph = null;
+      } else if (!line.trim()) {
+        paragraph = null;
+      } else {
+        if (paragraph) {
+          paragraph.append("\n");
+        } else {
+          paragraph = el("p");
+          parent.append(paragraph);
+        }
+        addBold(paragraph, line);
+        list = null;
+      }
+    }
+  }
 
   function addBubble(kind, who, text, lang) {
-    const empty = $("empty");
-    if (empty) empty.remove();
+    welcome.hidden = true;
+    const line = el("div", { class: "row " + kind });
     const bubble = el("div", { class: "bubble " + kind });
     if (lang) bubble.setAttribute("lang", lang);
-    bubble.append(el("span", { class: "who" }, who), document.createTextNode(text));
-    messages.append(bubble);
-    scrollDown();
+    if (kind === "assistant") {
+      line.append(typing.querySelector(".avatar").cloneNode(true));
+      addFormatted(bubble, text);
+    } else {
+      bubble.textContent = text;
+    }
+    line.append(el("span", { class: "visually-hidden" }, who + ":"), bubble);
+    typing.before(line);
     return bubble;
   }
 
   function addCitations(bubble, citations) {
     if (!citations || citations.length === 0) return;
     const chips = el("div", { class: "chips", role: "group", "aria-label": "Fuentes" });
-    const panels = [];
+    const sources = [];
+    const seen = {};
     for (const citation of citations) {
       chipCount += 1;
+      // The title is the document's: number the fragments of one document after the first.
+      seen[citation.title] = (seen[citation.title] || 0) + 1;
+      const nth = seen[citation.title] > 1 ? " (" + seen[citation.title] + ")" : "";
       const panelId = "snippet-" + chipCount;
       const chip = el("button", {
         type: "button", class: "citation-chip", "aria-expanded": "false", "aria-controls": panelId,
         title: citation.chunk_id,
-      }, citation.title);
+      });
+      chip.append(docIcon(), citation.title + nth);
       const panel = el("div", { class: "snippet", id: panelId, hidden: "" });
-      panel.append(el("strong", {}, citation.chunk_id), document.createTextNode(citation.snippet));
+      panel.append(el("code", {}, citation.chunk_id), citation.snippet);
       chip.addEventListener("click", () => {
-        const open = chip.getAttribute("aria-expanded") === "true";
-        chip.setAttribute("aria-expanded", String(!open));
-        panel.hidden = open;
+        const opening = panel.hidden;
+        for (const source of sources) {
+          const open = opening && source.panel === panel;
+          source.panel.hidden = !open;
+          source.chip.setAttribute("aria-expanded", String(open));
+        }
+        if (opening) panel.scrollIntoView({ block: "nearest" });
+        updateFollowing();
       });
       chips.append(chip);
-      panels.push(panel);
+      sources.push({ chip: chip, panel: panel });
     }
-    bubble.append(chips, ...panels);
+    bubble.append(chips, ...sources.map((source) => source.panel));
   }
 
   function showHandoff(handoff) {
     if (!handoff || !handoff.created) return;
-    banner.textContent = "Caso derivado a recepción: " + handoff.ticket_id;
+    $("handoff-ticket").textContent = handoff.ticket_id;
     banner.hidden = false;
   }
 
@@ -219,35 +481,63 @@
     list.append(el("dt", {}, label), el("dd", {}, value));
   }
 
+  function formatLatency(ms) {
+    if (ms < 1000) return ms + " ms";
+    return (ms / 1000).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " s";
+  }
+
+  function toolNode(call) {
+    const node = el("div", { class: "tool" });
+    const head = el("div", { class: "tool-head" });
+    head.append(
+      el("code", {}, call.name),
+      el("span", { class: call.is_error ? "status failed" : "status" },
+        call.is_error ? "error " + (call.error_code || "") : "correcta"),
+      el("span", {}, formatLatency(call.latency_ms)));
+    node.append(head, el("pre", {}, JSON.stringify(call.input, null, 2)));
+    return node;
+  }
+
+  // What anyone can read goes first; names and ids for developers stay folded.
   function addTrace(body) {
     traceEmpty.hidden = true;
-    const box = el("section", { class: "turn-trace", "aria-label": "Turno " + body.turn });
-    box.append(el("h3", {}, "Turno " + body.turn + " · idioma " + body.language));
+    for (const older of traceTurns.children) older.open = false;
+    const box = el("details", { class: "turn-trace", open: "" });
+    const content = el("div", { class: "turn-body" });
+    box.append(el("summary", {}, "Turno " + body.turn + " · idioma " + body.language), content);
+    traceTurns.prepend(box);
+    tracePanel.scrollTop = 0;
     const debug = body.debug;
     if (!debug) {
-      box.append(el("p", {}, "Traza desactivada en el servidor (DEBUG_TRACE=false)."));
-      traceTurns.prepend(box);
+      content.append(el("p", {}, "Traza desactivada en el servidor (DEBUG_TRACE=false)."));
       return;
     }
+    const figures = el("dl", { class: "figures" });
+    const figure = (label, value) => {
+      const group = el("div");
+      row(group, label, value);
+      figures.append(group);
+    };
+    figure("Tiempo de respuesta", formatLatency(debug.latency_ms));
+    figure("Tokens", (debug.tokens_in + debug.tokens_out).toLocaleString("es"));
+    figure("Coste", debug.cost_usd === null ? "sin precio" : "$" + debug.cost_usd.toFixed(6));
+
+    const tools = debug.tools || [];
+    content.append(figures, el("h3", {}, "Herramientas"));
+    if (tools.length) content.append(...tools.map(toolNode));
+    else content.append(el("p", {}, "Ha respondido sin usar herramientas."));
+
+    const technical = el("details", { class: "technical" });
     const list = el("dl");
     row(list, "trace_id", debug.trace_id);
     row(list, "prompt_version", debug.prompt_version);
     row(list, "context_status", debug.context_status);
-    row(list, "latency_ms", debug.latency_ms + " ms");
     row(list, "tokens_in", debug.tokens_in);
     row(list, "tokens_out", debug.tokens_out);
-    row(list, "cost_usd", debug.cost_usd === null ? "sin precio" : "$" + debug.cost_usd.toFixed(6));
-    row(list, "flags", debug.flags.length ? debug.flags.join(", ") : "ninguna");
-    row(list, "retrieval", debug.retrieval.map((r) => r.chunk_id + " (" + r.score + ")").join(", ") || "ninguno");
-    box.append(list);
-    const tools = debug.tools || [];
-    box.append(el("h3", {}, "tools: " + (tools.length ? tools.length + " llamada(s)" : "ninguna")));
-    for (const call of tools) {
-      const status = call.is_error ? "error " + (call.error_code || "") : "ok";
-      box.append(el("pre", {}, call.name + " · " + status + " · " + call.latency_ms + " ms\n" +
-        JSON.stringify(call.input, null, 2)));
-    }
-    traceTurns.prepend(box);
+    row(list, "flags", debug.flags.join(", ") || "ninguna");
+    row(list, "retrieval", debug.retrieval.map((r) => r.chunk_id + " (" + r.score + ")").join("\n") || "ninguno");
+    technical.append(el("summary", {}, "Detalles técnicos"), list);
+    content.append(technical);
   }
 
   function errorText(status, body) {
@@ -259,10 +549,18 @@
     return "No se pudo contactar con el asistente (HTTP " + status + ").";
   }
 
+  // One line at first; the CSS max-height stops it at six.
+  function fitField() {
+    field.style.height = "auto";
+    field.style.height = field.scrollHeight + "px";
+    sendButton.disabled = busy || !field.value.trim();
+  }
+
   function setBusy(value) {
     busy = value;
     typing.hidden = !value;
-    sendButton.disabled = value;
+    fitField();
+    newConversation.disabled = value;  // or the pending reply would land in the new conversation
     for (const button of exampleButtons) button.disabled = value;
   }
 
@@ -272,6 +570,7 @@
     addBubble("guest", "Tú", message, langHint);
     field.value = "";
     setBusy(true);
+    scrollDown();
     const payload = { message: message };
     if (conversationId) payload.conversation_id = conversationId;
     if (langHint) payload.client_lang_hint = langHint;
@@ -296,8 +595,10 @@
       addBubble("error", "Aviso", "No se pudo contactar con el asistente. Comprueba que el servicio está en marcha.");
     } finally {
       setBusy(false);
-      scrollDown();
-      field.focus();
+      keepEndInView();
+      // Do not take the focus from someone reading the trace or a citation.
+      const active = document.activeElement;
+      if (!active || active === document.body || active.disabled || welcome.contains(active)) field.focus();
     }
   }
 
@@ -305,6 +606,7 @@
     event.preventDefault();
     send(field.value);
   });
+  field.addEventListener("input", fitField);
   field.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
@@ -314,18 +616,36 @@
   for (const button of exampleButtons) {
     button.addEventListener("click", () => send(button.dataset.example, button.lang));
   }
-  $("new-conversation").addEventListener("click", () => {
+  newConversation.addEventListener("click", () => {
     conversationId = null;
-    messages.replaceChildren(el("p", { class: "empty", id: "empty" }, "Nueva conversación. ¿En qué puedo ayudarte?"));
+    messages.replaceChildren(welcome, typing);
+    welcome.hidden = false;
     traceTurns.replaceChildren();
     traceEmpty.hidden = false;
     banner.hidden = true;
+    scrollDown();
     field.focus();
   });
 
+  messages.addEventListener("scroll", updateFollowing, { passive: true });
+  // The list shrinks when the input grows, the banner shows or a phone keyboard opens.
+  new ResizeObserver(keepEndInView).observe(messages);
+  scrollEnd.addEventListener("click", () => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    messages.focus({ preventScroll: true });
+    messages.scrollTo({ top: messages.scrollHeight, behavior: still ? "auto" : "smooth" });
+  });
+
+  traceToggle.addEventListener("click", () => setTraceOpen(tracePanel.hidden, true));
+  $("trace-close").addEventListener("click", () => setTraceOpen(false, true));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !tracePanel.hidden) setTraceOpen(false, true);
+  });
+  narrow.addEventListener("change", updateInert);
+
   // ?q=... sends a first message on load (demo links and screenshots); ?trace=1 opens the panel.
   const params = new URLSearchParams(window.location.search);
-  if (params.get("trace") === "1") $("trace-panel").open = true;
+  if (params.get("trace") === "1") setTraceOpen(true, false);
   if (params.get("q")) send(params.get("q"), params.get("lang") || undefined);
 })();
 </script>

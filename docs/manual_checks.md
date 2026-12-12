@@ -6,7 +6,8 @@
 
 - Chrome 2026-12-10: comprobada con un servidor de ensayo (índice con embeddings falsos y LLM guionizado, sin AWS): botones de ejemplo, envío con Intro, indicador de escritura, chip de cita que despliega el fragmento, banner `HO-000123` tras una queja, panel "Modo demo (traza)" con la herramienta y sus argumentos, sin errores en la consola.
 - Móvil (390 px, Chrome headless dentro de un iframe de 390 px): sin desplazamiento horizontal; el formulario pasa a una columna.
-- Firefox: pendiente. No está instalado en el equipo de desarrollo; lo comprueba César con la misma lista.
+- Rediseño (Q-040) 2026-12-12: comprobado en Chrome headless a 1280x800 y 390x844 con un servidor de ensayo (servicio guionizado, sin AWS ni coste): con 8 turnos la página no crece y la entrada no se mueve, "Ir al final", entrada de 1 a 6 líneas, listas y negrita, HTML de una respuesta como texto, citas, banner, traza, Escape y sin errores en la consola.
+- Firefox: pendiente, también para el rediseño. No está instalado en el equipo de desarrollo; lo comprueba César con la misma lista.
 
 Capturas (respuesta del LLM guionizado, no del modelo real): `docs/img/demo_web_escritorio.png` y `docs/img/demo_web_movil.png`.
 
@@ -18,7 +19,7 @@ make demo   # levanta el stack y el agente; abre http://localhost:8000/
 
 `/?q=texto` envía un primer mensaje al cargar (enlaces de demo y capturas) y `/?trace=1` abre el panel de traza. El panel solo muestra datos con `DEBUG_TRACE=true`.
 
-Lista para cada navegador: los tres botones de ejemplo responden en su idioma; una cita se despliega y se pliega con el teclado (Tab e Intro); una queja muestra el banner con el número de caso; el panel de traza lista herramientas, argumentos, latencia, tokens y coste; a 390 px de ancho no hay desplazamiento horizontal.
+Lista para cada navegador: los tres botones de ejemplo responden en su idioma; una cita se despliega y se pliega con el teclado (Tab e Intro); una queja muestra el banner con el número de caso; el panel de traza lista herramientas, argumentos, latencia, tokens y coste; a 390 px de ancho no hay desplazamiento horizontal; con una conversación larga solo se desplazan los mensajes y la entrada de texto no se mueve; al subir a leer aparece "Ir al final"; la traza se abre desde la cabecera y se cierra con Escape.
 
 ### Prueba live de T6.3 (la ejecuta César)
 

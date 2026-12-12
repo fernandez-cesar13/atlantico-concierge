@@ -14,7 +14,7 @@ Video (2 minutes): pending recording; the script is in [`docs/demo_video_script.
 
 ![Demo page: a conversation with citations and the trace panel](docs/img/demo_web_escritorio.png)
 
-The demo page (`http://localhost:8000/` after `make demo`) shows the answer, its citations (click one to see the fragment it comes from), the handoff banner and, in trace mode (`?trace=1`), the tools the agent called and with which arguments. A mobile view is in [`docs/img/demo_web_movil.png`](docs/img/demo_web_movil.png).
+The demo page (`http://localhost:8000/` after `make demo`) shows the answer, its citations (click one to see the fragment it comes from), the handoff banner and, in the trace panel (the "Traza" button or `?trace=1`), the response time, the cost, the tools the agent called and with which arguments. A mobile view is in [`docs/img/demo_web_movil.png`](docs/img/demo_web_movil.png).
 
 ## Quick start
 
