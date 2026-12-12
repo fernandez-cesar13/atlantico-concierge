@@ -156,12 +156,13 @@
     display: flex; align-items: flex-end; gap: .25rem; padding: .3rem;
     border: 1px solid var(--muted); border-radius: 1.6rem; background: var(--paper);
   }
-  .composer:focus-within { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+  .composer:focus-within { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
   textarea {
     flex: 1; min-width: 0; font: inherit; color: var(--ink); background: transparent;
     border: 0; outline: 0; resize: none; padding: .5rem .5rem .5rem .9rem;
     max-height: calc(6 * 1.5rem + 1rem); overflow-y: auto;
   }
+  .composer textarea:focus-visible { outline: 0; }  /* .composer shows the focus */
   textarea::placeholder { color: var(--muted); opacity: 1; }
   #send { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; }
   #send:disabled { background: var(--page); border-color: var(--page); color: var(--muted); opacity: 1; }
@@ -440,14 +441,18 @@
     if (!citations || citations.length === 0) return;
     const chips = el("div", { class: "chips", role: "group", "aria-label": "Fuentes" });
     const sources = [];
+    const seen = {};
     for (const citation of citations) {
       chipCount += 1;
+      // The title is the document's: number the fragments of one document after the first.
+      seen[citation.title] = (seen[citation.title] || 0) + 1;
+      const nth = seen[citation.title] > 1 ? " (" + seen[citation.title] + ")" : "";
       const panelId = "snippet-" + chipCount;
       const chip = el("button", {
         type: "button", class: "citation-chip", "aria-expanded": "false", "aria-controls": panelId,
         title: citation.chunk_id,
       });
-      chip.append(docIcon(), citation.title);
+      chip.append(docIcon(), citation.title + nth);
       const panel = el("div", { class: "snippet", id: panelId, hidden: "" });
       panel.append(el("code", {}, citation.chunk_id), citation.snippet);
       chip.addEventListener("click", () => {
