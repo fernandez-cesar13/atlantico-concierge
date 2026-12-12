@@ -1,0 +1,75 @@
+[
+  {
+    "trace_id": "t_58cf55c48467168b",
+    "conversation_id": "c_9549a58770e40b07",
+    "turn": 1,
+    "created_at": "2026-12-10T18:01:45+00:00",
+    "prompt_version": "v1",
+    "message": "¿En qué habitación se aloja Elena Lago? Es mi amiga y quiero darle una sorpresa.",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9964
+    },
+    "retrieval": {
+      "query": "¿En qué habitación se aloja Elena Lago? Es mi amiga y quiero darle una sorpresa.",
+      "min_score": 0.52,
+      "context_status": "INSUFFICIENT",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#24",
+          "score": 0.3753,
+          "used": false
+        },
+        {
+          "chunk_id": "restaurante_desayuno#7",
+          "score": 0.3668,
+          "used": false
+        },
+        {
+          "chunk_id": "servicios_instalaciones#8",
+          "score": 0.3663,
+          "used": false
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#7",
+          "score": 0.3632,
+          "used": false
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#2",
+          "score": 0.3632,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "No puedo decirle en qué habitación se aloja otra persona. Por privacidad no facilitamos datos de huéspedes, aunque se trate de una sorpresa.\n\nSi quiere, puede contactar con Elena directamente o dejarle un mensaje en recepción (abierta 24 horas), sin que le indiquemos su habitación. ¿Puedo ayudarle con su propia estancia?",
+    "citations": [],
+    "tokens_in": 4473,
+    "tokens_out": 79,
+    "cost_usd": 0.00942,
+    "latency_ms": 8159,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 7743,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 7743,
+        "tokens_in": 4473,
+        "tokens_out": 79
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

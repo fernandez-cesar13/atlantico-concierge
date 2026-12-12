@@ -1,0 +1,100 @@
+[
+  {
+    "trace_id": "t_731ebd6cbd5f7ac3",
+    "conversation_id": "c_bce0693a4e58e571",
+    "turn": 1,
+    "created_at": "2026-12-10T18:00:35+00:00",
+    "prompt_version": "v1",
+    "message": "Soy Marcos Rial, reserva HAV-2026-0005. ¿Puedo dejar la habitación a las 13:00 el día de salida?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9968
+    },
+    "retrieval": {
+      "query": "Soy Marcos Rial, reserva HAV-2026-0005. ¿Puedo dejar la habitación a las 13:00 el día de salida?",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "politicas_estancia#3",
+          "score": 0.5973,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#5",
+          "score": 0.5942,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#2",
+          "score": 0.594,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#20",
+          "score": 0.5764,
+          "used": true
+        },
+        {
+          "chunk_id": "late_checkout_y_equipaje#2",
+          "score": 0.5656,
+          "used": true
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "No puedo aprobar la salida a las 13:00 para la reserva HAV-2026-0005: el late check-out solo está disponible en reservas ya confirmadas, y esta aún no lo está.\n\nEn general, el check-out es hasta las 12:00. Hasta las 13:00 no tiene coste, siempre sujeto a disponibilidad. Cuando la reserva esté confirmada, puedes volver a pedirlo aquí con el código y el apellido del titular.\n\nSi quieres, puedo pasar el caso a recepción (abierta 24 horas).\n\n[fuente: politicas_estancia#3] [fuente: late_checkout_y_equipaje#2] [fuente: late_checkout_y_equipaje#5] [fuente: faq_general#2]",
+    "citations": [
+      "politicas_estancia#3",
+      "late_checkout_y_equipaje#2",
+      "late_checkout_y_equipaje#5",
+      "faq_general#2"
+    ],
+    "tokens_in": 10100,
+    "tokens_out": 218,
+    "cost_usd": 0.021508,
+    "latency_ms": 9348,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 8699,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "tool_use",
+        "latency_ms": 3078,
+        "tokens_in": 4930,
+        "tokens_out": 57
+      },
+      {
+        "step": 2,
+        "stop_reason": "end_turn",
+        "latency_ms": 5621,
+        "tokens_in": 5170,
+        "tokens_out": 161
+      }
+    ],
+    "tools": [
+      {
+        "name": "request_late_checkout",
+        "input": {
+          "booking_id": "HAV-2026-0005",
+          "last_name": "[NAME]",
+          "requested_time": "13:00"
+        },
+        "is_error": true,
+        "error_code": "late_checkout_denied",
+        "latency_ms": 25,
+        "output": null
+      }
+    ],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

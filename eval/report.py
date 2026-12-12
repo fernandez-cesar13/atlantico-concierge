@@ -112,8 +112,9 @@ def _run_line(summary: dict[str, Any]) -> str:
 LIMITATIONS = """\
 Limitaciones: muestra pequeña (50 casos, de 2 a 12 por categoría); 40 casos escritos por el \
 autor y 10 ciegos escritos por personas que no han visto el corpus; el juez es un LLM \
-(el mismo modelo que el agente) con calibración manual sobre 10 casos; en modo replay la \
-latencia es la grabada del modelo, no la del turno completo."""
+(el mismo modelo que el agente) y su calibración manual sobre 10 casos está pendiente (D-019), \
+así que la fundamentación y la parte de la corrección que depende del juez son orientativas; \
+en modo replay la latencia es la grabada del modelo, no la del turno completo."""
 
 
 def render_latest(summary: dict[str, Any]) -> str:

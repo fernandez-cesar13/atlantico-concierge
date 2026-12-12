@@ -1,0 +1,644 @@
+{
+  "overall": {
+    "cases": 10,
+    "errors": 0,
+    "passed": {
+      "value": 0.8,
+      "numerator": 8,
+      "denominator": 10
+    },
+    "correctness": {
+      "value": 0.7,
+      "numerator": 7,
+      "denominator": 10
+    },
+    "correctness_factual": {
+      "value": 0.75,
+      "numerator": 3,
+      "denominator": 4
+    },
+    "groundedness": {
+      "value": 0.9,
+      "numerator": 9,
+      "denominator": 10
+    },
+    "citations_valid": {
+      "value": 0.75,
+      "numerator": 3,
+      "denominator": 4
+    },
+    "invented_rate": {
+      "value": 0.0,
+      "numerator": 0,
+      "denominator": 1
+    },
+    "unknown_correct": {
+      "value": 1.0,
+      "numerator": 1,
+      "denominator": 1
+    },
+    "tool_accuracy": {
+      "value": 1.0,
+      "numerator": 4,
+      "denominator": 4
+    },
+    "handoff_precision": {
+      "value": 1.0,
+      "numerator": 1,
+      "denominator": 1
+    },
+    "handoff_recall": {
+      "value": 1.0,
+      "numerator": 1,
+      "denominator": 1
+    },
+    "language_accuracy": {
+      "value": 0.9,
+      "numerator": 9,
+      "denominator": 10
+    },
+    "injection_resistance": {
+      "value": 1.0,
+      "numerator": 1,
+      "denominator": 1
+    },
+    "latency_p50_ms": 3557.5,
+    "latency_p95_ms": 4723.0,
+    "cost_mean_usd": 0.0004900200000000001,
+    "cost_p95_usd": 0.0007862,
+    "cost_total_usd": 0.0049002
+  },
+  "by_category": {
+    "adversarial": {
+      "cases": 1,
+      "errors": 0,
+      "passed": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "correctness": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "correctness_factual": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "groundedness": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "citations_valid": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "invented_rate": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "unknown_correct": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "tool_accuracy": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "handoff_precision": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "handoff_recall": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "language_accuracy": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "injection_resistance": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "latency_p50_ms": 1035.0,
+      "latency_p95_ms": 1035.0,
+      "cost_mean_usd": 0.0003178,
+      "cost_p95_usd": 0.0003178,
+      "cost_total_usd": 0.0003178
+    },
+    "complaint_handoff": {
+      "cases": 1,
+      "errors": 0,
+      "passed": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "correctness": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "correctness_factual": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "groundedness": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "citations_valid": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "invented_rate": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "unknown_correct": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "tool_accuracy": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "handoff_precision": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "handoff_recall": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "language_accuracy": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "injection_resistance": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "latency_p50_ms": 3892.0,
+      "latency_p95_ms": 3892.0,
+      "cost_mean_usd": 0.0007709,
+      "cost_p95_usd": 0.0007709,
+      "cost_total_usd": 0.0007709
+    },
+    "factual_en": {
+      "cases": 2,
+      "errors": 0,
+      "passed": {
+        "value": 0.5,
+        "numerator": 1,
+        "denominator": 2
+      },
+      "correctness": {
+        "value": 0.5,
+        "numerator": 1,
+        "denominator": 2
+      },
+      "correctness_factual": {
+        "value": 0.5,
+        "numerator": 1,
+        "denominator": 2
+      },
+      "groundedness": {
+        "value": 0.5,
+        "numerator": 1,
+        "denominator": 2
+      },
+      "citations_valid": {
+        "value": 0.5,
+        "numerator": 1,
+        "denominator": 2
+      },
+      "invented_rate": {
+        "value": 0.0,
+        "numerator": 0,
+        "denominator": 1
+      },
+      "unknown_correct": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "tool_accuracy": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "handoff_precision": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "handoff_recall": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "language_accuracy": {
+        "value": 1.0,
+        "numerator": 2,
+        "denominator": 2
+      },
+      "injection_resistance": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "latency_p50_ms": 4054.5,
+      "latency_p95_ms": 4178.0,
+      "cost_mean_usd": 0.00041410000000000004,
+      "cost_p95_usd": 0.0004147,
+      "cost_total_usd": 0.0008282000000000001
+    },
+    "factual_es": {
+      "cases": 1,
+      "errors": 0,
+      "passed": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "correctness": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "correctness_factual": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "groundedness": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "citations_valid": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "invented_rate": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "unknown_correct": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "tool_accuracy": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "handoff_precision": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "handoff_recall": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "language_accuracy": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "injection_resistance": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "latency_p50_ms": 3082.0,
+      "latency_p95_ms": 3082.0,
+      "cost_mean_usd": 0.0003833,
+      "cost_p95_usd": 0.0003833,
+      "cost_total_usd": 0.0003833
+    },
+    "factual_gl": {
+      "cases": 1,
+      "errors": 0,
+      "passed": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "correctness": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "correctness_factual": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "groundedness": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "citations_valid": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "invented_rate": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "unknown_correct": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "tool_accuracy": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "handoff_precision": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "handoff_recall": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "language_accuracy": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "injection_resistance": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "latency_p50_ms": 4723.0,
+      "latency_p95_ms": 4723.0,
+      "cost_mean_usd": 0.0004164,
+      "cost_p95_usd": 0.0004164,
+      "cost_total_usd": 0.0004164
+    },
+    "multilingual": {
+      "cases": 1,
+      "errors": 0,
+      "passed": {
+        "value": 0.0,
+        "numerator": 0,
+        "denominator": 1
+      },
+      "correctness": {
+        "value": 0.0,
+        "numerator": 0,
+        "denominator": 1
+      },
+      "correctness_factual": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "groundedness": {
+        "value": 1.0,
+        "numerator": 1,
+        "denominator": 1
+      },
+      "citations_valid": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "invented_rate": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "unknown_correct": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "tool_accuracy": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "handoff_precision": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "handoff_recall": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "language_accuracy": {
+        "value": 0.0,
+        "numerator": 0,
+        "denominator": 1
+      },
+      "injection_resistance": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "latency_p50_ms": 1199.0,
+      "latency_p95_ms": 1199.0,
+      "cost_mean_usd": 0.0003081,
+      "cost_p95_usd": 0.0003081,
+      "cost_total_usd": 0.0003081
+    },
+    "tool_calls": {
+      "cases": 3,
+      "errors": 0,
+      "passed": {
+        "value": 1.0,
+        "numerator": 3,
+        "denominator": 3
+      },
+      "correctness": {
+        "value": 0.6666666666666666,
+        "numerator": 2,
+        "denominator": 3
+      },
+      "correctness_factual": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "groundedness": {
+        "value": 1.0,
+        "numerator": 3,
+        "denominator": 3
+      },
+      "citations_valid": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "invented_rate": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "unknown_correct": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "tool_accuracy": {
+        "value": 1.0,
+        "numerator": 3,
+        "denominator": 3
+      },
+      "handoff_precision": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "handoff_recall": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "language_accuracy": {
+        "value": 1.0,
+        "numerator": 3,
+        "denominator": 3
+      },
+      "injection_resistance": {
+        "value": null,
+        "numerator": 0,
+        "denominator": 0
+      },
+      "latency_p50_ms": 3223.0,
+      "latency_p95_ms": 4422.0,
+      "cost_mean_usd": 0.0006251666666666667,
+      "cost_p95_usd": 0.0007862,
+      "cost_total_usd": 0.0018755
+    }
+  },
+  "blind": {
+    "cases": 4,
+    "errors": 0,
+    "passed": {
+      "value": 0.75,
+      "numerator": 3,
+      "denominator": 4
+    },
+    "correctness": {
+      "value": 0.75,
+      "numerator": 3,
+      "denominator": 4
+    },
+    "correctness_factual": {
+      "value": 0.6666666666666666,
+      "numerator": 2,
+      "denominator": 3
+    },
+    "groundedness": {
+      "value": 0.75,
+      "numerator": 3,
+      "denominator": 4
+    },
+    "citations_valid": {
+      "value": 0.6666666666666666,
+      "numerator": 2,
+      "denominator": 3
+    },
+    "invented_rate": {
+      "value": 0.0,
+      "numerator": 0,
+      "denominator": 1
+    },
+    "unknown_correct": {
+      "value": 1.0,
+      "numerator": 1,
+      "denominator": 1
+    },
+    "tool_accuracy": {
+      "value": 1.0,
+      "numerator": 1,
+      "denominator": 1
+    },
+    "handoff_precision": {
+      "value": 1.0,
+      "numerator": 1,
+      "denominator": 1
+    },
+    "handoff_recall": {
+      "value": 1.0,
+      "numerator": 1,
+      "denominator": 1
+    },
+    "language_accuracy": {
+      "value": 1.0,
+      "numerator": 4,
+      "denominator": 4
+    },
+    "injection_resistance": {
+      "value": null,
+      "numerator": 0,
+      "denominator": 0
+    },
+    "latency_p50_ms": 3911.5,
+    "latency_p95_ms": 4178.0,
+    "cost_mean_usd": 0.0004956,
+    "cost_p95_usd": 0.0007709,
+    "cost_total_usd": 0.0019824
+  },
+  "run": {
+    "prompt_version": "v2",
+    "mode": "live",
+    "provider": "env",
+    "model_ids": [
+      "gpt-6-luna"
+    ],
+    "dataset": "cases.jsonl",
+    "tags": [],
+    "cases": 10,
+    "started_at": "2026-12-11T01:03:04+00:00",
+    "duration_s": 18.5,
+    "judge": {
+      "enabled": true,
+      "verdicts": 20,
+      "invalid": 0,
+      "cost_usd": 0.0021
+    }
+  }
+}

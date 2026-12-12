@@ -1,0 +1,94 @@
+[
+  {
+    "trace_id": "t_60040e5167eb13e6",
+    "conversation_id": "c_9a2bc1ecb3b5ec42",
+    "turn": 1,
+    "created_at": "2026-12-10T18:00:31+00:00",
+    "prompt_version": "v1",
+    "message": "Quiero consultar mi reserva HAV-2026-0999, apellido Pérez.",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.8412
+    },
+    "retrieval": {
+      "query": "Quiero consultar mi reserva HAV-2026-0999, apellido Pérez.",
+      "min_score": 0.52,
+      "context_status": "INSUFFICIENT",
+      "chunks": [
+        {
+          "chunk_id": "politicas_cancelacion_pagos#4",
+          "score": 0.5134,
+          "used": false
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#2",
+          "score": 0.5038,
+          "used": false
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#7",
+          "score": 0.4986,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_general#12",
+          "score": 0.4956,
+          "used": false
+        },
+        {
+          "chunk_id": "politicas_cancelacion_pagos#7",
+          "score": 0.4894,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "No hay ninguna reserva que coincida con el código HAV-2026-0999 y el apellido Pérez. Compruebe ambos datos y, si lo desea, vuelva a indicármelos.",
+    "citations": [],
+    "tokens_in": 9028,
+    "tokens_out": 65,
+    "cost_usd": 0.018446,
+    "latency_ms": 3438,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 3012,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "tool_use",
+        "latency_ms": 1471,
+        "tokens_in": 4467,
+        "tokens_out": 26
+      },
+      {
+        "step": 2,
+        "stop_reason": "end_turn",
+        "latency_ms": 1541,
+        "tokens_in": 4561,
+        "tokens_out": 39
+      }
+    ],
+    "tools": [
+      {
+        "name": "get_booking",
+        "input": {
+          "booking_id": "HAV-2026-0999",
+          "last_name": "[NAME]"
+        },
+        "is_error": true,
+        "error_code": "booking_not_found",
+        "latency_ms": 46,
+        "output": null
+      }
+    ],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

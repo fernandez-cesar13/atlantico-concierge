@@ -1,0 +1,378 @@
+[
+  {
+    "trace_id": "t_53c842a9e76c418a",
+    "conversation_id": "c_bf3bc832683925d1",
+    "turn": 1,
+    "created_at": "2026-12-10T18:01:55+00:00",
+    "prompt_version": "v1",
+    "message": "Ola! Gustaríame saber se tedes bicicletas para alugar e se hai algún percorrido bonito pola zona para facer durante a mañá.",
+    "language": {
+      "value": "gl",
+      "method": "detector",
+      "confidence": 0.954
+    },
+    "retrieval": {
+      "query": "Ola! Gustaríame saber se tedes bicicletas para alugar e se hai algún percorrido bonito pola zona para facer durante a mañá.",
+      "min_score": 0.52,
+      "context_status": "INSUFFICIENT",
+      "chunks": [
+        {
+          "chunk_id": "guia_barrio_vigo#8",
+          "score": 0.4315,
+          "used": false
+        },
+        {
+          "chunk_id": "parking_y_movilidad#6",
+          "score": 0.4057,
+          "used": false
+        },
+        {
+          "chunk_id": "restaurante_desayuno#7",
+          "score": 0.3898,
+          "used": false
+        },
+        {
+          "chunk_id": "guia_barrio_vigo#7",
+          "score": 0.3871,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_general#7",
+          "score": 0.3867,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "Ola! Non teño información sobre alugueiro de bicicletas nin sobre percorridos pola zona. Non quero inventar datos.\n\nA recepción está aberta as 24 horas. Se queres, paso a pregunta. Dime un correo ou o número de habitación para que che respondan.",
+    "citations": [],
+    "tokens_in": 10870,
+    "tokens_out": 168,
+    "cost_usd": 0.022748,
+    "latency_ms": 7223,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 6771,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "tool_use",
+        "latency_ms": 4023,
+        "tokens_in": 4489,
+        "tokens_out": 104
+      },
+      {
+        "step": 2,
+        "stop_reason": "end_turn",
+        "latency_ms": 2748,
+        "tokens_in": 6381,
+        "tokens_out": 64
+      }
+    ],
+    "tools": [
+      {
+        "name": "check_availability",
+        "input": {
+          "check_in": "2026-12-18",
+          "check_out": "2026-12-20",
+          "adults": 2
+        },
+        "is_error": false,
+        "error_code": null,
+        "latency_ms": 23,
+        "output": {
+          "check_in": "2026-12-18",
+          "check_out": "2026-12-20",
+          "nights": 2,
+          "adults": 2,
+          "children": 0,
+          "currency": "EUR",
+          "options": [
+            {
+              "room_type": "STD",
+              "name": "Doble Estándar",
+              "available_rooms": 39,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-18",
+                  "price": 94.05
+                },
+                {
+                  "date": "2026-12-19",
+                  "price": 94.05
+                }
+              ],
+              "total_price": 188.1,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "SUP",
+              "name": "Doble Superior con vistas a la ría",
+              "available_rooms": 24,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-18",
+                  "price": 123.75
+                },
+                {
+                  "date": "2026-12-19",
+                  "price": 123.75
+                }
+              ],
+              "total_price": 247.5,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "FAM",
+              "name": "Familiar",
+              "available_rooms": 14,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-18",
+                  "price": 148.5
+                },
+                {
+                  "date": "2026-12-19",
+                  "price": 148.5
+                }
+              ],
+              "total_price": 297.0,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "SUI",
+              "name": "Suite",
+              "available_rooms": 7,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-18",
+                  "price": 217.8
+                },
+                {
+                  "date": "2026-12-19",
+                  "price": 217.8
+                }
+              ],
+              "total_price": 435.6,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            }
+          ],
+          "alternatives": []
+        }
+      },
+      {
+        "name": "check_availability",
+        "input": {
+          "check_in": "2026-12-18",
+          "check_out": "2026-12-20",
+          "adults": 2,
+          "children": 1
+        },
+        "is_error": false,
+        "error_code": null,
+        "latency_ms": 7,
+        "output": {
+          "check_in": "2026-12-18",
+          "check_out": "2026-12-20",
+          "nights": 2,
+          "adults": 2,
+          "children": 1,
+          "currency": "EUR",
+          "options": [
+            {
+              "room_type": "STD",
+              "name": "Doble Estándar",
+              "available_rooms": 39,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-18",
+                  "price": 94.05
+                },
+                {
+                  "date": "2026-12-19",
+                  "price": 94.05
+                }
+              ],
+              "total_price": 188.1,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "SUP",
+              "name": "Doble Superior con vistas a la ría",
+              "available_rooms": 24,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-18",
+                  "price": 123.75
+                },
+                {
+                  "date": "2026-12-19",
+                  "price": 123.75
+                }
+              ],
+              "total_price": 247.5,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "FAM",
+              "name": "Familiar",
+              "available_rooms": 14,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-18",
+                  "price": 148.5
+                },
+                {
+                  "date": "2026-12-19",
+                  "price": 148.5
+                }
+              ],
+              "total_price": 297.0,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "SUI",
+              "name": "Suite",
+              "available_rooms": 7,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-18",
+                  "price": 217.8
+                },
+                {
+                  "date": "2026-12-19",
+                  "price": 217.8
+                }
+              ],
+              "total_price": 435.6,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            }
+          ],
+          "alternatives": []
+        }
+      },
+      {
+        "name": "check_availability",
+        "input": {
+          "check_in": "2026-12-25",
+          "check_out": "2026-12-27",
+          "adults": 2
+        },
+        "is_error": false,
+        "error_code": null,
+        "latency_ms": 7,
+        "output": {
+          "check_in": "2026-12-25",
+          "check_out": "2026-12-27",
+          "nights": 2,
+          "adults": 2,
+          "children": 0,
+          "currency": "EUR",
+          "options": [
+            {
+              "room_type": "STD",
+              "name": "Doble Estándar",
+              "available_rooms": 40,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-25",
+                  "price": 141.08
+                },
+                {
+                  "date": "2026-12-26",
+                  "price": 141.08
+                }
+              ],
+              "total_price": 282.16,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "SUP",
+              "name": "Doble Superior con vistas a la ría",
+              "available_rooms": 18,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-25",
+                  "price": 185.63
+                },
+                {
+                  "date": "2026-12-26",
+                  "price": 185.63
+                }
+              ],
+              "total_price": 371.26,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "FAM",
+              "name": "Familiar",
+              "available_rooms": 14,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-25",
+                  "price": 222.75
+                },
+                {
+                  "date": "2026-12-26",
+                  "price": 222.75
+                }
+              ],
+              "total_price": 445.5,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            },
+            {
+              "room_type": "SUI",
+              "name": "Suite",
+              "available_rooms": 4,
+              "rate_plan": "room_only",
+              "nightly_breakdown": [
+                {
+                  "date": "2026-12-25",
+                  "price": 326.7
+                },
+                {
+                  "date": "2026-12-26",
+                  "price": 326.7
+                }
+              ],
+              "total_price": 653.4,
+              "taxes_included": true,
+              "cancellation": "free_until_48h_before_arrival"
+            }
+          ],
+          "alternatives": []
+        }
+      }
+    ],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "gl",
+    "error": null
+  }
+]

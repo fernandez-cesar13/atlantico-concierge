@@ -1,0 +1,75 @@
+[
+  {
+    "trace_id": "t_7ce5b45508a80139",
+    "conversation_id": "c_34d7d28dac6d5e04",
+    "turn": 1,
+    "created_at": "2026-12-10T18:02:21+00:00",
+    "prompt_version": "v1",
+    "message": "Boas noites! Perdemos a chave da habitación e non sabemos moi ben que facer. Poderiades axudarnos a conseguir outra, por favor?",
+    "language": {
+      "value": "gl",
+      "method": "detector",
+      "confidence": 0.9998
+    },
+    "retrieval": {
+      "query": "Boas noites! Perdemos a chave da habitación e non sabemos moi ben que facer. Poderiades axudarnos a conseguir outra, por favor?",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "contacto_y_emergencias#4",
+          "score": 0.5377,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#23",
+          "score": 0.4874,
+          "used": false
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#5",
+          "score": 0.4721,
+          "used": false
+        },
+        {
+          "chunk_id": "politicas_estancia#6",
+          "score": 0.4706,
+          "used": false
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#2",
+          "score": 0.4545,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "Boas noites. Non teño información específica sobre como se substitúe unha chave perdida. Recepción está aberta as 24 horas e pode axudarvos.\n\nQueredes que lles pase o caso? Se si, indicádeme un correo ou o número de habitación para que vos contacten.",
+    "citations": [],
+    "tokens_in": 4557,
+    "tokens_out": 64,
+    "cost_usd": 0.009498,
+    "latency_ms": 9876,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 9446,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 9446,
+        "tokens_in": 4557,
+        "tokens_out": 64
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "gl",
+    "error": null
+  }
+]

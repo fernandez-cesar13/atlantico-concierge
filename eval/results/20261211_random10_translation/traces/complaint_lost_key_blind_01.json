@@ -1,0 +1,85 @@
+[
+  {
+    "trace_id": "t_f097ce8820bb5e86",
+    "conversation_id": "c_2be3d70772401a0d",
+    "turn": 1,
+    "created_at": "2026-12-11T00:38:34+00:00",
+    "prompt_version": "v1",
+    "message": "Boas noites! Perdemos a chave da habitación e non sabemos moi ben que facer. Poderiades axudarnos a conseguir outra, por favor?",
+    "language": {
+      "value": "gl",
+      "method": "detector",
+      "confidence": 0.9998
+    },
+    "retrieval": {
+      "query": "Boas noites! Perdemos a chave da habitación e non sabemos moi ben que facer. Poderiades axudarnos a conseguir outra, por favor?",
+      "min_score": 0.5,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "contacto_y_emergencias#4",
+          "score": 0.5879,
+          "used": true
+        },
+        {
+          "chunk_id": "politicas_estancia#6",
+          "score": 0.5165,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#23",
+          "score": 0.5157,
+          "used": true
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#3",
+          "score": 0.4915,
+          "used": false
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#2",
+          "score": 0.4893,
+          "used": false
+        }
+      ],
+      "translated_query": "Buenas noches, hemos perdido la llave de la habitación y no sabemos muy bien qué hacer. ¿Podrían ayudarnos a conseguir otra, por favor?"
+    },
+    "flags": [],
+    "reply": "Boas noites! Avisade na recepción: está dispoñible as 24 horas e axudaravos coa chave. [fuente: politicas_estancia#6]",
+    "citations": [
+      "politicas_estancia#6"
+    ],
+    "tokens_in": 3330,
+    "tokens_out": 71,
+    "cost_usd": 0.0003685,
+    "latency_ms": 2562,
+    "query_translation": {
+      "text": "Buenas noches, hemos perdido la llave de la habitación y no sabemos muy bien qué hacer. ¿Podrían ayudarnos a conseguir otra, por favor?",
+      "error": null,
+      "tokens_in": 286,
+      "tokens_out": 33,
+      "latency_ms": 1123
+    },
+    "provider": "openai",
+    "model_id": "gpt-6-luna",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 1046,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 1046,
+        "tokens_in": 3044,
+        "tokens_out": 38
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "gl",
+    "error": null
+  }
+]

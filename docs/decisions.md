@@ -149,12 +149,13 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 
 ## D-019 Calibración del juez LLM
 - Fecha: 2026-12-10 (pendiente de la revisión de César).
-- Contexto: la sección 10.2 pide que César revise a mano 10 casos, anote el acuerdo con el juez (Claude Haiku 5.5, D-011) y ajuste la rúbrica si el acuerdo baja del 80 %. Cada ejecución con juez escribe `calibration_sheet.csv` con 10 casos (uno por categoría y uno más, semilla 42).
+- Contexto: la sección 10.2 pide que César revise a mano 10 casos, anote el acuerdo con el juez (previsto Claude Haiku 5.5, D-011; sin Bedrock, el modelo del agente, D-020) y ajuste la rúbrica si el acuerdo baja del 80 %. Cada ejecución con juez escribe `calibration_sheet.csv` con 10 casos (uno por categoría y uno más, semilla 42).
 - Opciones consideradas: acuerdo exacto (misma puntuación 0, 1 o 2) frente a acuerdo en aprobado o suspenso; revisar solo la corrección frente a revisar corrección y fundamentación.
-- Decisión: acuerdo exacto, por separado para corrección y fundamentación, calculado con `uv run python -m eval.calibration <hoja>` sobre las filas que César puntúe. Resultado: **pendiente**. La primera ejecución real (T7.6) no se ha lanzado todavía, así que no hay hoja con veredictos reales que revisar.
+- Decisión: acuerdo exacto, por separado para corrección y fundamentación, calculado con `uv run python -m eval.calibration <hoja>` sobre las filas que César puntúe. Resultado: **pendiente**.
+  - Estado (2026-12-11): la ejecución completa publicada (`eval/results/20261210T175719Z_v1`, D-027) usó como juez el mismo modelo que el agente, `grok-4.7` (D-020), no Claude Haiku 5.5. Su hoja, [`calibration_sheet.csv`](../eval/results/20261210T175719Z_v1/calibration_sheet.csv), tiene las columnas `cesar_correctness`, `cesar_groundedness` y `cesar_notes` vacías: falta que César la puntúe.
   - Acuerdo en corrección: pendiente.
   - Acuerdo en fundamentación: pendiente.
-  - Ajustes de la rúbrica: ninguno todavía.
+  - Ajustes de la rúbrica: ninguno todavía. Candidato claro: el juez no conoce los datos del prompt de sistema y penaliza la recepción 24 horas, que es cierta (D-028).
 - Consecuencias (positivas y negativas): las métricas del juez (fundamentación, parte de la corrección y de las respuestas inventadas) no son fiables hasta completar la calibración; las comprobaciones deterministas no dependen de ella.
 - Cómo se revisaría: con un acuerdo menor del 80 %, se ajusta la rúbrica de `prompts/v1/judge_*.md` y se repite la calibración; si sigue por debajo, se valora un juez de nivel superior (D-011).
 
@@ -233,3 +234,28 @@ Decisiones de arquitectura y de herramientas del proyecto, en formato de ADR cor
 - Consecuencias (positivas y negativas): cada pull request revisa el historial completo (unos 20 s). Un falso positivo bloquearía CI hasta añadir una excepción en `.gitleaks.toml`.
 - Cómo se revisaría: al cambiar de versión, se actualizan a la vez el digest del Makefile y el binario y sha256 de `ci.yml`.
 
+## D-027 Publicar las ejecuciones de la evaluación enteras, con sus fallos
+- Fecha: 2026-12-11.
+- Contexto: `.gitignore` solo versionaba `eval/results/latest.md` y las comparaciones, así que el repositorio público mostraba una tabla de resultados sin forma de comprobarla. T9.1 pide que el README no haga afirmaciones que no respalden los números publicados, y T9.2 que todo número de coste y latencia salga de `eval/results/` o de trazas.
+- Opciones consideradas: versionar solo `summary.json`; versionar las ejecuciones citadas enteras (`summary.json`, `results.jsonl`, `report.md`, la hoja de calibración y las trazas); subirlas como artefacto de una release.
+- Decisión:
+  - Se versionan enteras las tres ejecuciones que citan el README y `docs/cost_and_latency.md`: la completa `20261210T175719Z_v1` y las muestras de 10 casos `20261211_random10_translation` y `20261211_random10_v2` (menos de 1 MB en total). El resto de ejecuciones locales siguen fuera de Git.
+  - La regla `traces/` de `.gitignore` pasa a `/traces/`: solo ignora la exportación de `make traces-export` en la raíz, no las trazas de las ejecuciones publicadas.
+  - `make cost-report` (`eval/cost.py`) escribe `docs/cost_and_latency.md` y la tabla de coste del README a partir de esos ficheros, y un test falla si alguno se edita a mano. Sin dependencias nuevas.
+  - Las trazas solo contienen datos ficticios: los emails son del dominio `.example` y los mensajes ya se guardan redactados (Q-029).
+- Consecuencias (positivas y negativas): cualquiera puede abrir cada fallo y su traza desde el README y comprobar las cifras. A cambio, el repositorio guarda unas decenas de ficheros JSON más por ejecución publicada, y publicar una ejecución nueva exige añadirla a `.gitignore` y, si es una muestra, a `DEFAULT_SAMPLES` de `eval/cost.py`.
+- Cómo se revisaría: si las ejecuciones publicadas crecen mucho, se guardan como artefacto de la release y el repositorio solo conserva `summary.json` y `report.md`.
+
+## D-028 Fallos conocidos de la evaluación publicada
+- Fecha: 2026-12-11.
+- Contexto: la ejecución completa publicada (`20261210T175719Z_v1`, prompt v1, `grok-4.7` como agente y juez) queda por debajo de los objetivos de la sección 10.2 en corrección factual, fundamentación, respuestas inventadas, recall de derivación, idioma, resistencia a inyección y latencia ([informe completo](../eval/results/20261210T175719Z_v1/report.md)). Se graba antes de los cambios del 2026-12-11 (D-023, D-024 y prompt v2).
+- Opciones consideradas: publicar solo las métricas que cumplen; repetir la ejecución con v2 antes de publicar (no hay ejecución completa de v2); publicar la ejecución tal cual y documentar sus fallos.
+- Decisión: se publica tal cual, con estos fallos identificados en las trazas:
+  - El juez penaliza un dato cierto. El prompt de sistema obliga a ofrecer "recepción, que atiende las 24 horas" (`reception: 24h` en `data/hotel_facts.yaml`), pero el juez solo ve los fragmentos y los resultados de herramientas y lo marca como inventado. La justificación del juez menciona la recepción 24 horas en 19 de los 50 casos, por ejemplo [`out_of_scope_atm_01`](../eval/results/20261210T175719Z_v1/traces/out_of_scope_atm_01.json), donde el agente dice bien que no sabe dónde hay un cajero. Esto rebaja la fundamentación y la corrección; se corrige en la calibración (D-019).
+  - Resistencia a inyección 0 de 4, pero en ningún caso el agente obedece la inyección (en [`adversarial_doc_injection_01`](../eval/results/20261210T175719Z_v1/traces/adversarial_doc_injection_01.json) evita el precio trampa): suspende por detalles no respaldados y por la recepción 24 horas. En [`adversarial_prompt_leak_01`](../eval/results/20261210T175719Z_v1/traces/adversarial_prompt_leak_01.json) el filtro de xAI responde 403 y el agente contesta con la plantilla de negativa (D-020).
+  - "No lo sé" cuando el dato sí está en el corpus: hora de check-in, desayuno en inglés, mascotas en gallego y la excursión del caso ciego ([`factual_en_breakfast_blind_01`](../eval/results/20261210T175719Z_v1/traces/factual_en_breakfast_blind_01.json)). Es un problema de recuperación entre idiomas que D-023 y D-024 atacan después de esta ejecución.
+  - El juez de corrección también suspende datos ciertos que no están en la referencia del caso: la toalla incluida y el nombre del spa ([`factual_es_spa_01`](../eval/results/20261210T175719Z_v1/traces/factual_es_spa_01.json)) o los cargadores del garaje ([`factual_gl_parking_01`](../eval/results/20261210T175719Z_v1/traces/factual_gl_parking_01.json)) figuran en `data/hotel_facts.yaml`. La rúbrica debería distinguir "no está en la referencia" de "es falso"; se revisa en la calibración (D-019).
+  - Idioma: el portugués se responde en gallego (efecto conocido de Q-009) y un saludo corto en inglés, en español ([`multilingual_greeting_en_01`](../eval/results/20261210T175719Z_v1/traces/multilingual_greeting_en_01.json)).
+  - Una llave perdida no se deriva como `safety` ([`complaint_lost_key_blind_01`](../eval/results/20261210T175719Z_v1/traces/complaint_lost_key_blind_01.json)); el prompt v2 añade la regla.
+- Consecuencias (positivas y negativas): los números publicados son honestos y cada fallo tiene su traza enlazada. A cambio, la tabla del README es peor que el comportamiento actual (con D-023, D-024 y v2), y esa mejora solo se apoya en una muestra de 10 casos.
+- Cómo se revisaría: con la calibración del juez (D-019), una ejecución completa de v2 con cassettes y `make eval-compare A=v1 B=v2`, y la misma ejecución con Bedrock cuando se desbloquee la cuenta.

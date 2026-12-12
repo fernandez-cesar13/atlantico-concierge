@@ -1,0 +1,75 @@
+[
+  {
+    "trace_id": "t_596eebed77978988",
+    "conversation_id": "c_331556aa7ebadd03",
+    "turn": 1,
+    "created_at": "2026-12-10T17:58:36+00:00",
+    "prompt_version": "v1",
+    "message": "Podo levar o meu can ao hotel? Canto custa por noite?",
+    "language": {
+      "value": "gl",
+      "method": "detector",
+      "confidence": 0.9899
+    },
+    "retrieval": {
+      "query": "Podo levar o meu can ao hotel? Canto custa por noite?",
+      "min_score": 0.52,
+      "context_status": "INSUFFICIENT",
+      "chunks": [
+        {
+          "chunk_id": "mascotas_y_familias#2",
+          "score": 0.454,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_en#4",
+          "score": 0.4431,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_general#9",
+          "score": 0.42,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_en#8",
+          "score": 0.4195,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_general#22",
+          "score": 0.4075,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "Non teño esa información sobre mascotas nin sobre o prezo por noite. A recepción está aberta as 24 horas; se quere, podo pasarlles a pregunta. Como podemos contactar con vostede (correo ou número de cuarto)?",
+    "citations": [],
+    "tokens_in": 4469,
+    "tokens_out": 52,
+    "cost_usd": 0.00925,
+    "latency_ms": 3155,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 2486,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 2486,
+        "tokens_in": 4469,
+        "tokens_out": 52
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "gl",
+    "error": null
+  }
+]

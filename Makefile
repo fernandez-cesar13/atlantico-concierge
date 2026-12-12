@@ -14,7 +14,7 @@ COMPOSE ?= docker compose --env-file $(ENV_FILE)
 
 .PHONY: help sync lint format test up down ingest eval-smoke eval eval-record \
 	eval-readme eval-compare n8n-export n8n-import seed-demo-conversations demo openapi \
-	purge traces-export coverage check-openapi check-n8n deps secrets-scan
+	purge traces-export coverage check-openapi check-n8n deps secrets-scan cost-report
 
 # Prints a clear message for targets that a later milestone implements.
 define not_implemented
@@ -94,6 +94,9 @@ eval-readme: ## Put the newest full run (RUN=eval/results/<dir> for another) in 
 eval-compare: ## Compare the newest full runs of two prompt versions: make eval-compare A=v1 B=v2
 	@test -n "$(A)" -a -n "$(B)" || { echo "usage: make eval-compare A=v1 B=v2" >&2; exit 2; }
 	$(UV) run python -m eval.report compare $(A) $(B)
+
+cost-report: ## Write docs/cost_and_latency.md and the README cost table from the newest full run
+	$(UV) run python -m eval.cost
 
 N8N_EXPORT_DIR := /home/node/export/workflows
 

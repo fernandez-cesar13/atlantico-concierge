@@ -1,0 +1,81 @@
+[
+  {
+    "trace_id": "t_142c9cf17b576250",
+    "conversation_id": "c_e92ce3c51346b0cf",
+    "turn": 1,
+    "created_at": "2026-12-11T01:03:11+00:00",
+    "prompt_version": "v2",
+    "message": "¡Hola! ¿Tenéis aparcamiento privado? Si es así, ¿es necesario reservar plaza con antelación o puedo llegar directamente?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9754
+    },
+    "retrieval": {
+      "query": "¡Hola! ¿Tenéis aparcamiento privado? Si es así, ¿es necesario reservar plaza con antelación o puedo llegar directamente?",
+      "min_score": 0.5,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#7",
+          "score": 0.7031,
+          "used": true
+        },
+        {
+          "chunk_id": "parking_y_movilidad#7",
+          "score": 0.6339,
+          "used": true
+        },
+        {
+          "chunk_id": "servicios_instalaciones#9",
+          "score": 0.6009,
+          "used": true
+        },
+        {
+          "chunk_id": "parking_y_movilidad#2",
+          "score": 0.5927,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#8",
+          "score": 0.5534,
+          "used": true
+        }
+      ],
+      "translated_query": null
+    },
+    "flags": [],
+    "reply": "¡Hola! Sí, tenemos garaje cubierto propio, con 30 plazas. No se puede reservar con antelación: está sujeto a disponibilidad, así que puedes llegar directamente y preguntar si hay plazas libres. Cuesta 18 € por cada periodo de 24 horas. [fuente: faq_general#7] [fuente: servicios_instalaciones#9] [fuente: parking_y_movilidad#7]",
+    "citations": [
+      "faq_general#7",
+      "servicios_instalaciones#9",
+      "parking_y_movilidad#7"
+    ],
+    "tokens_in": 3383,
+    "tokens_out": 90,
+    "cost_usd": 0.0003833,
+    "latency_ms": 3082,
+    "query_translation": null,
+    "provider": "openai",
+    "model_id": "gpt-6-luna",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 1707,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 1707,
+        "tokens_in": 3383,
+        "tokens_out": 90
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

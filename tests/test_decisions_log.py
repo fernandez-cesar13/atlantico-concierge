@@ -74,3 +74,37 @@ def test_decision_is_four_to_eight_lines(decision_id: str) -> None:
 
 def test_decision_log_has_no_em_dash() -> None:
     assert "—" not in DECISIONS.read_text(encoding="utf-8")
+
+
+# Milestone 9 (T9.3): complete log, every decision with context, options, choice and consequences.
+
+
+def test_decision_log_has_at_least_ten_decisions() -> None:
+    assert len(_entries()) >= 10
+
+
+def test_every_decision_uses_template_fields() -> None:
+    incomplete = {
+        decision_id: [field for field in REQUIRED_FIELDS if field not in "\n".join(lines)]
+        for decision_id, (_, lines) in _entries().items()
+    }
+    assert not {k: v for k, v in incomplete.items() if v}
+
+
+def test_decision_ids_are_consecutive() -> None:
+    ids = list(_entries())
+    assert ids == [f"D-{n:03d}" for n in range(1, len(ids) + 1)]
+
+
+@pytest.mark.parametrize("topic", ["calibración del juez", "fallos conocidos"])
+def test_log_covers_judge_calibration_and_known_failures(topic: str) -> None:
+    titles = [title.lower() for title, _ in _entries().values()]
+    assert any(topic in title for title in titles), topic
+
+
+def test_known_failures_link_their_traces() -> None:
+    title, lines = next(e for e in _entries().values() if "fallos conocidos" in e[0].lower())
+    links = re.findall(r"\]\(([^)]+)\)", "\n".join(lines))
+    traces = [link for link in links if "/traces/" in link]
+    assert traces, f"{title} needs links to the traces of the failures"
+    assert all((DECISIONS.parent / link).resolve().is_file() for link in traces)

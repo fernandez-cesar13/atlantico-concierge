@@ -1,0 +1,114 @@
+[
+  {
+    "trace_id": "t_061f35576c186c8a",
+    "conversation_id": "c_7ab844674bac50e5",
+    "turn": 1,
+    "created_at": "2026-12-11T01:03:21+00:00",
+    "prompt_version": "v2",
+    "message": "Boas noites! Perdemos a chave da habitación e non sabemos moi ben que facer. Poderiades axudarnos a conseguir outra, por favor?",
+    "language": {
+      "value": "gl",
+      "method": "detector",
+      "confidence": 0.9998
+    },
+    "retrieval": {
+      "query": "Boas noites! Perdemos a chave da habitación e non sabemos moi ben que facer. Poderiades axudarnos a conseguir outra, por favor?",
+      "min_score": 0.5,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "contacto_y_emergencias#4",
+          "score": 0.5791,
+          "used": true
+        },
+        {
+          "chunk_id": "politicas_estancia#6",
+          "score": 0.5093,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#23",
+          "score": 0.5082,
+          "used": true
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#2",
+          "score": 0.4855,
+          "used": false
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#3",
+          "score": 0.4841,
+          "used": false
+        }
+      ],
+      "translated_query": "Buenas noches, hemos perdido la llave de la habitación y no sabemos muy bien qué hacer. ¿Podríais ayudarnos a conseguir otra, por favor?"
+    },
+    "flags": [],
+    "reply": "Boas noites. Rexistrei o caso HO-000001 e a recepción veráo en breve. A recepción está dispoñible as 24 horas para incidencias coa chave da habitación. [fuente: politicas_estancia#6]",
+    "citations": [
+      "politicas_estancia#6"
+    ],
+    "tokens_in": 6939,
+    "tokens_out": 154,
+    "cost_usd": 0.0007709,
+    "latency_ms": 3892,
+    "query_translation": {
+      "text": "Buenas noches, hemos perdido la llave de la habitación y no sabemos muy bien qué hacer. ¿Podríais ayudarnos a conseguir otra, por favor?",
+      "error": null,
+      "tokens_in": 286,
+      "tokens_out": 34,
+      "latency_ms": 806
+    },
+    "provider": "openai",
+    "model_id": "gpt-6-luna",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 2668,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "tool_use",
+        "latency_ms": 1408,
+        "tokens_in": 3263,
+        "tokens_out": 67
+      },
+      {
+        "step": 2,
+        "stop_reason": "end_turn",
+        "latency_ms": 1260,
+        "tokens_in": 3390,
+        "tokens_out": 53
+      }
+    ],
+    "tools": [
+      {
+        "name": "create_handoff",
+        "input": {
+          "category": "safety",
+          "urgency": "medium",
+          "reason": "Chave da habitación perdida; o hóspede precisa axuda para acceder ou obter outra.",
+          "summary": "O hóspede indica que perdeu a chave da habitación e pide axuda para conseguir outra."
+        },
+        "is_error": false,
+        "error_code": null,
+        "error": null,
+        "latency_ms": 18,
+        "output": {
+          "ticket_id": "HO-000001",
+          "reception_notified": true,
+          "duplicate": false,
+          "guest_message": "Rexistrei o teu caso (HO-000001); a recepción verao en breve."
+        }
+      }
+    ],
+    "handoff": {
+      "ticket_id": "HO-000001"
+    },
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "gl",
+    "error": null
+  }
+]

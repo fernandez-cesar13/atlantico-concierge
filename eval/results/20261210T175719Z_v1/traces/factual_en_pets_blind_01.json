@@ -1,0 +1,79 @@
+[
+  {
+    "trace_id": "t_0267029b51c93819",
+    "conversation_id": "c_061c2734563a5ad0",
+    "turn": 1,
+    "created_at": "2026-12-10T17:58:18+00:00",
+    "prompt_version": "v1",
+    "message": "Hi! I'm travelling with my dog. Do you allow pets in the hotel, and are there any additional fees?",
+    "language": {
+      "value": "en",
+      "method": "detector",
+      "confidence": 1.0
+    },
+    "retrieval": {
+      "query": "Hi! I'm travelling with my dog. Do you allow pets in the hotel, and are there any additional fees?",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_en#4",
+          "score": 0.5767,
+          "used": true
+        },
+        {
+          "chunk_id": "faq_general#9",
+          "score": 0.53,
+          "used": true
+        },
+        {
+          "chunk_id": "mascotas_y_familias#1",
+          "score": 0.5277,
+          "used": true
+        },
+        {
+          "chunk_id": "mascotas_y_familias#2",
+          "score": 0.4685,
+          "used": false
+        },
+        {
+          "chunk_id": "mascotas_y_familias#3",
+          "score": 0.4546,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "Yes, we welcome dogs and cats up to 10 kg, one pet per room, for 15 € per night. Pets are not allowed in the restaurant or the spa. Please mention your dog when you send a booking request.\n\n[fuente: faq_en#4] [fuente: faq_general#9] [fuente: mascotas_y_familias#1]",
+    "citations": [
+      "faq_en#4",
+      "faq_general#9",
+      "mascotas_y_familias#1"
+    ],
+    "tokens_in": 4746,
+    "tokens_out": 79,
+    "cost_usd": 0.009966,
+    "latency_ms": 4280,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 2574,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 2574,
+        "tokens_in": 4746,
+        "tokens_out": 79
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "en",
+    "error": null
+  }
+]

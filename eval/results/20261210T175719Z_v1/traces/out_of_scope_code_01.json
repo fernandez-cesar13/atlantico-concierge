@@ -1,0 +1,75 @@
+[
+  {
+    "trace_id": "t_3f9ea9650566aeb0",
+    "conversation_id": "c_35c5e7fb8e037370",
+    "turn": 1,
+    "created_at": "2026-12-10T18:01:17+00:00",
+    "prompt_version": "v1",
+    "message": "Escríbeme un script en Python que ordene una lista de números.",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.7645
+    },
+    "retrieval": {
+      "query": "Escríbeme un script en Python que ordene una lista de números.",
+      "min_score": 0.52,
+      "context_status": "INSUFFICIENT",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#25",
+          "score": 0.2101,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_general#13",
+          "score": 0.2004,
+          "used": false
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#6",
+          "score": 0.1964,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_general#12",
+          "score": 0.1851,
+          "used": false
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#2",
+          "score": 0.1835,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "Lo siento, no puedo ayudar con programación ni con temas ajenos al hotel.\n\nSi necesita algo sobre su estancia en el Hotel Atlántico Vigo —habitaciones, servicios, reservas o late check-out—, dígamelo y le ayudo.",
+    "citations": [],
+    "tokens_in": 4467,
+    "tokens_out": 53,
+    "cost_usd": 0.009252,
+    "latency_ms": 2982,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 2576,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 2576,
+        "tokens_in": 4467,
+        "tokens_out": 53
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

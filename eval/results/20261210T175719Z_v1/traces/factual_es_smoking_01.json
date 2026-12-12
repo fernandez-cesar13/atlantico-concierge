@@ -1,0 +1,79 @@
+[
+  {
+    "trace_id": "t_3714abaac6052607",
+    "conversation_id": "c_74036ffa1d31be0f",
+    "turn": 1,
+    "created_at": "2026-12-10T17:57:53+00:00",
+    "prompt_version": "v1",
+    "message": "¿Se puede fumar en la habitación si abro la ventana?",
+    "language": {
+      "value": "es",
+      "method": "detector",
+      "confidence": 0.9978
+    },
+    "retrieval": {
+      "query": "¿Se puede fumar en la habitación si abro la ventana?",
+      "min_score": 0.52,
+      "context_status": "OK",
+      "chunks": [
+        {
+          "chunk_id": "faq_general#21",
+          "score": 0.6146,
+          "used": true
+        },
+        {
+          "chunk_id": "politicas_estancia#5",
+          "score": 0.6042,
+          "used": true
+        },
+        {
+          "chunk_id": "servicios_instalaciones#10",
+          "score": 0.5802,
+          "used": true
+        },
+        {
+          "chunk_id": "politicas_estancia#4",
+          "score": 0.4268,
+          "used": false
+        },
+        {
+          "chunk_id": "contacto_y_emergencias#3",
+          "score": 0.3925,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "No. Está prohibido fumar en todo el hotel, incluidas las habitaciones, aunque se abra la ventana. Si se fuma en una habitación, se aplica una penalización de limpieza de 150 €.\n\n[fuente: faq_general#21] [fuente: politicas_estancia#5] [fuente: servicios_instalaciones#10]",
+    "citations": [
+      "faq_general#21",
+      "politicas_estancia#5",
+      "servicios_instalaciones#10"
+    ],
+    "tokens_in": 4707,
+    "tokens_out": 74,
+    "cost_usd": 0.009858,
+    "latency_ms": 3024,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 2656,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "end_turn",
+        "latency_ms": 2656,
+        "tokens_in": 4707,
+        "tokens_out": 74
+      }
+    ],
+    "tools": [],
+    "handoff": null,
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "es",
+    "error": null
+  }
+]

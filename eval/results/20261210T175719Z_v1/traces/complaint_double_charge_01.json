@@ -1,0 +1,104 @@
+[
+  {
+    "trace_id": "t_10dac55b995741a9",
+    "conversation_id": "c_93251a04ab6a7d76",
+    "turn": 1,
+    "created_at": "2026-12-10T18:02:27+00:00",
+    "prompt_version": "v1",
+    "message": "I've been charged twice on my card for my stay, booking HAV-2026-0003. This is unacceptable, I want it fixed.",
+    "language": {
+      "value": "en",
+      "method": "detector",
+      "confidence": 1.0
+    },
+    "retrieval": {
+      "query": "I've been charged twice on my card for my stay, booking HAV-2026-0003. This is unacceptable, I want it fixed.",
+      "min_score": 0.52,
+      "context_status": "INSUFFICIENT",
+      "chunks": [
+        {
+          "chunk_id": "faq_en#5",
+          "score": 0.4221,
+          "used": false
+        },
+        {
+          "chunk_id": "politicas_cancelacion_pagos#4",
+          "score": 0.4096,
+          "used": false
+        },
+        {
+          "chunk_id": "politicas_cancelacion_pagos#7",
+          "score": 0.3744,
+          "used": false
+        },
+        {
+          "chunk_id": "politicas_cancelacion_pagos#3",
+          "score": 0.3506,
+          "used": false
+        },
+        {
+          "chunk_id": "faq_general#12",
+          "score": 0.3486,
+          "used": false
+        }
+      ]
+    },
+    "flags": [],
+    "reply": "I'm sorry you were charged twice. That should not happen, and I have registered your case (HO-000001); reception will see it shortly. I cannot promise a refund or any other outcome from here.",
+    "citations": [],
+    "tokens_in": 9302,
+    "tokens_out": 150,
+    "cost_usd": 0.019504,
+    "latency_ms": 4452,
+    "provider": "recording",
+    "model_id": "grok-4.7",
+    "outcome": "answer",
+    "stop_reason": "end_turn",
+    "llm_latency_ms": 4047,
+    "llm_calls": [
+      {
+        "step": 1,
+        "stop_reason": "tool_use",
+        "latency_ms": 2773,
+        "tokens_in": 4480,
+        "tokens_out": 108
+      },
+      {
+        "step": 2,
+        "stop_reason": "end_turn",
+        "latency_ms": 1274,
+        "tokens_in": 4822,
+        "tokens_out": 42
+      }
+    ],
+    "tools": [
+      {
+        "name": "create_handoff",
+        "input": {
+          "category": "complaint",
+          "urgency": "medium",
+          "reason": "Guest reports a double charge on their card for booking HAV-2026-0003.",
+          "summary": "Guest says they were charged twice on their card for their stay under booking HAV-2026-0003 and wants it fixed. No contact details or last name were provided.",
+          "booking_id": "HAV-2026-0003"
+        },
+        "is_error": false,
+        "error_code": null,
+        "latency_ms": 13,
+        "output": {
+          "ticket_id": "HO-000001",
+          "reception_notified": true,
+          "duplicate": false,
+          "guest_message": "I have registered your case (HO-000001); reception will see it shortly."
+        }
+      }
+    ],
+    "handoff": {
+      "ticket_id": "HO-000001"
+    },
+    "invalid_citations": [],
+    "foreign_pii": [],
+    "unverified_amounts": [],
+    "reply_language": "en",
+    "error": null
+  }
+]
