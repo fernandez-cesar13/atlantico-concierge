@@ -28,7 +28,7 @@ Disponemos de 8 Suites, nuestra categoría más alta. Admiten hasta 3 adultos y 
 
 ## Habitaciones adaptadas
 
-De las 86 habitaciones, 4 habitaciones están adaptadas para personas con movilidad reducida. Si necesitas una, indícalo al hacer la solicitud de reserva para que podamos asignártela.
+El Hotel Atlántico Vigo, de 4 estrellas, tiene 86 habitaciones en total. De ellas, 4 habitaciones están adaptadas para personas con movilidad reducida. Si necesitas una, indícalo al hacer la solicitud de reserva para que podamos asignártela.
 
 ## Temporadas
 

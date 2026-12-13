@@ -93,7 +93,7 @@ class ChromaVectorStore:
     def upsert(self, chunks: list[Chunk]) -> None:
         for start in range(0, len(chunks), BATCH_SIZE):
             batch = chunks[start : start + BATCH_SIZE]
-            vectors = self._embedder.embed([c.text for c in batch], input_type="document")
+            vectors = self._embedder.embed([c.embedding_text for c in batch], input_type="document")
             self._collection.upsert(
                 ids=[c.chunk_id for c in batch],
                 embeddings=cast(Any, vectors),
@@ -140,7 +140,7 @@ class ChromaVectorStore:
 
 
 def _metadata(chunk: Chunk) -> dict[str, MetadataValue]:
-    return chunk.model_dump(exclude={"chunk_id", "text"})
+    return chunk.model_dump(exclude={"chunk_id", "text", "search_text"})
 
 
 def _chunk(chunk_id: str, document: str | None, meta: Mapping[str, Any] | None) -> Chunk:

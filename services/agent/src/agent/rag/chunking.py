@@ -2,8 +2,9 @@
 
 Each ``##`` section is one chunk, prefixed with ``<title> > <section>`` so that the chunk is
 understandable on its own. Text before the first ``##`` (after the ``#`` title) joins the first
-section. A section longer than ``max_tokens`` is split by words with ``overlap_tokens`` of
-overlap. Sections are not merged, so short sections give short chunks (Q-019).
+section, but is left out of what gets embedded: it is generic and blurs the vector (Q-041). A
+section longer than ``max_tokens`` is split by words with ``overlap_tokens`` of overlap. Sections
+are not merged, so short sections give short chunks (Q-019).
 """
 
 import math
@@ -25,7 +26,8 @@ def approx_tokens(text: str) -> int:
     return math.ceil(len(text) / CHARS_PER_TOKEN)
 
 
-def _sections(document: CorpusDocument) -> list[tuple[str, str]]:
+def _sections(document: CorpusDocument) -> tuple[str, list[tuple[str, str]]]:
+    """The introduction and the (heading, text) of every section."""
     preamble: list[str] = []
     sections: list[tuple[str, list[str]]] = []
     for line in document.body.splitlines():
@@ -37,10 +39,8 @@ def _sections(document: CorpusDocument) -> list[tuple[str, str]]:
             preamble.append(line)
     intro = "\n".join(preamble).strip()
     if not sections:
-        return [(document.title, intro)]
-    first_heading, first_lines = sections[0]
-    sections[0] = (first_heading, [intro, "", *first_lines] if intro else first_lines)
-    return [(heading, "\n".join(lines).strip()) for heading, lines in sections]
+        return "", [(document.title, intro)]
+    return intro, [(heading, "\n".join(lines).strip()) for heading, lines in sections]
 
 
 def _split(text: str, budget: int, overlap: int) -> list[str]:
@@ -71,10 +71,16 @@ def chunk_document(
     overlap_tokens: int = OVERLAP_TOKENS,
 ) -> list[Chunk]:
     chunks: list[Chunk] = []
-    for heading, text in _sections(document):
+    intro, sections = _sections(document)
+    for index, (heading, section) in enumerate(sections):
         header = f"{document.title} > {heading}"
         budget = max_tokens - approx_tokens(header + "\n\n")
-        for piece in _split(text, budget, overlap_tokens):
+        # The blank lines match the chunks indexed before Q-041: the model reads the same text.
+        text = f"{intro}\n\n\n{section}".strip() if index == 0 else section
+        pieces = _split(text, budget, overlap_tokens)
+        # A first section that has to be split is embedded as it is, introduction included.
+        without_intro = index == 0 and bool(intro and section) and len(pieces) == 1
+        for piece in pieces:
             content = f"{header}\n\n{piece}".strip()
             chunks.append(
                 Chunk(
@@ -86,6 +92,7 @@ def chunk_document(
                     doc_type=document.doc_type,
                     text=content,
                     approx_tokens=approx_tokens(content),
+                    search_text=f"{header}\n\n{section}" if without_intro else None,
                 )
             )
     return chunks

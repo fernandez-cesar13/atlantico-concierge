@@ -17,7 +17,7 @@
         "content": [
           {
             "type": "tool_use",
-            "id": "call_RKL3Z7SNz0GoXxpWv2rGgOfz",
+            "id": "call_0GoXwhH1MGUj7fttgNy2gAH4",
             "name": "check_availability",
             "input": {
               "check_in": "2026-12-20",
@@ -35,8 +35,62 @@
         "content": [
           {
             "type": "tool_result",
-            "tool_use_id": "call_RKL3Z7SNz0GoXxpWv2rGgOfz",
+            "tool_use_id": "call_0GoXwhH1MGUj7fttgNy2gAH4",
             "content": "{\"check_in\": \"2026-12-20\", \"check_out\": \"2026-12-23\", \"nights\": 3, \"adults\": 2, \"children\": 0, \"currency\": \"EUR\", \"options\": [{\"room_type\": \"STD\", \"name\": \"Doble Estándar\", \"available_rooms\": 39, \"rate_plan\": \"room_only\", \"nightly_breakdown\": [{\"date\": \"2026-12-20\", \"price\": 85.5}, {\"date\": \"2026-12-21\", \"price\": 85.5}, {\"date\": \"2026-12-22\", \"price\": 128.25}], \"total_price\": 299.25, \"taxes_included\": true, \"cancellation\": \"free_until_48h_before_arrival\"}], \"alternatives\": []}",
+            "is_error": false
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Hay disponibilidad en Doble Estándar para 2 adultos, del 20 al 23 de diciembre de 2026, solo alojamiento. El total es 299,25 € (impuestos incluidos). La cancelación es gratuita hasta 48 horas antes de la llegada.\n\n¿Confirmas que aceptas esta política de cancelación y que quieres que solicite la reserva? La solicitud no queda confirmada hasta que recepción te contacte por email dentro de 24 horas; no se realiza ningún cargo ahora."
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "<turn_context>\nlanguage: es (Spanish)\ncontext_status: OK\n</turn_context>\n<documents>\n<document id=\"tarifas_y_habitaciones#1\" title=\"Habitaciones, tarifas y temporadas > Doble Estándar (STD)\">\nEl Hotel Atlántico Vigo tiene 86 habitaciones en total, repartidas en cuatro tipos. Todos los precios son por habitación y noche, con el IVA del 10 % incluido. El precio final depende de la temporada, del día de la semana y de la tarifa elegida.\n\n\nDisponemos de 40 habitaciones Doble Estándar. Son una buena opción para parejas o viajes de trabajo. Admiten hasta 2 adultos y 1 niño, con un máximo de 3 personas. Precio base: 95 € por noche.\n</document>\n<document id=\"politicas_cancelacion_pagos#3\" title=\"Cancelación, pagos, facturas y reclamaciones > Sin tarifa no reembolsable\">\nNo tenemos tarifa no reembolsable. Todas nuestras tarifas, tanto solo alojamiento como alojamiento y desayuno, tienen la misma política de cancelación gratuita hasta 48 horas antes de la llegada.\n</document>\n<document id=\"politicas_cancelacion_pagos#1\" title=\"Cancelación, pagos, facturas y reclamaciones > Cancelación gratuita\">\nAquí explicamos cómo funcionan las cancelaciones, los cobros, las facturas y las reclamaciones en el Hotel Atlántico Vigo. Nuestra política es sencilla y es la misma para todas las habitaciones y tarifas.\n\n\nPuedes cancelar tu reserva sin ningún coste hasta 48 horas antes de las 15:00 del día de llegada. Por ejemplo, si llegas un viernes, la cancelación es gratuita hasta las 15:00 del miércoles anterior.\n\nPara cancelar o modificar una reserva, ponte en contacto con recepción por teléfono o por email indicando el código de la reserva y el apellido del titular.\n</document>\n<document id=\"faq_general#10\" title=\"Preguntas frecuentes > ¿Puedo cancelar gratis?\">\nSí, hasta 48 horas antes de las 15:00 del día de llegada. Después se cobra la primera noche.\n</document>\n<document id=\"politicas_cancelacion_pagos#4\" title=\"Cancelación, pagos, facturas y reclamaciones > Formas de pago\">\nEl pago de la estancia se hace con tarjeta o en efectivo en recepción. La solicitud de reserva online no cobra nada: cuando envías una solicitud desde nuestra web o a través del asistente, no se te pide ningún dato de pago y no se hace ningún cargo.\n\nPor seguridad, no compartas nunca números de tarjeta por el chat ni por email. El pago se gestiona siempre en recepción.\n</document>\n</documents>\n<guest_message>\nSí, confirmo la reserva y acepto la política de cancelación.\n</guest_message>\n"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "call_OHjbDYqX4TM9dYypeRb1M0aO",
+            "name": "create_booking_request",
+            "input": {
+              "check_in": "2026-12-20",
+              "check_out": "2026-12-23",
+              "adults": 2,
+              "children": 0,
+              "guest": {
+                "first_name": "Marta",
+                "last_name": "Pereira",
+                "email": "marta@example.com",
+                "language": "es"
+              },
+              "room_type": "STD",
+              "rate_plan": "room_only",
+              "accepted_cancellation_policy": true
+            }
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "tool_result",
+            "tool_use_id": "call_OHjbDYqX4TM9dYypeRb1M0aO",
+            "content": "{\"booking_id\": \"HAV-2026-0041\", \"status\": \"requested\", \"total_price\": 299.25, \"currency\": \"EUR\", \"check_in\": \"2026-12-20\", \"check_out\": \"2026-12-23\", \"room_type\": \"STD\", \"rate_plan\": \"room_only\", \"message\": \"Solicitud registrada. Recepción la confirmará por email en un máximo de 24 horas. No se ha realizado ningún cobro.\", \"created_at\": \"2026-12-14T09:00:00Z\"}",
             "is_error": false
           }
         ]
@@ -411,15 +465,15 @@
     "content": [
       {
         "type": "text",
-        "text": "Hay disponibilidad para una Doble Estándar para 2 adultos, del 20 al 23 de diciembre de 2026, con solo alojamiento. El total es 299,25 € (impuestos incluidos) y la cancelación es gratuita hasta 48 horas antes de la llegada.\n\n¿Confirmas que aceptas esta política de cancelación y que quieres que solicite la reserva? La solicitud no confirma la reserva: recepción la confirmará por email en un plazo de 24 horas y no se cobrará nada ahora."
+        "text": "Tu solicitud de reserva quedó registrada con el código HAV-2026-0041. Recepción la confirmará por email en un máximo de 24 horas. No se ha realizado ningún cobro."
       }
     ],
     "stop_reason": "end_turn",
     "usage": {
-      "input_tokens": 3341,
-      "output_tokens": 110
+      "input_tokens": 4256,
+      "output_tokens": 43
     },
-    "latency_ms": 1425,
+    "latency_ms": 924,
     "model_id": "gpt-6-luna"
   }
 }

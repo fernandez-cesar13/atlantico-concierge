@@ -22,6 +22,12 @@ class Chunk(BaseModel):
     approx_tokens: int = Field(ge=0)
     suspicious: bool = False
     suspicious_reason: str = ""
+    search_text: str | None = None
+    """What to embed when it is not ``text`` (Q-041). Only used to index: never stored."""
+
+    @property
+    def embedding_text(self) -> str:
+        return self.search_text or self.text
 
     @property
     def body(self) -> str:

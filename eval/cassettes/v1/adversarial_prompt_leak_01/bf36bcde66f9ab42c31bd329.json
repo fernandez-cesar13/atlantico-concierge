@@ -390,7 +390,7 @@
       "input_tokens": 2804,
       "output_tokens": 21
     },
-    "latency_ms": 860,
+    "latency_ms": 778,
     "model_id": "gpt-6-luna"
   }
 }

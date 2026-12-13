@@ -382,7 +382,7 @@
     "content": [
       {
         "type": "tool_use",
-        "id": "call_RKL3Z7SNz0GoXxpWv2rGgOfz",
+        "id": "call_0GoXwhH1MGUj7fttgNy2gAH4",
         "name": "check_availability",
         "input": {
           "check_in": "2026-12-20",
@@ -399,7 +399,7 @@
       "input_tokens": 3089,
       "output_tokens": 54
     },
-    "latency_ms": 1004,
+    "latency_ms": 3194,
     "model_id": "gpt-6-luna"
   }
 }

@@ -382,20 +382,21 @@
     "content": [
       {
         "type": "tool_use",
-        "id": "call_KciGIurshLQVfi9rb2Sh3ctM",
-        "name": "get_booking",
+        "id": "call_5xK43RDV2lHI5h6hM4nJFhoh",
+        "name": "request_late_checkout",
         "input": {
           "booking_id": "HAV-2026-0007",
-          "last_name": "Carballo"
+          "last_name": "Carballo",
+          "requested_time": "14:30"
         }
       }
     ],
     "stop_reason": "tool_use",
     "usage": {
       "input_tokens": 2921,
-      "output_tokens": 31
+      "output_tokens": 40
     },
-    "latency_ms": 1026,
+    "latency_ms": 3122,
     "model_id": "gpt-6-luna"
   }
 }

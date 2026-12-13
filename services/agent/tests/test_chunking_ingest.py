@@ -42,6 +42,20 @@ def test_one_chunk_per_section_with_title_and_section_header() -> None:
     assert all(c.doc_id == "doc" and c.lang == "es" and c.doc_type == "policy" for c in chunks)
 
 
+def test_the_introduction_is_read_by_the_model_but_not_embedded() -> None:
+    """Q-041: a generic introduction blurred the vector of the first section."""
+    body = "# Título\n\nIntroducción breve.\n\n## Primera\n\nUno.\n\n## Segunda\n\nDos.\n"
+    first, second = chunk_document(_document(body))
+    assert "Introducción breve." in first.text
+    assert first.embedding_text == "Título > Primera\n\nUno."
+    assert second.embedding_text == second.text
+
+
+def test_an_introduction_with_nothing_after_it_is_embedded() -> None:
+    (only,) = chunk_document(_document("Introducción breve.\n\n## Vacía\n"))
+    assert "Introducción breve." in only.embedding_text
+
+
 def test_a_document_without_sections_is_a_single_chunk() -> None:
     chunks = chunk_document(_document("Solo un párrafo."))
     assert [c.chunk_id for c in chunks] == ["doc#1"]

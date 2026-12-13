@@ -382,22 +382,22 @@
     "content": [
       {
         "type": "tool_use",
-        "id": "call_mOxapOy85iPfmWqDPreyCEZZ",
+        "id": "call_8iOQilwBzbYsPpRyKRFB0S0Q",
         "name": "create_handoff",
         "input": {
           "category": "complaint",
           "urgency": "medium",
-          "reason": "El huésped informa de ruido molesto en la habitación contigua que le impide dormir y solicita ayuda.",
-          "summary": "El huésped lleva un rato escuchando bastante ruido en la habitación de al lado y no puede dormir. Solicita que se solucione."
+          "reason": "Ruido molesto procedente de la habitación contigua que impide descansar.",
+          "summary": "El huésped indica que lleva un rato escuchando bastante ruido en la habitación de al lado y no puede dormir. Solicita que se solucione."
         }
       }
     ],
     "stop_reason": "tool_use",
     "usage": {
       "input_tokens": 2933,
-      "output_tokens": 80
+      "output_tokens": 76
     },
-    "latency_ms": 1672,
+    "latency_ms": 1194,
     "model_id": "gpt-6-luna"
   }
 }
