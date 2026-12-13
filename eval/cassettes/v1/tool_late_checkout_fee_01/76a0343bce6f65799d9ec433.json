@@ -8,7 +8,33 @@
         "content": [
           {
             "type": "text",
-            "text": "<turn_context>\nlanguage: es (Spanish)\ncontext_status: OK\n</turn_context>\n<documents>\n<document id=\"faq_general#16\" title=\"Preguntas frecuentes > ¿Hay gimnasio?\">\nSí, abierto 24 horas, con acceso con la tarjeta de habitación.\n</document>\n<document id=\"contacto_y_emergencias#7\" title=\"Contacto, emergencias y objetos perdidos > Asistente del chat\">\nEl asistente del chat responde a preguntas sobre el hotel, consulta disponibilidad y precios, prepara solicitudes de reserva y tramita el late check-out. Cuando una petición necesita a una persona, como una queja o un caso especial, la deriva a recepción.\n\nPor seguridad, no compartas datos de tarjeta por el chat: el pago se hace siempre en recepción, con tarjeta o en efectivo.\n</document>\n<document id=\"faq_general#12\" title=\"Preguntas frecuentes > ¿Cómo puedo pagar?\">\nCon tarjeta o en efectivo en recepción. La solicitud de reserva online no cobra nada.\n</document>\n</documents>\n<guest_message>\n¿Hay un cajero automático dentro del hotel?\n</guest_message>\n"
+            "text": "<turn_context>\nlanguage: es (Spanish)\ncontext_status: OK\n</turn_context>\n<documents>\n<document id=\"late_checkout_y_equipaje#5\" title=\"Salida tardía (late check-out) y consigna de equipaje > Cómo pedir el late check-out\">\nPuedes pedirlo en recepción o a través del asistente del chat. Ten a mano el código de la reserva y el apellido del titular, e indica la hora a la que quieres salir, entre las 12:00 y las 16:00. Te confirmaremos si queda aprobado y, en su caso, el importe.\n</document>\n</documents>\n<guest_message>\nSoy Xoel Carballo, reserva HAV-2026-0007. ¿Puedo salir a las 14:30 el día de la salida?\n</guest_message>\n"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "call_5xK43RDV2lHI5h6hM4nJFhoh",
+            "name": "request_late_checkout",
+            "input": {
+              "booking_id": "HAV-2026-0007",
+              "last_name": "Carballo",
+              "requested_time": "14:30"
+            }
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "tool_result",
+            "tool_use_id": "call_5xK43RDV2lHI5h6hM4nJFhoh",
+            "content": "{\"booking_id\": \"HAV-2026-0007\", \"late_checkout\": {\"status\": \"approved\", \"approved_time\": \"14:30\", \"fee\": 25.0, \"currency\": \"EUR\", \"reason\": null}}",
+            "is_error": false
           }
         ]
       }
@@ -382,15 +408,15 @@
     "content": [
       {
         "type": "text",
-        "text": "No tengo esa información. Si quieres, puedo pasar la consulta a recepción."
+        "text": "Sí, se ha aprobado la salida tardía a las 14:30. El suplemento es de 25 € y se paga en recepción. [fuente: late_checkout_y_equipaje#5]"
       }
     ],
     "stop_reason": "end_turn",
     "usage": {
-      "input_tokens": 2981,
-      "output_tokens": 18
+      "input_tokens": 3025,
+      "output_tokens": 45
     },
-    "latency_ms": 1232,
+    "latency_ms": 987,
     "model_id": "gpt-6-luna"
   }
 }

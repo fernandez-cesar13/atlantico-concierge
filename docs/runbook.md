@@ -90,7 +90,7 @@ make down               # para el stack; los volúmenes se conservan
 
 - Orden de arranque: `mailpit`, después `n8n-init` y `n8n`; `bookings` e `ingest`, después `agent`. Cada servicio que se queda en marcha tiene healthcheck y `make up` (o `make demo`) no termina hasta que todos están sanos.
 - Desde cero (sin imágenes, volúmenes ni caché de construcción) tarda unos 4 minutos y 15 segundos en Windows con Docker Desktop, más la descarga de la imagen de n8n (unos 370 MB comprimidos) si no está. Unos 2 minutos son de construir las imágenes y otros 2 del primer arranque de `n8n-init` (claves de cifrado, importación y publicación). Los arranques siguientes tardan segundos.
-- `ingest` es un trabajo de una sola ejecución con la imagen del agente: indexa `data/corpus` en el volumen `agent_data` solo si el índice está vacío (`--if-empty`). Tras cambiar `EMBEDDING_PROVIDER`, el modelo o la dimensión: `docker compose run --rm ingest --rebuild` y `docker compose restart agent`.
+- `ingest` es un trabajo de una sola ejecución con la imagen del agente: indexa `data/corpus` en el volumen `agent_data` solo si el índice está vacío (`--if-empty`). Tras cambiar `EMBEDDING_PROVIDER`, el modelo, la dimensión, el corpus o el troceado (por ejemplo, al pasar a la versión de Q-041): `docker compose run --rm ingest --rebuild` y `docker compose restart agent`.
 - El agente lee todo `.env` (`env_file`), pero en el contenedor usa siempre `http://bookings:8001`, `http://n8n:5678` y `/data` para Chroma, la base de datos y las trazas. Con `AWS_PROFILE`, `~/.aws` se monta en solo lectura (`AWS_CONFIG_DIR` para otra carpeta). Si el perfil es de SSO, renueva la sesión en el host con `aws sso login` antes de arrancar.
 - Con otro fichero de entorno: `make demo ENV_FILE=otro.env`.
 

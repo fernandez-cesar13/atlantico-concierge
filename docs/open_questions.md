@@ -367,7 +367,7 @@ Formato: identificador, sección de la especificación, problema, decisión y es
 ## Q-036 Umbral de `eval-smoke` en CI
 - Sección: 10.4 y 12 (Hito 8, T8.1).
 - Problema: 10.4 pide que `eval-smoke` falle si la corrección determinista baja "por debajo de un umbral" o si cambia la secuencia de herramientas esperada, pero no da el umbral. Hasta ahora `eval.run` solo fallaba con errores (por ejemplo, una cassette que falta).
-- Decisión: `eval.run` acepta `--min-correctness` y `--min-tool-accuracy`. `make eval-smoke` exige 0,6 de corrección (lo que dan hoy las cassettes v1 de los 10 casos smoke, grabadas con gpt-6-luna: 6 de 10; con grok-4.7 eran 7 de 10, ver Q-039) y 1,0 en herramientas (4 de 4). En replay el resultado es determinista, así que cualquier bajada es una regresión del código. Si se regraban las cassettes con un modelo mejor, se sube el umbral al nuevo valor.
+- Decisión: `eval.run` acepta `--min-correctness` y `--min-tool-accuracy`. `make eval-smoke` exige 0,8 de corrección (lo que dan hoy las cassettes v1 de los 10 casos smoke, grabadas con gpt-6-luna: 8 de 10; eran 6 de 10 antes de Q-041) y 1,0 en herramientas (4 de 4). En replay el resultado es determinista, así que cualquier bajada es una regresión del código. Si se regraban las cassettes con un modelo mejor, se sube el umbral al nuevo valor.
 - Estado: resuelta (2026-12-11).
 
 ## Q-037 Idioma del README y ejecución que se publica
@@ -403,3 +403,10 @@ Formato: identificador, sección de la especificación, problema, decisión y es
   - Las respuestas muestran con formato las listas y la negrita que permite el prompt. Se construyen nodo a nodo, sin `innerHTML`, así que el HTML de una respuesta sigue siendo texto.
   - Solo tema claro. El comportamiento en el navegador se comprueba a mano (`docs/manual_checks.md`); no se añade Playwright.
 - Estado: resuelta (2026-12-12).
+
+## Q-041 La introducción de un documento y el embedding de su primera sección
+- Sección: 5.2 y Q-019.
+- Problema: el texto anterior al primer `##` se une a la primera sección, también al calcular su embedding. Es texto genérico y aleja el vector de lo que responde la sección. En la demo del 2026-12-13, "A que hora puedo entrar el dia de mi reserva?" dejaba `faq_general#1` ("¿A qué hora puedo entrar en la habitación?") en el puesto 6 (0,577), fuera del top-5, y el agente decía que no tenía la hora de check-in. Repetir la pregunta lo subía lo justo para acertar a la tercera. El prompt v2 no lo cambia (mismos trozos, 1 acierto de 3 en vivo).
+- Decisión: el embedding de la primera sección se calcula sin la introducción (`Chunk.embedding_text`). El modelo sigue recibiéndola y los identificadores no cambian. `faq_general#1` pasa al puesto 1 (0,681) y `politicas_estancia#1`, del 11 al 3. `RAG_TOP_K` y `RAG_MIN_SCORE` no cambian. Las estrellas y el total de habitaciones, que solo se encontraban por una introducción, se repiten en "Habitaciones adaptadas".
+- Consecuencia: hay que reindexar los índices existentes (`docs/runbook.md`). Se graban de nuevo los 10 casos smoke (gpt-6-luna, sin juez, unos 0,006 USD): 8 de 10 en corrección y 4 de 4 en herramientas, así que el umbral de Q-036 sube a 0,8. Siguen fallando `factual_en_pets_blind_01`, que da los datos correctos pero cita `faq_en` y no `mascotas_y_familias` (su primera sección baja de 0,52 sin la introducción), y `multilingual_pt_01`, que responde en gallego (Q-009). `eval/tests/test_checkin_retrieval.py` fija el caso con embeddings reales grabadas.
+- Estado: resuelta (2026-12-13).
